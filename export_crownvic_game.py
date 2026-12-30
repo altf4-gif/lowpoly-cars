@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Экспорт Ford Crown Victoria Police Interceptor (v9) как game-ready модели:
 иерархия с отдельными колёсами-осями (вращение + поворот передних),
 зацикленной анимацией вращения колёс и надписями ливреи (POLICE и др.).
@@ -77,18 +77,12 @@ for part in PARTS:
         verts = [(vx - p[0], vy - p[1], vz - p[2]) for (vx, vy, vz) in part['verts']]
         obj = ns['_mesh_object'](name, verts, part['faces'], materials,
                                 part['mat'], flat=True, closed=part['closed'],
-                                bevel=part.get('bevel', 0.0),
-                                bevel_angle=part.get('bevel_angle'),
-                                smooth=part.get('smooth', False),
-                                bevel_segments=part.get('bevel_segments', 1))
+                                bevel=part.get('bevel', 0.0))
         obj.parent = wheel_nodes[tag]
     else:
         obj = ns['_mesh_object'](name, part['verts'], part['faces'], materials,
                                 part['mat'], flat=True, closed=part['closed'],
-                                bevel=part.get('bevel', 0.0),
-                                bevel_angle=part.get('bevel_angle'),
-                                smooth=part.get('smooth', False),
-                                bevel_segments=part.get('bevel_segments', 1))
+                                bevel=part.get('bevel', 0.0))
         obj.parent = body
 
 # надписи ливреи (POLICE / INTERCEPTOR / 911) — меши из шрифта
