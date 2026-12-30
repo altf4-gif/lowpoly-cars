@@ -15,6 +15,7 @@
 | Ford Crown Victoria Sheriff v10 | `lowpoly_crownvic_sheriff_v10.py` | `render_v10.png` | `export_crownvic_sheriff_game.py` → `crownvic_sheriff_v10.*` | серебристый седан шерифа: песочная полоса вдоль борта, крупная надпись SHERIFF (золото с тёмной обводкой) на обе двери, золотая шестиконечная звезда шерифа на передней двери, мигалка красный–белый–красный, светлые серебристые диски, хромированная решётка с овалом Ford, янтарные полосы в бампере |
 | Chevrolet Corvette C4 Police (купе) v11 | `lowpoly_corvette_police_v11.py` | `render_v11.png` | `export_corvette_game.py` → `corvette_v11.*` | белый низкий клиновидный Corvette C4: чёрная полоса на капоте и POLICE на капоте, крупная надпись POLICE на обеих дверях, чёрная полоса вдоль борта, прямоугольные фары с янтарными уголками, табличка CORVETTE спереди, 4 круглых красных фонаря сзади, светлые серебристые диски, мигалка синий–белый–красный |
 | Smart Fortwo Police v12 | `lowpoly_smart_v12.py` | `render_v12.png` | `export_smart_v12.py` → `smart_v12.*` | тёмно-серый микрокар с белым каркасом tridion, белые POLICE на двери и на капоте, белый щит полиции с синей печатью на двери, круглые фары в хроме, серебристая перекладина с туманками, номер NP SK 015 с синей полосой, мигалка синий–серый–красный, серебристые диски, антенна |
+| Eurocopter AS350 Polícia Federal (вертолёт) v13 | `lowpoly_heli_v13.py` | `render_v13.png` | `export_heli_v13.py` → `heli_v13.*` | тёмно-синий вертолёт: белые POLICIA ★ FEDERAL на борту кабины под окнами, PF-303 на хвостовой балке, лобовое и боковые стёкла, 3-лопастный несущий винт с жёлтыми законцовками, киль с рулевым винтом и стабилизатором, полозья на А-образных стойках, выхлопные патрубки |
 
 ## Сборка
 
@@ -27,12 +28,18 @@ blender -b --factory-startup -P lowpoly_corvette_police_v11.py  # рендер r
 blender -b --factory-startup -P export_corvette_game.py         # corvette_v11.blend / .glb / .fbx
 blender -b --factory-startup -P lowpoly_smart_v12.py            # рендер render_v12.png
 blender -b --factory-startup -P export_smart_v12.py             # smart_v12.blend / .glb / .fbx
+blender -b --factory-startup -P lowpoly_heli_v13.py             # рендер render_v13.png
+blender -b --factory-startup -P export_heli_v13.py              # heli_v13.blend / .glb / .fbx
 ```
 
 Экспортные скрипты собирают иерархию для движка: корень (`PoliceCrownVic` / `PolicePickup` /
 `PoliceSUV` / `Solaris` / `PoliceCorvette` / `PoliceSmart`) → `Chassis` (кузов и детали) + `Steer_FL/FR` → `Wheel_FL/FR`
 (пивоты колёс в центре оси) + `Wheel_RL/RR`; анимация `WheelsSpin` (NLA-дорожка,
 24 кадра, 24 fps, вращение вокруг X).
+
+Вертолёт v13: корень `PoliceHeli` → `Chassis` + `RotorMain` (пivot на оси несущего винта,
+вращение вокруг Z) + `RotorTail` (pivot втулки рулевого винта, вращение вокруг X);
+NLA-дорожки `RotorSpin` / `TailRotorSpin`, 24 кадра, 24 fps.
 
 ## Стиль (кратко)
 
