@@ -558,7 +558,7 @@ def build_car_parts():
                             mat='GlassSide'):
         ring = [(side * (side_slant_x(y, z) + offset), y, z)
                 for (y, z) in pts_yz]
-        cy = sum(p[0] for p in ring) / len(ring)
+        cy = sum(p[1] for p in ring) / len(ring)
         cz = sum(p[2] for p in ring) / len(ring)
         center = (side * (side_slant_x(cy, cz) + offset), cy, cz)
         verts = [center] + ring
@@ -574,7 +574,32 @@ def build_car_parts():
         ('SideGlass_Rear', [(-0.40, 1.19), (0.54, 1.19),
                             (0.54, 1.56), (-0.40, 1.72)]),
     ]
+    # --- белая верхняя часть двери (поднимает дверь до стекла) ---
+    def add_slant_panel(name, side, y0, y1, z0, z1, offset=0.012,
+                        mat='BodyWhite', ny=10, nz=2):
+        verts = []
+        for iy in range(ny + 1):
+            y = y0 + (y1 - y0) * iy / float(ny)
+            for iz in range(nz + 1):
+                z = z0 + (z1 - z0) * iz / float(nz)
+                x = side * (side_slant_x(y, z) + offset)
+                verts.append((x, y, z))
+        faces = []
+        for iy in range(ny):
+            for iz in range(nz):
+                a = iy * (nz + 1) + iz
+                b = (iy + 1) * (nz + 1) + iz
+                c = b + 1
+                d = a + 1
+                faces.append((a, b, c))
+                faces.append((a, c, d))
+        if _newell_orient(verts, (side, 0.0, 0.0)) < 0.0:
+            faces = [tuple(reversed(f)) for f in faces]
+        _add_part(parts, name, mat, verts, faces, closed=False)
+
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_slant_panel('DoorUpperWhite_' + tag, side, -1.06, 0.58,
+                        0.968, 1.158, offset=0.012)
         for wname, wpoly in side_windows:
             add_side_glass_poly(wname + '_' + tag, side, wpoly,
                                 offset=0.028)
@@ -678,7 +703,7 @@ def build_car_parts():
                 (side * 0.990, 2.33, 0.74), (0.030, 0.10, 0.040), bevel=0.004)
 
     # --- печать LVMPD на двери + серые пластиковые расширители арок ---
-    seal_cy, seal_cz = 0.24, 0.835
+    seal_cy, seal_cz = 0.24, 0.900
     flare_rel = [(-0.60, 0.06), (-0.60, 0.14), (-0.56, 0.27),
                  (-0.46, 0.43), (-0.34, 0.53), (0.34, 0.53),
                  (0.46, 0.43), (0.56, 0.27), (0.60, 0.14), (0.60, 0.06)]
@@ -686,12 +711,15 @@ def build_car_parts():
                 (-0.30, 0.50), (0.30, 0.50), (0.42, 0.30),
                 (0.48, 0.12), (0.48, -0.08)]
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_body_panel_poly(parts, 'DoorSealOuter_' + tag, 'BadgeGold', side,
-                            _circle_pts(seal_cy, seal_cz, 0.135, 20), offset=0.006)
-        add_body_panel_poly(parts, 'DoorSealInner_' + tag, 'BadgeNavy', side,
-                            _circle_pts(seal_cy, seal_cz, 0.113, 20), offset=0.008)
-        add_body_panel_poly(parts, 'DoorSealStar_' + tag, 'BadgeGold', side,
-                            _star_pts(seal_cy, seal_cz, 0.092), offset=0.010)
+        add_side_glass_poly('DoorSealOuter_' + tag, side,
+                            _circle_pts(seal_cy, seal_cz, 0.150, 20),
+                            offset=0.016, mat='BadgeGold')
+        add_side_glass_poly('DoorSealInner_' + tag, side,
+                            _circle_pts(seal_cy, seal_cz, 0.125, 20),
+                            offset=0.018, mat='BadgeNavy')
+        add_side_glass_poly('DoorSealStar_' + tag, side,
+                            _star_pts(seal_cy, seal_cz, 0.102),
+                            offset=0.020, mat='BadgeGold')
         for axle_y, atag in ((AXLE_FRONT_Y, 'F'), (AXLE_REAR_Y, 'R')):
             add_body_panel_poly(
                 parts, 'Flare_%s_%s' % (atag, tag), 'PushBarGray', side,
@@ -733,13 +761,13 @@ LIVERY_TEXT = [
     ('Text_Partners', 'Partners with the Community', 'LetterWhite', 1.024,
      -1.74, 0.915, 0.72, 0.046, 0.04, 0.94, 0.010),
     # белая дверь: Metropolitan Police Department + крупное POLICE
-    ('Text_Metro', 'METROPOLITAN POLICE DEPARTMENT', 'TrimDark', 1.024,
-     -0.42, 0.885, 0.98, 0.034, 0.04, 0.94, 0.008),
-    ('Text_Police', 'POLICE', 'TrimDark', 1.024,
-     -0.42, 0.710, 0.92, 0.145, 0.08, 0.96, 0.036),
+    ('Text_Metro', 'METROPOLITAN POLICE DEPARTMENT', 'TrimDark', 1.018,
+     -0.46, 1.002, 0.82, 0.040, 0.04, 0.94, 0.008),
+    ('Text_Police', 'POLICE', 'TrimDark', 1.020,
+     -0.44, 0.770, 0.88, 0.190, 0.08, 0.96, 0.045),
     # чёрный задний борт: белая надпись LVMPD
     ('Text_LVMPD', 'LVMPD', 'LetterWhite', 1.024,
-     0.82, 0.800, 0.33, 0.075, 0.10, 0.96, 0.018),
+     0.82, 0.840, 0.33, 0.075, 0.10, 0.96, 0.018),
 ]
 
 
