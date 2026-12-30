@@ -137,8 +137,8 @@ WS_NY, WS_NZ = -0.9677, 0.2519         # нормаль лобового (впе
 
 # --- боковые окна: ряд крупных зарешеченных окон по борту (первое место
 #     за аркой переднего колеса занимает входная дверь) + узкое заднее окно ---
-WINDOWS = [(-2.28, 1.16), (-0.97, 1.16), (0.34, 1.16),
-           (1.65, 1.16), (2.96, 1.16), (4.72, 0.56)]
+WINDOWS = [(-3.56, 1.12), (-2.34, 1.12), (-1.12, 1.12), (0.10, 1.12),
+           (1.32, 1.12), (2.54, 1.12), (3.76, 1.12), (4.80, 0.46)]
 WINDOW_ZC, WINDOW_H = 2.20, 0.58
 SIDE_WALL_X = 1.25
 # входная дверь на правом борту (side=-1 — видимая в кадре сторона),
@@ -648,59 +648,36 @@ def build_car_parts():
                        seam_quads)
 
     # --- входная дверь в самом переднем углу (перед аркой переднего колеса),
-    #     объёмная: тёмный проём-подложка, выступающая светлая рама-коробка,
-    #     полотно-плита с зарешеченным окном (3D-прутья), диагональный раскос,
-    #     петли, хром-ручка на площадке и ступенька ---
+    #     невысокая по выступу: тёмный проём, рама-коробка, полотно-плита,
+    #     плоское зарешеченное окно (плоские прутья), диагональный раскос,
+    #     петли, хром-ручка и ступенька ---
     sd = DOOR_SIDE
     dy0, dy1 = DOOR_YC - DOOR_W * 0.5, DOOR_YC + DOOR_W * 0.5
     dz0, dz1 = DOOR_Z0, DOOR_Z1
     zmid = (dz0 + dz1) * 0.5
     # тёмный проём (виден как щель вокруг полотна)
-    add_box(parts, 'DoorRecess', 'TrimDark', (sd * 1.246, DOOR_YC, zmid),
-            (0.050, DOOR_W + 0.10, (dz1 - dz0) + 0.10), bevel=0.010)
-    # выступающая наружу рама-коробка (светлый металл)
+    add_box(parts, 'DoorRecess', 'TrimDark', (sd * 1.244, DOOR_YC, zmid),
+            (0.040, DOOR_W + 0.08, (dz1 - dz0) + 0.08), bevel=0.008)
+    # рама-коробка (слегка выступает из борта)
     add_box(parts, 'DoorFrameTop', 'WinFrame',
-            (sd * 1.285, DOOR_YC, dz1 + 0.025),
-            (0.055, DOOR_W + 0.11, 0.050), bevel=0.010)
+            (sd * 1.274, DOOR_YC, dz1 + 0.021),
+            (0.036, DOOR_W + 0.09, 0.042), bevel=0.008)
     add_box(parts, 'DoorFrameBot', 'WinFrame',
-            (sd * 1.285, DOOR_YC, dz0 - 0.025),
-            (0.065, DOOR_W + 0.11, 0.050), bevel=0.010)
-    for tag_e, ye in (('F', dy0 - 0.025), ('R', dy1 + 0.025)):
+            (sd * 1.274, DOOR_YC, dz0 - 0.021),
+            (0.046, DOOR_W + 0.09, 0.042), bevel=0.008)
+    for tag_e, ye in (('F', dy0 - 0.021), ('R', dy1 + 0.021)):
         add_box(parts, 'DoorFrameSide_' + tag_e, 'WinFrame',
-                (sd * 1.285, ye, zmid),
-                (0.055, 0.050, (dz1 - dz0) + 0.10), bevel=0.010)
-    # полотно-плита (объём)
-    add_box(parts, 'DoorLeaf', 'CompPanel', (sd * 1.262, DOOR_YC, zmid),
-            (0.036, DOOR_W - 0.020, (dz1 - dz0) - 0.020), bevel=0.012)
-    # окно двери: тёмное стекло + светлая рама-коробка + 3D-прутья
+                (sd * 1.274, ye, zmid),
+                (0.036, 0.042, (dz1 - dz0) + 0.084), bevel=0.008)
+    # полотно-плита (объём, но тонкий)
+    add_box(parts, 'DoorLeaf', 'CompPanel', (sd * 1.258, DOOR_YC, zmid),
+            (0.028, DOOR_W - 0.020, (dz1 - dz0) - 0.020), bevel=0.010)
+    # окно двери: плоское, с плоскими прутьями (как боковые окна)
     wy_c, wy_h = 0.470, 1.090
     wz0, wz1 = 1.380, 2.470
-    wzmid = (wz0 + wz1) * 0.5
-    add_flat_quads(parts, 'DoorGlass', 'GlassSide', sd, 1.2815, [
-        (DOOR_YC - wy_c * 0.5, wz0, DOOR_YC + wy_c * 0.5, wz1)])
-    ft = 0.034
-    add_box(parts, 'DoorWinFrameT', 'WinFrame',
-            (sd * 1.291, DOOR_YC, wz1 + ft * 0.5),
-            (0.024, wy_c + ft * 2.0, ft), bevel=0.005)
-    add_box(parts, 'DoorWinFrameB', 'WinFrame',
-            (sd * 1.291, DOOR_YC, wz0 - ft * 0.5),
-            (0.024, wy_c + ft * 2.0, ft), bevel=0.005)
-    for tag_e, ye in (('F', DOOR_YC - wy_c * 0.5 - ft * 0.5),
-                      ('R', DOOR_YC + wy_c * 0.5 + ft * 0.5)):
-        add_box(parts, 'DoorWinFrame_' + tag_e, 'WinFrame',
-                (sd * 1.291, ye, wzmid),
-                (0.024, ft, (wz1 - wz0) + ft * 2.0), bevel=0.005)
-    for k in range(2):
-        yb = DOOR_YC - wy_c * 0.5 + (k + 1) * wy_c / 3.0
-        add_box(parts, 'DoorBarV_%d' % k, 'WinFrame',
-                (sd * 1.293, yb, wzmid),
-                (0.020, 0.026, (wz1 - wz0) - 0.03), bevel=0.004)
-    for k in range(7):
-        zb = wz0 + (k + 1) * (wz1 - wz0) / 8.0
-        add_box(parts, 'DoorBarH_%d' % k, 'WinFrame',
-                (sd * 1.293, DOOR_YC, zb),
-                (0.020, wy_c - 0.03, 0.026), bevel=0.004)
-    # объёмный диагональный раскос в нижней части полотна
+    add_barred_window(parts, 'DoorWindow', sd, DOOR_YC, (wz0 + wz1) * 0.5,
+                      wy_c, wy_h, x=1.271, nv=2, nh=7)
+    # диагональный раскос в нижней части полотна (невысокий выступ)
     ay, az = dy0 + 0.075, dz0 + 0.050
     by, bz = dy1 - 0.075, 1.360
     vy, vz = by - ay, bz - az
@@ -709,28 +686,28 @@ def build_car_parts():
     diag = [(ay + py, az + pz), (by + py, bz + pz),
             (by - py, bz - pz), (ay - py, az - pz)]
     dv, df, dm = [], [], []
-    xa, xb = sorted((sd * 1.280, sd * 1.304))
+    xa, xb = sorted((sd * 1.272, sd * 1.288))
     _extrude_x_profile(xa, xb, diag, 'SideTrim', dv, df, dm)
     _add_part(parts, 'DoorBrace', 'SideTrim', dv, df, closed=True,
-              bevel=0.008, face_mats=dm)
+              bevel=0.006, face_mats=dm)
     # шов створок в нижней части
-    add_box(parts, 'DoorSeam', 'SideTrim', (sd * 1.288, DOOR_YC, 1.115),
-            (0.018, 0.024, 0.450), bevel=0.004)
+    add_box(parts, 'DoorSeam', 'SideTrim', (sd * 1.276, DOOR_YC, 1.115),
+            (0.012, 0.020, 0.440), bevel=0.003)
     # петли на передней кромке
     for k, zh in enumerate((1.06, 1.73, 2.40)):
         add_box(parts, 'DoorHinge_%d' % k, 'TrimDark',
-                (sd * 1.291, dy0 + 0.018, zh),
-                (0.026, 0.055, 0.160), bevel=0.006)
+                (sd * 1.276, dy0 + 0.018, zh),
+                (0.018, 0.045, 0.140), bevel=0.004)
     # ручка: тёмная площадка + хромовая скоба
     add_box(parts, 'DoorHandlePad', 'TrimDark',
-            (sd * 1.286, dy1 - 0.130, 1.320),
-            (0.014, 0.220, 0.075), bevel=0.004)
+            (sd * 1.272, dy1 - 0.130, 1.300),
+            (0.010, 0.200, 0.065), bevel=0.004)
     add_box(parts, 'DoorHandle', 'ChromeTrim',
-            (sd * 1.312, dy1 - 0.130, 1.320),
-            (0.034, 0.170, 0.034), bevel=0.010)
+            (sd * 1.294, dy1 - 0.130, 1.300),
+            (0.026, 0.160, 0.030), bevel=0.008)
     # ступенька под дверью
-    add_box(parts, 'DoorStep', 'SideTrim', (sd * 1.340, DOOR_YC, 0.600),
-            (0.180, 0.780, 0.080), bevel=0.018)
+    add_box(parts, 'DoorStep', 'SideTrim', (sd * 1.315, DOOR_YC, 0.600),
+            (0.130, 0.760, 0.065), bevel=0.014)
 
     # --- крыша: ряд мигалок во всю ширину переднего края (6 секций
     #     синий–белый–красный ×2), два прожектора, продольные рёбра
