@@ -1,8 +1,8 @@
 ﻿# -*- coding: utf-8 -*-
 """Low-poly Sheriff Monster Truck (Johnston County Sheriff, «мемная» тачка) — v23.
 
-Огромный чёрный бронированный «короб» на гигантских тракторных колёсах с
-грунтозацепами: золотые надписи JOHNSTON COUNTY / SHERIFF на борту, золотая
+Огромный чёрный бронированный «короб» на гигантских 6-гранных колёсах
+(как в серии) с грунтозацепами и арочными крыльями-«бровями»: золотые надписи JOHNSTON COUNTY / SHERIFF на борту, золотая
 звезда-печать шерифа, тёмные стёкла, решётка и круглые фары, тяжёлые чёрные
 бамперы, синие номера, багажник на крыше с красно-синей балкой, рама с
 мостами и рессорами, тёмные диски с болтами.
@@ -91,13 +91,16 @@ CABIN_STATIONS = [
 ]
 BODY_STATIONS = CABIN_STATIONS
 
-WHEEL_Z = 0.90
-TIRE_R = 0.80
+TIRE_R = 0.90                    # 6-гранная шина (как в серии)
 TIRE_W = 0.62
-TIRE_N = 20
 WHEEL_X = 1.30
-LUG_R_IN = 0.78
-LUG_R_OUT = 0.90
+WHEEL_Z = 0.86                   # опора на грунтозацепы, низ на Z=0
+LUG_R_IN = 0.62
+LUG_R_OUT = 0.86
+LUG_HALF_T = 0.20
+HUB_R = 0.460
+HUB_RING_R = 0.340
+HUB_CAP_R = 0.170
 AXLE_FRONT_Y = -1.35
 AXLE_REAR_Y = 1.45
 
@@ -461,6 +464,64 @@ def _star_pts(cy, cz, r, n=5, inner=0.42):
     return pts
 
 
+def add_hex_prism_x(parts, name, mat, cx, cy, cz, radius, width):
+    """Шестигранная призма, ось X; плоский верх и низ (углы 0,60,…)."""
+    hw = width / 2.0
+    verts = []
+    for k in range(6):
+        a = math.radians(60.0 * k)
+        y = cy + radius * math.cos(a)
+        z = cz + radius * math.sin(a)
+        verts.append((cx - hw, y, z))
+        verts.append((cx + hw, y, z))
+    faces = [
+        tuple(2 * k for k in range(5, -1, -1)),
+        tuple(2 * k + 1 for k in range(6)),
+    ]
+    for k in range(6):
+        j = (k + 1) % 6
+        faces.append((2 * k, 2 * j, 2 * j + 1, 2 * k + 1))
+    _add_part(parts, name, mat, verts, faces, closed=True)
+
+
+def add_arch_flare(parts, name, mat, side, axle_y, x_in, x_out, cz,
+                   r_in, r_out,
+                   angles=(35.0, 55.0, 75.0, 105.0, 125.0, 145.0),
+                   bevel=0.0):
+    """Угловатая накладка-«бровь» колёсной арки над колесом: дуга в YZ,
+    выдавленная по X от x_in до x_out."""
+    outer = [(r_out * math.cos(math.radians(a)),
+              cz + r_out * math.sin(math.radians(a))) for a in angles]
+    inner = [(r_in * math.cos(math.radians(a)),
+              cz + r_in * math.sin(math.radians(a))) for a in angles]
+    n = len(outer)
+    xi = side * x_in
+    xo = side * x_out
+    verts = []
+    for (dy, z) in outer:
+        verts.append((xi, axle_y + dy, z))
+        verts.append((xo, axle_y + dy, z))
+    for (dy, z) in inner:
+        verts.append((xi, axle_y + dy, z))
+        verts.append((xo, axle_y + dy, z))
+
+    def O(i, x):
+        return 2 * i + (1 if x else 0)
+
+    def I(i, x):
+        return 2 * n + 2 * i + (1 if x else 0)
+
+    faces = []
+    for i in range(n - 1):
+        faces.append((O(i, 0), O(i + 1, 0), I(i + 1, 0), I(i, 0)))
+        faces.append((O(i, 1), I(i, 1), I(i + 1, 1), O(i + 1, 1)))
+        faces.append((O(i, 0), O(i, 1), O(i + 1, 1), O(i + 1, 0)))
+        faces.append((I(i, 0), I(i + 1, 0), I(i + 1, 1), I(i, 1)))
+    faces.append((O(0, 0), I(0, 0), I(0, 1), O(0, 1)))
+    faces.append((O(n - 1, 0), O(n - 1, 1), I(n - 1, 1), I(n - 1, 0)))
+    _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel)
+
+
 def build_car_parts():
     parts = []
 
@@ -496,29 +557,42 @@ def build_car_parts():
 
     # боковые окна кабины (тёмные накладки)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        wx = side * 1.003
         add_glass_on_face(parts, 'SideWindow_' + tag, 'GlassSide',
-                          (wx, -0.72, 2.01), (wx, 0.34, 2.01),
-                          (wx, -0.72, 2.47), (wx, 0.34, 2.47),
-                          0.0, 1.0, 0.0, 1.0, (side, 0.0, 0.25),
-                          offset=0.0)
+                          (side * 1.000, -0.42, 1.95),
+                          (side * 1.000, 0.34, 1.95),
+                          (side * 0.990, -0.42, 2.56),
+                          (side * 0.990, 0.34, 2.58),
+                          0.07, 0.93, 0.13, 0.80, (side, 0.0, 0.15),
+                          offset=0.006)
 
         # зеркала, ручки дверей
         add_box(parts, 'MirrorArm_' + tag, 'TrimDark',
-                (side * 1.08, -0.70, 2.14), (0.18, 0.04, 0.04), bevel=0.01)
+                (side * 1.07, -0.68, 2.16), (0.16, 0.04, 0.04), bevel=0.01)
         add_box(parts, 'MirrorHead_' + tag, 'TrimDark',
-                (side * 1.19, -0.70, 2.18), (0.05, 0.16, 0.24), bevel=0.03)
+                (side * 1.17, -0.68, 2.18), (0.20, 0.06, 0.28), bevel=0.03)
         add_box(parts, 'MirrorGlass_' + tag, 'MirrorGlass',
-                (side * 1.218, -0.70, 2.18), (0.012, 0.12, 0.19))
+                (side * 1.17, -0.645, 2.18), (0.16, 0.012, 0.22))
         add_box(parts, 'DoorHandle_' + tag, 'SteelDark',
                 (side * 1.012, 0.36, 1.86), (0.03, 0.16, 0.045), bevel=0.01)
 
-        # крылья-«полки» над гигантскими колёсами
+        # крылья-«брови» над гигантскими колёсами + детали
         for ay, atag in ((AXLE_FRONT_Y, 'F'), (AXLE_REAR_Y, 'R')):
-            add_box(parts, 'Fender_%s_%s' % (atag, tag), 'BodyBlack',
-                    (side * 1.27, ay, 1.845), (0.58, 1.84, 0.09), bevel=0.03)
-            add_box(parts, 'FenderArm_%s_%s' % (atag, tag), 'TrimDark',
-                    (side * 0.99, ay, 1.80), (0.16, 1.10, 0.08), bevel=0.02)
+            add_arch_flare(parts, 'Fender_%s_%s' % (atag, tag), 'BodyBlack',
+                           side, ay, 0.97, 1.61, WHEEL_Z, 0.95, 1.07,
+                           bevel=0.02)
+            add_box(parts, 'FenderStep_%s_%s' % (atag, tag), 'TrimDark',
+                    (side * 1.29, ay, 1.940), (0.40, 0.72, 0.032),
+                    bevel=0.012)
+            add_box(parts, 'MudFlap_%s_%s' % (atag, tag), 'BodyBlack',
+                    (side * 1.29, ay + 0.80, 1.300), (0.56, 0.045, 0.32),
+                    bevel=0.012)
+            for bk, bang in enumerate((55.0, 90.0, 125.0)):
+                ba = math.radians(bang)
+                add_prism_x(parts, 'FenderBolt_%s_%s_%d' % (atag, tag, bk),
+                            'SteelDark', side * 1.618,
+                            ay + 1.01 * math.cos(ba),
+                            WHEEL_Z + 1.01 * math.sin(ba),
+                            0.036, 0.018, n=6)
 
     # ---------------------------------------------------------------- перед
     add_box(parts, 'GrilleBox', 'TrimDark', (0.0, -2.345, 1.470),
@@ -612,37 +686,26 @@ def build_car_parts():
     inner = WHEEL_X - TIRE_W / 2.0
     for tag, side, y in wheels:
         wx = side * WHEEL_X
-        add_prism_x(parts, 'Wheel_' + tag + '_Tire', 'TireBlack',
-                    wx, y, WHEEL_Z, TIRE_R, TIRE_W, n=TIRE_N)
-        # грунтозацепы по кругу
-        for k in range(TIRE_N):
-            ang = 2.0 * math.pi * k / TIRE_N
-            add_rot_box(parts, 'Wheel_%s_Lug%02d' % (tag, k), 'TireBlack',
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_Tire', 'TireBlack',
+                        wx, y, WHEEL_Z, TIRE_R, TIRE_W)
+        # 6 грунтозацепов — по одному на грань шестигранной шины
+        for k in range(6):
+            ang = math.radians(30.0 + 60.0 * k)
+            add_rot_box(parts, 'Wheel_%s_Lug%d' % (tag, k), 'TireBlack',
                         wx, y, WHEEL_Z, ang, LUG_R_IN, LUG_R_OUT,
-                        0.082, TIRE_W / 2.0 + 0.025)
-        # диск: тёмная «тарелка», ступица, болты
-        add_prism_x(parts, 'Wheel_' + tag + '_DishIn', 'RimBlack',
-                    side * (inner - 0.006), y, WHEEL_Z, 0.46, 0.014,
-                    n=TIRE_N)
-        add_prism_x(parts, 'Wheel_' + tag + '_Dish', 'RimBlack',
-                    side * (outer + 0.006), y, WHEEL_Z, 0.50, 0.014,
-                    n=TIRE_N)
-        add_prism_x(parts, 'Wheel_' + tag + '_Ring', 'RimBlack',
-                    side * (outer + 0.024), y, WHEEL_Z, 0.40, 0.030,
-                    n=TIRE_N)
-        add_prism_x(parts, 'Wheel_' + tag + '_Hub', 'TrimDark',
-                    side * (outer + 0.042), y, WHEEL_Z, 0.20, 0.030,
-                    n=16)
-        add_prism_x(parts, 'Wheel_' + tag + '_Cap', 'RimBlack',
-                    side * (outer + 0.060), y, WHEEL_Z, 0.10, 0.022,
-                    n=12)
-        for k in range(8):
-            ang = math.pi / 8.0 + k * 2.0 * math.pi / 8.0
-            add_prism_x(parts, 'Wheel_%s_Bolt%d' % (tag, k), 'SteelDark',
-                        side * (outer + 0.046),
-                        y + 0.30 * math.cos(ang),
-                        WHEEL_Z + 0.30 * math.sin(ang),
-                        0.032, 0.032, n=6)
+                        LUG_HALF_T, TIRE_W / 2.0 + 0.028)
+        # диск: 6-гранные призмы как в серии (тарелка, кольцо, колпак)
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_DishIn', 'RimBlack',
+                        side * (inner - 0.008), y, WHEEL_Z, HUB_R - 0.02,
+                        0.016)
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_Rim', 'RimBlack',
+                        side * (outer + 0.008), y, WHEEL_Z, HUB_R, 0.016)
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_Ring', 'SteelDark',
+                        side * (outer + 0.024), y, WHEEL_Z, HUB_RING_R,
+                        0.024)
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_Cap', 'RimBlack',
+                        side * (outer + 0.038), y, WHEEL_Z, HUB_CAP_R,
+                        0.020)
 
     return parts
 
