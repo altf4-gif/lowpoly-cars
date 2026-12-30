@@ -760,20 +760,34 @@ def build_car_parts():
             (0.36, 0.02, 0.13), bevel=0.006)
 
     # ---------------------------------------------------------------- крыша
-    # световая балка на переднем свесе крыши
-    add_box(parts, 'LightBarBase', 'TrimDark', (0.0, -1.16, 2.68),
+    # крупный щит NYPD на переднем скате крыши (над лобовым стеклом, как в ориг.)
+    def _brow_z(y):
+        return 2.60 + (y + 1.25) * 0.20
+
+    for nm, mat, pts, off in (
+            ('BrowBadgeRim', 'BadgeGold', _shield_pts(0.0, -0.97, 0.48, 0.58), 0.008),
+            ('BrowBadgeField', 'BadgeNavy',
+             _shield_pts(0.0, -0.97, 0.48 * 0.80, 0.58 * 0.84, dz=-0.58 * 0.02), 0.012),
+            ('BrowBadgeSeal', 'BadgeGold',
+             _circle_pts(0.0, -0.97 - 0.58 * 0.02, 0.48 * 0.30, 12), 0.016),
+            ('BrowBadgeCore', 'BadgeNavy',
+             _star_pts(0.0, -0.97 - 0.58 * 0.02, 0.48 * 0.22, 5, inner=0.45), 0.020)):
+        add_flat_xy_poly(parts, nm, mat, pts, _brow_z, off)
+
+    # световая балка за щитом (на ровной части крыши)
+    add_box(parts, 'LightBarBase', 'TrimDark', (0.0, -0.30, 2.745),
             (1.30, 0.20, 0.06), bevel=0.02)
     for k, (lx, mat) in enumerate(((-0.52, 'LightRed'), (-0.26, 'LightWhite'),
                                     (0.0, 'LightRed'), (0.26, 'LightWhite'),
                                     (0.52, 'LightRed'))):
         add_box(parts, 'LightBarLens_%d' % k, mat,
-                (lx, -1.16, 2.755), (0.22, 0.16, 0.10), bevel=0.02)
-    # два серебристых обтекателя на крыше
+                (lx, -0.30, 2.82), (0.22, 0.16, 0.10), bevel=0.02)
+    # два серебристых обтекателя-громкоговорителя перед балкой
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'RoofPodBase_' + tag, 'TrimDark',
-                (side * 0.42, -0.82, 2.735), (0.20, 0.26, 0.06), bevel=0.015)
+                (side * 0.44, -0.52, 2.745), (0.20, 0.26, 0.06), bevel=0.015)
         add_box(parts, 'RoofPod_' + tag, 'SteelDark',
-                (side * 0.42, -0.84, 2.82), (0.17, 0.30, 0.14), bevel=0.04)
+                (side * 0.44, -0.54, 2.83), (0.17, 0.30, 0.14), bevel=0.04)
     # белый кондиционер на крыше
     add_box(parts, 'RoofAC', 'BodyWhite', (0.0, 1.45, 2.86),
             (0.92, 1.30, 0.28), bevel=0.08)
@@ -1274,10 +1288,14 @@ def _make_rear_text_mesh(name, text, mat_key, materials, y_plane,
 
 def _add_plate_text(materials, parent=None):
     objs = []
-    # NYPD на переднем скате капота (читается спереди)
+    # на передке две строки, как в оригинале: NYPD (меньше) над NYCO
     objs.append(_make_front_text_mesh(
         'FrontText_NYPD', 'NYPD', 'LetterWhite', materials,
-        -2.958, 0.0, 1.105, 0.58, 0.19, shear=0.16, fatten=0.040,
+        -2.958, 0.0, 1.163, 0.42, 0.100, shear=0.20, fatten=0.030,
+        space=0.96, parent=parent))
+    objs.append(_make_front_text_mesh(
+        'FrontText_NYCO', 'NYCO', 'LetterWhite', materials,
+        -2.958, 0.0, 1.048, 0.54, 0.120, shear=0.20, fatten=0.032,
         space=0.96, parent=parent))
     # передний номер
     objs.append(_make_front_text_mesh(
