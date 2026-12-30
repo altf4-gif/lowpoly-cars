@@ -16,6 +16,7 @@
 | Chevrolet Corvette C4 Police (купе) v11 | `lowpoly_corvette_police_v11.py` | `render_v11.png` | `export_corvette_game.py` → `corvette_v11.*` | белый низкий клиновидный Corvette C4: чёрная полоса на капоте и POLICE на капоте, крупная надпись POLICE на обеих дверях, чёрная полоса вдоль борта, прямоугольные фары с янтарными уголками, табличка CORVETTE спереди, 4 круглых красных фонаря сзади, светлые серебристые диски, мигалка синий–белый–красный |
 | Smart Fortwo Police v12 | `lowpoly_smart_v12.py` | `render_v12.png` | `export_smart_v12.py` → `smart_v12.*` | чёрный микрокар (как остальные машины серии) с белым каркасом tridion, белые POLICE на двери и на капоте, белый щит полиции с синей печатью на двери, круглые фары в хроме, серебристая перекладина с туманками, номер NP SK 015 с синей полосой, мигалка синий–серый–красный, серебристые диски, антенна |
 | Eurocopter AS350 Polícia Federal (вертолёт) v13 | `lowpoly_heli_v13.py` | `render_v13.png` | `export_heli_v13.py` → `heli_v13.*` | тёмно-синий вертолёт: белые POLICIA ★ FEDERAL на борту кабины под окнами, PF-303 на хвостовой балке, лобовое и боковые стёкла, 3-лопастный несущий винт с жёлтыми законцовками, киль с рулевым винтом и стабилизатором, полозья на А-образных стойках, выхлопные патрубки |
+| Бронированный тюремный автобус (Prison Bus) v14 | `lowpoly_prison_bus_v14.py` | `render_v14.png` | `export_prison_bus_game.py` → `prison_bus_v14.*` | тёмный серо-зелёный бронеавтобус: ряд крупных зарешеченных окон, входная дверь за передней аркой (высокое окно с ламелями, диагональный раскос, ступенька), 6 багажных люков с замками внизу борта, PRISON BUS / DEPARTMENT OF CORRECTIONS / EMERGENCY EXIT, ряд мигалок синий–белый–красный ×2 по переднему краю крыши, белые габариты по кромкам, 2 прожектора, лобовое стекло с частыми ламелями, POLICE с круглым гербом и кластерами огней, бампер с 4 круглыми фарами за кенгурятником и угловыми фарами с янтарём |
 
 ## Сборка
 
@@ -30,10 +31,12 @@ blender -b --factory-startup -P lowpoly_smart_v12.py            # рендер r
 blender -b --factory-startup -P export_smart_v12.py             # smart_v12.blend / .glb / .fbx
 blender -b --factory-startup -P lowpoly_heli_v13.py             # рендер render_v13.png
 blender -b --factory-startup -P export_heli_v13.py              # heli_v13.blend / .glb / .fbx
+blender -b --factory-startup -P lowpoly_prison_bus_v14.py       # рендер render_v14.png
+blender -b --factory-startup -P export_prison_bus_game.py       # prison_bus_v14.blend / .glb / .fbx
 ```
 
 Экспортные скрипты собирают иерархию для движка: корень (`PoliceCrownVic` / `PolicePickup` /
-`PoliceSUV` / `Solaris` / `PoliceCorvette` / `PoliceSmart`) → `Chassis` (кузов и детали) + `Steer_FL/FR` → `Wheel_FL/FR`
+`PoliceSUV` / `Solaris` / `PoliceCorvette` / `PoliceSmart` / `PrisonBus`) → `Chassis` (кузов и детали) + `Steer_FL/FR` → `Wheel_FL/FR`
 (пивоты колёс в центре оси) + `Wheel_RL/RR`; анимация `WheelsSpin` (NLA-дорожка,
 24 кадра, 24 fps, вращение вокруг X).
 
