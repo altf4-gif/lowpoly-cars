@@ -1,0 +1,37 @@
+# Low-poly машины (chamfered low-poly, Blender)
+
+Единая коллекция low-poly моделей машин в стиле «chamfered low-poly»: плоские фаски,
+реальный свет (Sun + холодный World, AgX Medium High Contrast, EEVEE), ортокамера
+3/4 сверху (az=-45°, el=33°), кадр 1200×800, оливковый фон `#5C8249` с полосой `#628651`.
+
+## Модели
+
+| Модель | Скрипт | Рендер | Экспорт | Описание |
+|---|---|---|---|---|
+| Hyundai Solaris (полицейский седан) v6 | `lowpoly_solaris_v6.py` | `render_v6.png` | `export_solaris_game.py` → `solaris_v6.*` | белый седан: чёрные капот/корма, белая середина, POLICE / INTERCEPTOR / 911 |
+| Ford Police Interceptor Utility (SUV) v7 | `lowpoly_police_suv_v7.py` | `render_v7.png` | `export_police_suv_game.py` → `police_suv_v7.*` | чёрный SUV: белая полоса, POLICE / INTERCEPTOR / 911, кенгурятник, LED в решётке |
+| Ford F-150 Police Responder (пикап) v8 | `lowpoly_police_pickup_v8.py` | `render_v8.png` | `export_police_pickup_game.py` → `police_pickup_v8.*` | чёрный пикап: белый капот, белая полоса на обеих дверях (одна надпись POLICE / RESPONDER), открытый кузов, TO PROTECT & SERVE / 911, кенгурятник с LED |
+| Ford Crown Victoria Police Interceptor v9 | `lowpoly_crownvic_v9.py` | `render_v9.png` | `export_crownvic_game.py` → `crownvic_v9.*` | белый седан: золотые POLICE на крыле и задней четверти, золотой щит на двери, «116», чёрная решётка с синим овалом Ford, передний номер G14 011G, чёрные стальные диски с хромированными колпаками, мигалка синий–красный–белый–красный–синий |
+
+## Сборка
+
+Требуется Blender 5.3 (или 4.x/3.6):
+
+```
+blender -b --factory-startup -P lowpoly_crownvic_v9.py     # рендер render_v9.png
+blender -b --factory-startup -P export_crownvic_game.py    # crownvic_v9.blend / .glb / .fbx
+```
+
+Экспортные скрипты собирают иерархию для движка: корень (`PoliceCrownVic` / `PolicePickup` /
+`PoliceSUV` / `Solaris`) → `Chassis` (кузов и детали) + `Steer_FL/FR` → `Wheel_FL/FR`
+(пивоты колёс в центре оси) + `Wheel_RL/RR`; анимация `WheelsSpin` (NLA-дорожка,
+24 кадра, 24 fps, вращение вокруг X).
+
+## Стиль (кратко)
+
+- Кузов и кабина — одна оболочка-лофт по 8-точечным поперечным сечениям с фасками.
+- Стёкла — плоские накладки на гранях кузова (без объёма и отражений).
+- Мигалка на крыше — один цельный меш: тёмный плинтус, цветные линзы со скосами
+  и тёмные рёбра только на стыках разных цветов.
+- Надписи ливреи — плоские меши из шрифта Blender, дублируются на обе стороны.
+- В стиле нет швов дверей, ручек, молдингов, спиц; колёса — 6-гранные призмы.
