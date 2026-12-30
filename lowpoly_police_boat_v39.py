@@ -6,7 +6,9 @@ Low-poly полицейский катер NYPD (Harbor Patrol boat, «POLICE / 
 части борта, серебристая каюта с тёмными окнами, щитом-эмблемой NYPD на
 борту каюты, белой крышей и козырьком, носовые и кормовые леера из
 серебристых труб, белый радиолокатор и световая балка (красный/белый/синий)
-на крыше, прожектор, мачта с флагом США и антенной, два подвесных мотора
+на крыше, прожектор, мачта со знаменем полиции (синее полотнище с золотой
+каймой, щитом-эмблемой со звездой и надписью POLICE) и антеннами, два подвесных
+мотора
 на транце, люки на палубе, кнехты, ходовые огни.
 Стиль серии (как lowpoly_nypd_van_v29.py / lowpoly_nypd_truck_v26.py):
 пастель/фаски, реальный свет (Sun + холодный World), оливковый фон,
@@ -45,9 +47,9 @@ MATERIALS = {
     'HeadlightCream':  ('#DDE3E6', 0.50, 0.0),
     'Gold':            ('#D4A62A', 0.45, 0.15),
     'EmblemBlue':      ('#1B3A6B', 0.55, 0.0),
-    'FlagRed':         ('#C8262E', 0.85, 0.0),
+    'FlagField':       ('#1E3A72', 0.85, 0.0),
+    'FlagInner':       ('#0F1E3C', 0.80, 0.0),
     'FlagWhite':       ('#F2F0EA', 0.85, 0.0),
-    'FlagBlue':        ('#22345E', 0.85, 0.0),
     'NavRed':          ('#C22A28', 0.50, 0.0),
     'NavGreen':        ('#1F7A43', 0.50, 0.0),
 }
@@ -479,46 +481,53 @@ def build_boat_parts():
             add_cyl_axis(parts, 'RoofRail_%s_%d' % (tag, j), 'RailSilver',
                          posts[j], posts[j + 1], 0.022, n=8)
 
-    # мачта с флагом США
-    add_cyl_axis(parts, 'Mast_Base', 'CabinWhite',
-                 (0.0, 1.35, 2.40), (0.0, 1.35, 2.55), 0.08, n=10)
-    add_cyl_axis(parts, 'Mast_Pole', 'RailSilver',
-                 (0.0, 1.35, 2.55), (0.0, 1.35, 3.82), 0.035, n=8)
-    add_cyl_axis(parts, 'Mast_Finial', 'Gold',
-                 (0.0, 1.35, 3.82), (0.0, 1.35, 3.90), 0.05, n=8)
-    flag_y0, flag_y1 = 1.40, 2.10
-    flag_z_top = 3.70
-    stripe_h = 0.08
+    # мачта со знаменем полиции: синее полотнище, золотая кайма,
+    # щит-эмблема с пятиконечной звездой и надписью POLICE (текст в _add_livery)
+    flag_y0, flag_y1 = 1.385, 2.115
+    flag_z0, flag_z1 = 3.10, 3.74
+    field_y0, field_y1 = 1.425, 2.075
+    field_z0, field_z1 = 3.14, 3.70
+    cy_f, cz_f, sc_f = 1.75, 3.525, 0.78
+    shield_outer = [(-0.115, 0.160), (0.115, 0.160), (0.150, 0.075),
+                    (0.125, -0.050), (0.0, -0.190), (-0.125, -0.050),
+                    (-0.150, 0.075)]
+    shield_inner = [(a * 0.76, b * 0.76) for (a, b) in shield_outer]
+    star5 = []
+    for k in range(10):
+        ang = math.radians(90.0 + k * 36.0)
+        r = (0.062 if k % 2 == 0 else 0.026) / sc_f
+        star5.append((math.cos(ang) * r, 0.004 / sc_f + math.sin(ang) * r))
     for sgn in (-1.0, 1.0):
-        x_stripe = 0.020 * sgn
-        x_canton = 0.028 * sgn
-        x_star = 0.034 * sgn
-        for i in range(7):
-            z1 = flag_z_top - i * stripe_h
-            z0 = z1 - stripe_h
-            mat = 'FlagRed' if i % 2 == 0 else 'FlagWhite'
-            add_flat_quad(parts, 'Flag_Stripe%d_%s' % (i, 'L' if sgn > 0 else 'R'),
-                          mat, [
-                              (x_stripe, flag_y0, z0), (x_stripe, flag_y1, z0),
-                              (x_stripe, flag_y1, z1), (x_stripe, flag_y0, z1),
-                          ], (sgn, 0.0, 0.0))
-        add_flat_quad(parts, 'Flag_Canton_%s' % ('L' if sgn > 0 else 'R'),
-                      'FlagBlue', [
-                          (x_canton, flag_y0, flag_z_top - 4 * stripe_h),
-                          (x_canton, flag_y0 + 0.34, flag_z_top - 4 * stripe_h),
-                          (x_canton, flag_y0 + 0.34, flag_z_top),
-                          (x_canton, flag_y0, flag_z_top),
-                      ], (sgn, 0.0, 0.0))
-        for k, (dy, dz) in enumerate(((0.07, 0.26), (0.18, 0.26),
-                                      (0.12, 0.15), (0.24, 0.11),
-                                      (0.06, 0.06), (0.18, 0.05))):
-            add_flat_quad(parts, 'Flag_Star%d_%s' % (k, 'L' if sgn > 0 else 'R'),
-                          'FlagWhite', [
-                              (x_star, flag_y0 + dy - 0.025, flag_z_top - dz - 0.025),
-                              (x_star, flag_y0 + dy + 0.025, flag_z_top - dz - 0.025),
-                              (x_star, flag_y0 + dy + 0.025, flag_z_top - dz + 0.025),
-                              (x_star, flag_y0 + dy - 0.025, flag_z_top - dz + 0.025),
-                          ], (sgn, 0.0, 0.0))
+        tag = 'L' if sgn > 0 else 'R'
+        x_fr, x_fd = 0.022 * sgn, 0.027 * sgn
+        x_sh, x_in, x_st = 0.032 * sgn, 0.036 * sgn, 0.040 * sgn
+        x_br1, x_br2 = 0.032 * sgn, 0.036 * sgn
+        # золотая кайма (внешний прямоугольник)
+        add_flat_quad(parts, 'Flag_Fringe_' + tag, 'Gold', [
+            (x_fr, flag_y0, flag_z0), (x_fr, flag_y1, flag_z0),
+            (x_fr, flag_y1, flag_z1), (x_fr, flag_y0, flag_z1),
+        ], (sgn, 0.0, 0.0))
+        # синее поле
+        add_flat_quad(parts, 'Flag_Field_' + tag, 'FlagField', [
+            (x_fd, field_y0, field_z0), (x_fd, field_y1, field_z0),
+            (x_fd, field_y1, field_z1), (x_fd, field_y0, field_z1),
+        ], (sgn, 0.0, 0.0))
+        # тонкая золотая полоса-кант по верху и низу поля (знамя)
+        for nm, z_a, z_b in (('Top', field_z1 - 0.030, field_z1 - 0.008),
+                             ('Bot', field_z0 + 0.008, field_z0 + 0.030)):
+            add_flat_quad(parts, 'Flag_Piping%s_%s' % (nm, tag), 'Gold', [
+                (x_br1, field_y0 + 0.02, z_a), (x_br1, field_y1 - 0.02, z_a),
+                (x_br1, field_y1 - 0.02, z_b), (x_br1, field_y0 + 0.02, z_b),
+            ], (sgn, 0.0, 0.0))
+        # щит: золото -> тёмно-синяя середина -> золотая звезда
+        for nm, pts, mat, xp in (
+            ('Outer', shield_outer, 'Gold', x_sh),
+            ('Inner', shield_inner, 'FlagInner', x_in),
+            ('Star', star5, 'Gold', x_st),
+        ):
+            add_flat_quad(parts, 'Flag_Shield_%s_%s' % (nm, tag), mat, [
+                (xp, cy_f + dy * sc_f, cz_f + dz * sc_f) for (dy, dz) in pts
+            ], (sgn, 0.0, 0.0))
 
     # антенны-хлысты
     add_cyl_axis(parts, 'Antenna_Whip_L', 'RailSilver',
@@ -918,6 +927,11 @@ def _add_livery(materials, parent=None):
                 name + '_' + tag, text, mat_key, materials, side,
                 x_plane, yc, zb, tw, th, shear=sh, fatten=ft, space=sp,
                 parent=parent))
+        # надпись POLICE на знамени полиции (плоскость полотнища, X = const)
+        objs.append(_make_text_mesh(
+            'Flag_Text_' + tag, 'POLICE', 'FlagWhite', materials, side,
+            0.044, 1.75, 3.180, 0.50, 0.120, shear=0.0, fatten=0.042,
+            space=1.04, parent=parent))
     return objs
 
 
