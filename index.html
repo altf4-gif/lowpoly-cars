@@ -33,8 +33,7 @@ header.top{
 .brand{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
 .brand h1{margin:0; font-size:20px; letter-spacing:.2px}
 .brand span{color:var(--muted); font-size:13px}
-.chips{display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
+.chips{display:flex; flex-wrap:wrap; gap:8px; padding-bottom:2px}
 .chip{
   flex:0 0 auto; cursor:pointer; border:1px solid var(--line); color:var(--txt);
   background:var(--bg2); padding:7px 13px; border-radius:999px; font-size:13px;
@@ -155,10 +154,14 @@ section.cat[hidden]{display:none}
     <nav class="chips" id="chips">
       <button class="chip is-active" data-filter="all" type="button">Все <b>30</b></button>
       <button class="chip" data-filter="sedan" type="button">Седаны <b>7</b></button>
-      <button class="chip" data-filter="suv" type="button">Внедорожники и пикапы <b>5</b></button>
+      <button class="chip" data-filter="suv" type="button">Внедорожники <b>3</b></button>
+      <button class="chip" data-filter="pickup" type="button">Пикапы <b>3</b></button>
       <button class="chip" data-filter="classic" type="button">Классика и ретро <b>6</b></button>
-      <button class="chip" data-filter="sport" type="button">Спорт и необычные <b>5</b></button>
-      <button class="chip" data-filter="special" type="button">Спецтехника <b>7</b></button>
+      <button class="chip" data-filter="sport" type="button">Спорткары <b>2</b></button>
+      <button class="chip" data-filter="micro" type="button">Микрокары и квадрициклы <b>2</b></button>
+      <button class="chip" data-filter="truck" type="button">Грузовики и фургоны <b>2</b></button>
+      <button class="chip" data-filter="armor" type="button">Бронетехника <b>3</b></button>
+      <button class="chip" data-filter="special" type="button">Спецтехника <b>2</b></button>
     </nav>
   </div>
 </header>
@@ -251,7 +254,7 @@ section.cat[hidden]{display:none}
       <a class="lnk dl" href="solaris_horn_v25.blend">BLEND</a></div>
   </div>
 </article>
-  <article class="card" data-cat="sedan" data-src="render_v33.png" data-title="v33 — Ford Crown Victoria Police с громкоговорителем (кастом к v9)">
+<article class="card" data-cat="sedan" data-src="render_v33.png" data-title="v33 — Ford Crown Victoria Police с громкоговорителем (кастом к v9)">
   <div class="thumb" tabindex="0" role="button" data-open="render_v33.png" data-src="render_v33.png" data-title="v33 — Ford Crown Victoria Police с громкоговорителем (кастом к v9)">
     <img loading="lazy" src="render_v33.png" alt="Ford Crown Victoria Police с громкоговорителем v33" width="1200" height="800">
     <span class="ver">v33</span>
@@ -283,11 +286,11 @@ section.cat[hidden]{display:none}
       <a class="lnk dl" href="crownvic_sheriff_horn_v34.blend">BLEND</a></div>
   </div>
 </article>
-</div>
+  </div>
 </section>
 
   <section class="cat" id="cat-suv" data-cat="suv">
-  <div class="cat-head"><h2>Внедорожники и пикапы</h2><span class="count">5</span></div>
+  <div class="cat-head"><h2>Внедорожники</h2><span class="count">3</span></div>
   <div class="grid">
 <article class="card" data-cat="suv" data-src="render_v7.png" data-title="v7 — Ford Police Interceptor Utility (SUV)">
   <div class="thumb" tabindex="0" role="button" data-open="render_v7.png" data-src="render_v7.png" data-title="v7 — Ford Police Interceptor Utility (SUV)">
@@ -303,22 +306,6 @@ section.cat[hidden]{display:none}
       <a class="lnk dl" href="police_suv_v7.glb">GLB</a>
       <a class="lnk dl" href="police_suv_v7.fbx">FBX</a>
       <a class="lnk dl" href="police_suv_v7.blend">BLEND</a></div>
-  </div>
-</article>
-<article class="card" data-cat="suv" data-src="render_v8.png" data-title="v8 — Ford F-150 Police Responder (пикап)">
-  <div class="thumb" tabindex="0" role="button" data-open="render_v8.png" data-src="render_v8.png" data-title="v8 — Ford F-150 Police Responder (пикап)">
-    <img loading="lazy" src="render_v8.png" alt="Ford F-150 Police Responder пикап v8" width="1200" height="800">
-    <span class="ver">v8</span>
-  </div>
-  <div class="body">
-    <h3>Ford F-150 Police Responder <small>пикап</small></h3>
-    <div class="links"><a href="render_v8.png" class="lnk" data-open="render_v8.png" data-title="v8 — Ford F-150 Police Responder (пикап)">Рендер</a>
-      <a class="lnk dl" href="render_v8.png">Рендер PNG</a>
-      <a class="lnk dl" href="lowpoly_police_pickup_v8.py">Скрипт</a>
-      <a class="lnk dl" href="export_police_pickup_game.py">Экспорт</a>
-      <a class="lnk dl" href="police_pickup_v8.glb">GLB</a>
-      <a class="lnk dl" href="police_pickup_v8.fbx">FBX</a>
-      <a class="lnk dl" href="police_pickup_v8.blend">BLEND</a></div>
   </div>
 </article>
 <article class="card" data-cat="suv" data-src="render_v23.png" data-title="v23 — Sheriff Monster Truck (Johnston County Sheriff)">
@@ -337,7 +324,7 @@ section.cat[hidden]{display:none}
       <a class="lnk dl" href="sheriff_monster_v23.blend">BLEND</a></div>
   </div>
 </article>
-  <article class="card" data-cat="suv" data-src="render_v31.png" data-title="v31 — Ford Police Interceptor Utility с громкоговорителем (кастом к v7)">
+<article class="card" data-cat="suv" data-src="render_v31.png" data-title="v31 — Ford Police Interceptor Utility с громкоговорителем (кастом к v7)">
   <div class="thumb" tabindex="0" role="button" data-open="render_v31.png" data-src="render_v31.png" data-title="v31 — Ford Police Interceptor Utility с громкоговорителем (кастом к v7)">
     <img loading="lazy" src="render_v31.png" alt="Ford Police Interceptor Utility SUV с громкоговорителем v31" width="1200" height="800">
     <span class="ver">v31</span>
@@ -353,7 +340,29 @@ section.cat[hidden]{display:none}
       <a class="lnk dl" href="police_suv_horn_v31.blend">BLEND</a></div>
   </div>
 </article>
-<article class="card" data-cat="suv" data-src="render_v32.png" data-title="v32 — Ford F-150 Police Responder с громкоговорителем (кастом к v8)">
+  </div>
+</section>
+
+  <section class="cat" id="cat-pickup" data-cat="pickup">
+  <div class="cat-head"><h2>Пикапы</h2><span class="count">3</span></div>
+  <div class="grid">
+<article class="card" data-cat="pickup" data-src="render_v8.png" data-title="v8 — Ford F-150 Police Responder (пикап)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v8.png" data-src="render_v8.png" data-title="v8 — Ford F-150 Police Responder (пикап)">
+    <img loading="lazy" src="render_v8.png" alt="Ford F-150 Police Responder пикап v8" width="1200" height="800">
+    <span class="ver">v8</span>
+  </div>
+  <div class="body">
+    <h3>Ford F-150 Police Responder <small>пикап</small></h3>
+    <div class="links"><a href="render_v8.png" class="lnk" data-open="render_v8.png" data-title="v8 — Ford F-150 Police Responder (пикап)">Рендер</a>
+      <a class="lnk dl" href="render_v8.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_police_pickup_v8.py">Скрипт</a>
+      <a class="lnk dl" href="export_police_pickup_game.py">Экспорт</a>
+      <a class="lnk dl" href="police_pickup_v8.glb">GLB</a>
+      <a class="lnk dl" href="police_pickup_v8.fbx">FBX</a>
+      <a class="lnk dl" href="police_pickup_v8.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="pickup" data-src="render_v32.png" data-title="v32 — Ford F-150 Police Responder с громкоговорителем (кастом к v8)">
   <div class="thumb" tabindex="0" role="button" data-open="render_v32.png" data-src="render_v32.png" data-title="v32 — Ford F-150 Police Responder с громкоговорителем (кастом к v8)">
     <img loading="lazy" src="render_v32.png" alt="Ford F-150 Police Responder пикап с громкоговорителем v32" width="1200" height="800">
     <span class="ver">v32</span>
@@ -369,7 +378,23 @@ section.cat[hidden]{display:none}
       <a class="lnk dl" href="police_pickup_horn_v32.blend">BLEND</a></div>
   </div>
 </article>
-</div>
+<article class="card" data-cat="pickup" data-src="render_v17.png" data-title="v17 — Tesla Cybertruck LVMPD (электропикап)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v17.png" data-src="render_v17.png" data-title="v17 — Tesla Cybertruck LVMPD (электропикап)">
+    <img loading="lazy" src="render_v17.png" alt="Tesla Cybertruck LVMPD электропикап v17" width="1200" height="800">
+    <span class="ver">v17</span>
+  </div>
+  <div class="body">
+    <h3>Tesla Cybertruck LVMPD <small>электропикап</small></h3>
+    <div class="links"><a href="render_v17.png" class="lnk" data-open="render_v17.png" data-title="v17 — Tesla Cybertruck LVMPD (электропикап)">Рендер</a>
+      <a class="lnk dl" href="render_v17.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_cybertruck_police_v17.py">Скрипт</a>
+      <a class="lnk dl" href="export_cybertruck_v17.py">Экспорт</a>
+      <a class="lnk dl" href="cybertruck_v17.glb">GLB</a>
+      <a class="lnk dl" href="cybertruck_v17.fbx">FBX</a>
+      <a class="lnk dl" href="cybertruck_v17.blend">BLEND</a></div>
+  </div>
+</article>
+  </div>
 </section>
 
   <section class="cat" id="cat-classic" data-cat="classic">
@@ -475,7 +500,7 @@ section.cat[hidden]{display:none}
 </section>
 
   <section class="cat" id="cat-sport" data-cat="sport">
-  <div class="cat-head"><h2>Спорт и необычные</h2><span class="count">5</span></div>
+  <div class="cat-head"><h2>Спорткары</h2><span class="count">2</span></div>
   <div class="grid">
 <article class="card" data-cat="sport" data-src="render_v11.png" data-title="v11 — Chevrolet Corvette C4 Police (спорткар)">
   <div class="thumb" tabindex="0" role="button" data-open="render_v11.png" data-src="render_v11.png" data-title="v11 — Chevrolet Corvette C4 Police (спорткар)">
@@ -491,22 +516,6 @@ section.cat[hidden]{display:none}
       <a class="lnk dl" href="corvette_v11.glb">GLB</a>
       <a class="lnk dl" href="corvette_v11.fbx">FBX</a>
       <a class="lnk dl" href="corvette_v11.blend">BLEND</a></div>
-  </div>
-</article>
-<article class="card" data-cat="sport" data-src="render_v12.png" data-title="v12 — Smart Fortwo Police (микрокар)">
-  <div class="thumb" tabindex="0" role="button" data-open="render_v12.png" data-src="render_v12.png" data-title="v12 — Smart Fortwo Police (микрокар)">
-    <img loading="lazy" src="render_v12.png" alt="Smart Fortwo Police микрокар v12" width="1200" height="800">
-    <span class="ver">v12</span>
-  </div>
-  <div class="body">
-    <h3>Smart Fortwo Police <small>микрокар</small></h3>
-    <div class="links"><a href="render_v12.png" class="lnk" data-open="render_v12.png" data-title="v12 — Smart Fortwo Police (микрокар)">Рендер</a>
-      <a class="lnk dl" href="render_v12.png">Рендер PNG</a>
-      <a class="lnk dl" href="lowpoly_smart_v12.py">Скрипт</a>
-      <a class="lnk dl" href="export_smart_v12.py">Экспорт</a>
-      <a class="lnk dl" href="smart_v12.glb">GLB</a>
-      <a class="lnk dl" href="smart_v12.fbx">FBX</a>
-      <a class="lnk dl" href="smart_v12.blend">BLEND</a></div>
   </div>
 </article>
 <article class="card" data-cat="sport" data-src="render_v16.png" data-title="v16 — Lamborghini Aventador Police (SCPD)">
@@ -525,23 +534,29 @@ section.cat[hidden]{display:none}
       <a class="lnk dl" href="aventador_v16.blend">BLEND</a></div>
   </div>
 </article>
-<article class="card" data-cat="sport" data-src="render_v17.png" data-title="v17 — Tesla Cybertruck LVMPD (электропикап)">
-  <div class="thumb" tabindex="0" role="button" data-open="render_v17.png" data-src="render_v17.png" data-title="v17 — Tesla Cybertruck LVMPD (электропикап)">
-    <img loading="lazy" src="render_v17.png" alt="Tesla Cybertruck LVMPD электропикап v17" width="1200" height="800">
-    <span class="ver">v17</span>
+  </div>
+</section>
+
+  <section class="cat" id="cat-micro" data-cat="micro">
+  <div class="cat-head"><h2>Микрокары и квадрициклы</h2><span class="count">2</span></div>
+  <div class="grid">
+<article class="card" data-cat="micro" data-src="render_v12.png" data-title="v12 — Smart Fortwo Police (микрокар)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v12.png" data-src="render_v12.png" data-title="v12 — Smart Fortwo Police (микрокар)">
+    <img loading="lazy" src="render_v12.png" alt="Smart Fortwo Police микрокар v12" width="1200" height="800">
+    <span class="ver">v12</span>
   </div>
   <div class="body">
-    <h3>Tesla Cybertruck LVMPD <small>электропикап</small></h3>
-    <div class="links"><a href="render_v17.png" class="lnk" data-open="render_v17.png" data-title="v17 — Tesla Cybertruck LVMPD (электропикап)">Рендер</a>
-      <a class="lnk dl" href="render_v17.png">Рендер PNG</a>
-      <a class="lnk dl" href="lowpoly_cybertruck_police_v17.py">Скрипт</a>
-      <a class="lnk dl" href="export_cybertruck_v17.py">Экспорт</a>
-      <a class="lnk dl" href="cybertruck_v17.glb">GLB</a>
-      <a class="lnk dl" href="cybertruck_v17.fbx">FBX</a>
-      <a class="lnk dl" href="cybertruck_v17.blend">BLEND</a></div>
+    <h3>Smart Fortwo Police <small>микрокар</small></h3>
+    <div class="links"><a href="render_v12.png" class="lnk" data-open="render_v12.png" data-title="v12 — Smart Fortwo Police (микрокар)">Рендер</a>
+      <a class="lnk dl" href="render_v12.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_smart_v12.py">Скрипт</a>
+      <a class="lnk dl" href="export_smart_v12.py">Экспорт</a>
+      <a class="lnk dl" href="smart_v12.glb">GLB</a>
+      <a class="lnk dl" href="smart_v12.fbx">FBX</a>
+      <a class="lnk dl" href="smart_v12.blend">BLEND</a></div>
   </div>
 </article>
-<article class="card" data-cat="sport" data-src="render_v18.png" data-title="v18 — Renault Twizy POLIS (квадрицикл)">
+<article class="card" data-cat="micro" data-src="render_v18.png" data-title="v18 — Renault Twizy POLIS (квадрицикл)">
   <div class="thumb" tabindex="0" role="button" data-open="render_v18.png" data-src="render_v18.png" data-title="v18 — Renault Twizy POLIS (квадрицикл)">
     <img loading="lazy" src="render_v18.png" alt="Renault Twizy POLIS квадрицикл v18" width="1200" height="800">
     <span class="ver">v18</span>
@@ -560,8 +575,100 @@ section.cat[hidden]{display:none}
   </div>
 </section>
 
+  <section class="cat" id="cat-truck" data-cat="truck">
+  <div class="cat-head"><h2>Грузовики и фургоны</h2><span class="count">2</span></div>
+  <div class="grid">
+<article class="card" data-cat="truck" data-src="render_v26.png" data-title="v26 — Полицейский грузовик NYPD (Police Truck)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v26.png" data-src="render_v26.png" data-title="v26 — Полицейский грузовик NYPD (Police Truck)">
+    <img loading="lazy" src="render_v26.png" alt="Полицейский грузовик NYPD Police Truck v26" width="1200" height="800">
+    <span class="ver">v26</span>
+  </div>
+  <div class="body">
+    <h3>Полицейский грузовик NYPD <small>Police Truck</small></h3>
+    <div class="links"><a href="render_v26.png" class="lnk" data-open="render_v26.png" data-title="v26 — Полицейский грузовик NYPD (Police Truck)">Рендер</a>
+      <a class="lnk dl" href="render_v26.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_nypd_truck_v26.py">Скрипт</a>
+      <a class="lnk dl" href="export_nypd_truck_v26.py">Экспорт</a>
+      <a class="lnk dl" href="nypd_truck_v26.glb">GLB</a>
+      <a class="lnk dl" href="nypd_truck_v26.fbx">FBX</a>
+      <a class="lnk dl" href="nypd_truck_v26.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="truck" data-src="render_v29.png" data-title="v29 — Полицейский фургон NYPD (Police Van)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v29.png" data-src="render_v29.png" data-title="v29 — Полицейский фургон NYPD (Police Van)">
+    <img loading="lazy" src="render_v29.png" alt="Полицейский фургон NYPD Police Van v29" width="1200" height="800">
+    <span class="ver">v29</span>
+  </div>
+  <div class="body">
+    <h3>Полицейский фургон NYPD <small>Police Van</small></h3>
+    <div class="links"><a href="render_v29.png" class="lnk" data-open="render_v29.png" data-title="v29 — Полицейский фургон NYPD (Police Van)">Рендер</a>
+      <a class="lnk dl" href="render_v29.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_nypd_van_v29.py">Скрипт</a>
+      <a class="lnk dl" href="export_nypd_van_v29.py">Экспорт</a>
+      <a class="lnk dl" href="nypd_van_v29.glb">GLB</a>
+      <a class="lnk dl" href="nypd_van_v29.fbx">FBX</a>
+      <a class="lnk dl" href="nypd_van_v29.blend">BLEND</a></div>
+  </div>
+</article>
+  </div>
+</section>
+
+  <section class="cat" id="cat-armor" data-cat="armor">
+  <div class="cat-head"><h2>Бронетехника</h2><span class="count">3</span></div>
+  <div class="grid">
+<article class="card" data-cat="armor" data-src="render_v28.png" data-title="v28 — Бронированный полицейский грузовик SWAT">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v28.png" data-src="render_v28.png" data-title="v28 — Бронированный полицейский грузовик SWAT">
+    <img loading="lazy" src="render_v28.png" alt="Бронированный полицейский грузовик SWAT v28" width="1200" height="800">
+    <span class="ver">v28</span>
+  </div>
+  <div class="body">
+    <h3>Бронированный полицейский грузовик SWAT <small>SWAT Truck</small></h3>
+    <div class="links"><a href="render_v28.png" class="lnk" data-open="render_v28.png" data-title="v28 — Бронированный полицейский грузовик SWAT">Рендер</a>
+      <a class="lnk dl" href="render_v28.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_swat_truck_v28.py">Скрипт</a>
+      <a class="lnk dl" href="export_swat_truck_v28.py">Экспорт</a>
+      <a class="lnk dl" href="swat_truck_v28.glb">GLB</a>
+      <a class="lnk dl" href="swat_truck_v28.fbx">FBX</a>
+      <a class="lnk dl" href="swat_truck_v28.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="armor" data-src="render_v35.png" data-title="v35 — Бронированный полицейский грузовик SWAT v2">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v35.png" data-src="render_v35.png" data-title="v35 — Бронированный полицейский грузовик SWAT v2">
+    <img loading="lazy" src="render_v35.png" alt="Бронированный полицейский грузовик SWAT v2 v35" width="1200" height="800">
+    <span class="ver">v35</span>
+  </div>
+  <div class="body">
+    <h3>Бронированный полицейский грузовик SWAT v2 <small>крыша-козырёк над кабиной</small></h3>
+    <div class="links"><a href="render_v35.png" class="lnk" data-open="render_v35.png" data-title="v35 — Бронированный полицейский грузовик SWAT v2">Рендер</a>
+      <a class="lnk dl" href="render_v35.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_swat_truck_v35.py">Скрипт</a>
+      <a class="lnk dl" href="export_swat_truck_v35.py">Экспорт</a>
+      <a class="lnk dl" href="swat_truck_v35.glb">GLB</a>
+      <a class="lnk dl" href="swat_truck_v35.fbx">FBX</a>
+      <a class="lnk dl" href="swat_truck_v35.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="armor" data-src="render_v36.png" data-title="v36 — Бронированный полицейский грузовик SWAT v3">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v36.png" data-src="render_v36.png" data-title="v36 — Бронированный полицейский грузовик SWAT v3">
+    <img loading="lazy" src="render_v36.png" alt="Бронированный полицейский грузовик SWAT v3 v36" width="1200" height="800">
+    <span class="ver">v36</span>
+  </div>
+  <div class="body">
+    <h3>Бронированный полицейский грузовик SWAT v3 <small>единая крыша кабины и короба</small></h3>
+    <div class="links"><a href="render_v36.png" class="lnk" data-open="render_v36.png" data-title="v36 — Бронированный полицейский грузовик SWAT v3">Рендер</a>
+      <a class="lnk dl" href="render_v36.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_swat_truck_v36.py">Скрипт</a>
+      <a class="lnk dl" href="export_swat_truck_v36.py">Экспорт</a>
+      <a class="lnk dl" href="swat_truck_v36.glb">GLB</a>
+      <a class="lnk dl" href="swat_truck_v36.fbx">FBX</a>
+      <a class="lnk dl" href="swat_truck_v36.blend">BLEND</a></div>
+  </div>
+</article>
+  </div>
+</section>
+
   <section class="cat" id="cat-special" data-cat="special">
-  <div class="cat-head"><h2>Спецтехника</h2><span class="count">7</span></div>
+  <div class="cat-head"><h2>Спецтехника</h2><span class="count">2</span></div>
   <div class="grid">
 <article class="card" data-cat="special" data-src="render_v13.png" data-title="v13 — Eurocopter AS350 Polícia Federal (вертолёт)">
   <div class="thumb" tabindex="0" role="button" data-open="render_v13.png" data-src="render_v13.png" data-title="v13 — Eurocopter AS350 Polícia Federal (вертолёт)">
@@ -593,91 +700,6 @@ section.cat[hidden]{display:none}
       <a class="lnk dl" href="prison_bus_v14.glb">GLB</a>
       <a class="lnk dl" href="prison_bus_v14.fbx">FBX</a>
       <a class="lnk dl" href="prison_bus_v14.blend">BLEND</a></div>
-  </div>
-</article>
-
-<article class="card" data-cat="special" data-src="render_v26.png" data-title="v26 — Полицейский грузовик NYPD (Police Truck)">
-  <div class="thumb" tabindex="0" role="button" data-open="render_v26.png" data-src="render_v26.png" data-title="v26 — Полицейский грузовик NYPD (Police Truck)">
-    <img loading="lazy" src="render_v26.png" alt="Полицейский грузовик NYPD Police Truck v26" width="1200" height="800">
-    <span class="ver">v26</span>
-  </div>
-  <div class="body">
-    <h3>Полицейский грузовик NYPD <small>Police Truck</small></h3>
-    <div class="links"><a href="render_v26.png" class="lnk" data-open="render_v26.png" data-title="v26 — Полицейский грузовик NYPD (Police Truck)">Рендер</a>
-      <a class="lnk dl" href="render_v26.png">Рендер PNG</a>
-      <a class="lnk dl" href="lowpoly_nypd_truck_v26.py">Скрипт</a>
-      <a class="lnk dl" href="export_nypd_truck_v26.py">Экспорт</a>
-      <a class="lnk dl" href="nypd_truck_v26.glb">GLB</a>
-      <a class="lnk dl" href="nypd_truck_v26.fbx">FBX</a>
-      <a class="lnk dl" href="nypd_truck_v26.blend">BLEND</a></div>
-  </div>
-</article>
-
-<article class="card" data-cat="special" data-src="render_v28.png" data-title="v28 — Бронированный полицейский грузовик SWAT">
-  <div class="thumb" tabindex="0" role="button" data-open="render_v28.png" data-src="render_v28.png" data-title="v28 — Бронированный полицейский грузовик SWAT">
-    <img loading="lazy" src="render_v28.png" alt="Бронированный полицейский грузовик SWAT v28" width="1200" height="800">
-    <span class="ver">v28</span>
-  </div>
-  <div class="body">
-    <h3>Бронированный полицейский грузовик SWAT <small>SWAT Truck</small></h3>
-    <div class="links"><a href="render_v28.png" class="lnk" data-open="render_v28.png" data-title="v28 — Бронированный полицейский грузовик SWAT">Рендер</a>
-      <a class="lnk dl" href="render_v28.png">Рендер PNG</a>
-      <a class="lnk dl" href="lowpoly_swat_truck_v28.py">Скрипт</a>
-      <a class="lnk dl" href="export_swat_truck_v28.py">Экспорт</a>
-      <a class="lnk dl" href="swat_truck_v28.glb">GLB</a>
-      <a class="lnk dl" href="swat_truck_v28.fbx">FBX</a>
-      <a class="lnk dl" href="swat_truck_v28.blend">BLEND</a></div>
-  </div>
-</article>
-
-<article class="card" data-cat="special" data-src="render_v35.png" data-title="v35 — Бронированный полицейский грузовик SWAT v2">
-  <div class="thumb" tabindex="0" role="button" data-open="render_v35.png" data-src="render_v35.png" data-title="v35 — Бронированный полицейский грузовик SWAT v2">
-    <img loading="lazy" src="render_v35.png" alt="Бронированный полицейский грузовик SWAT v2 v35" width="1200" height="800">
-    <span class="ver">v35</span>
-  </div>
-  <div class="body">
-    <h3>Бронированный полицейский грузовик SWAT v2 <small>крыша-козырёк над кабиной</small></h3>
-    <div class="links"><a href="render_v35.png" class="lnk" data-open="render_v35.png" data-title="v35 — Бронированный полицейский грузовик SWAT v2">Рендер</a>
-      <a class="lnk dl" href="render_v35.png">Рендер PNG</a>
-      <a class="lnk dl" href="lowpoly_swat_truck_v35.py">Скрипт</a>
-      <a class="lnk dl" href="export_swat_truck_v35.py">Экспорт</a>
-      <a class="lnk dl" href="swat_truck_v35.glb">GLB</a>
-      <a class="lnk dl" href="swat_truck_v35.fbx">FBX</a>
-      <a class="lnk dl" href="swat_truck_v35.blend">BLEND</a></div>
-  </div>
-</article>
-
-<article class="card" data-cat="special" data-src="render_v36.png" data-title="v36 — Бронированный полицейский грузовик SWAT v3">
-  <div class="thumb" tabindex="0" role="button" data-open="render_v36.png" data-src="render_v36.png" data-title="v36 — Бронированный полицейский грузовик SWAT v3">
-    <img loading="lazy" src="render_v36.png" alt="Бронированный полицейский грузовик SWAT v3 v36" width="1200" height="800">
-    <span class="ver">v36</span>
-  </div>
-  <div class="body">
-    <h3>Бронированный полицейский грузовик SWAT v3 <small>единая крыша кабины и короба</small></h3>
-    <div class="links"><a href="render_v36.png" class="lnk" data-open="render_v36.png" data-title="v36 — Бронированный полицейский грузовик SWAT v3">Рендер</a>
-      <a class="lnk dl" href="render_v36.png">Рендер PNG</a>
-      <a class="lnk dl" href="lowpoly_swat_truck_v36.py">Скрипт</a>
-      <a class="lnk dl" href="export_swat_truck_v36.py">Экспорт</a>
-      <a class="lnk dl" href="swat_truck_v36.glb">GLB</a>
-      <a class="lnk dl" href="swat_truck_v36.fbx">FBX</a>
-      <a class="lnk dl" href="swat_truck_v36.blend">BLEND</a></div>
-  </div>
-</article>
-
-<article class="card" data-cat="special" data-src="render_v29.png" data-title="v29 — Полицейский фургон NYPD (Police Van)">
-  <div class="thumb" tabindex="0" role="button" data-open="render_v29.png" data-src="render_v29.png" data-title="v29 — Полицейский фургон NYPD (Police Van)">
-    <img loading="lazy" src="render_v29.png" alt="Полицейский фургон NYPD Police Van v29" width="1200" height="800">
-    <span class="ver">v29</span>
-  </div>
-  <div class="body">
-    <h3>Полицейский фургон NYPD <small>Police Van</small></h3>
-    <div class="links"><a href="render_v29.png" class="lnk" data-open="render_v29.png" data-title="v29 — Полицейский фургон NYPD (Police Van)">Рендер</a>
-      <a class="lnk dl" href="render_v29.png">Рендер PNG</a>
-      <a class="lnk dl" href="lowpoly_nypd_van_v29.py">Скрипт</a>
-      <a class="lnk dl" href="export_nypd_van_v29.py">Экспорт</a>
-      <a class="lnk dl" href="nypd_van_v29.glb">GLB</a>
-      <a class="lnk dl" href="nypd_van_v29.fbx">FBX</a>
-      <a class="lnk dl" href="nypd_van_v29.blend">BLEND</a></div>
   </div>
 </article>
   </div>
