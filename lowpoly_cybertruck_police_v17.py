@@ -30,7 +30,7 @@ MATERIALS = {
     'LightBlue':      ('#2B57E8', 0.35, 0.0),
     'LightRed':       ('#D02B2B', 0.35, 0.0),
     'LightWhite':     ('#E9EEF4', 0.35, 0.0),
-    'GlassSide':      ('#0B1120', 0.80, 0.0),
+    'GlassSide':      ('#1B2B48', 0.78, 0.0),
     'GlassRear':      ('#16233E', 0.80, 0.0),
     'GlassWindshield': ('#1D2C4A', 0.70, 0.0),
     'GlassRoof':      ('#182742', 0.70, 0.0),
@@ -438,6 +438,38 @@ def add_arch_flare(parts, name, mat, side, axle_y, x_in=0.915, x_out=0.948):
     _add_part(parts, name, mat, verts, faces, closed=True)
 
 
+
+
+def _face_quad_point(bl, br, tl, tr, s, t):
+    b = _lerp3(bl, br, s)
+    tp = _lerp3(tl, tr, s)
+    return _lerp3(b, tp, t)
+
+
+def add_side_glass_quad(parts, name, mat, bl, br, tl, tr, s0, s1, t0, t1,
+                        side, offset=0.008):
+    """Стекло-накладка на непланарном боковом скате кабины: углы в (s,t),
+    два треугольника по диагонали bl-tr (как у лофта), сдвиг по нормали."""
+    p_bl = _face_quad_point(bl, br, tl, tr, s0, t0)
+    p_br = _face_quad_point(bl, br, tl, tr, s1, t0)
+    p_tr = _face_quad_point(bl, br, tl, tr, s1, t1)
+    p_tl = _face_quad_point(bl, br, tl, tr, s0, t1)
+    for idx, tri in enumerate(((p_bl, p_tl, p_tr), (p_bl, p_tr, p_br))):
+        ax, ay, az = (tri[1][0] - tri[0][0], tri[1][1] - tri[0][1],
+                      tri[1][2] - tri[0][2])
+        bx, by, bz = (tri[2][0] - tri[0][0], tri[2][1] - tri[0][1],
+                      tri[2][2] - tri[0][2])
+        nx, ny, nz = ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
+        nl = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+        nx, ny, nz = nx / nl, ny / nl, nz / nl
+        if nx * side < 0.0:
+            nx, ny, nz = -nx, -ny, -nz
+        pts = [(p[0] + nx * offset, p[1] + ny * offset, p[2] + nz * offset)
+               for p in tri]
+        add_flat_quad(parts, '%s_%d' % (name, idx), mat, pts,
+                      (side, 0.0, 0.0))
+
+
 def cyber_face_mat(i, k, cy, cz):
     """Раскраска Cybertruck: белый Steel-кузов, чёрные передние крылья,
     тёмное стекло кабины и крыши, чёрный тональ-покрытие кузова сзади."""
@@ -451,13 +483,13 @@ def cyber_face_mat(i, k, cy, cz):
         return 'BodyWhite'                # капот и его скаты
     if i == 1:
         if k in (3, 5):
-            return 'GlassSide'            # боковое стекло кабины
+            return 'TrimDark'             # чёрная рамка/стойка под стекло
         if k == 4:
             return 'BodyWhite'            # рамка лобового (стекло накладкой)
         return 'BodyWhite'
     if i == 2:
         if k in (3, 5):
-            return 'GlassSide'            # заднее боковое стекло
+            return 'TrimDark'             # рамка/стойка под стекло
         if k == 4:
             return 'GlassRoof'            # стеклянная крыша
         return 'BodyWhite'
@@ -493,6 +525,20 @@ def build_car_parts():
     add_glass_on_face(parts, 'Windshield', 'GlassWindshield',
                       WS_BL, WS_BR, WS_TL, WS_TR,
                       0.05, 0.95, 0.04, 0.96, (0.0, -0.6, 1.0), offset=0.007)
+
+    # --- боковые стёкла: переднее и заднее (отдельные панели в чёрной
+    #     рамке, между ними B-стойка), плоские накладки на скате кабины ---
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_side_glass_quad(
+            parts, 'SideGlass_Front_' + tag, 'GlassSide',
+            (side * 1.00, -1.00, 0.98), (side * 1.00, -0.05, 0.98),
+            (side * 0.89, -1.00, 1.13), (side * 0.69, -0.05, 1.80),
+            0.07, 0.965, 0.10, 0.93, side, offset=0.008)
+        add_side_glass_quad(
+            parts, 'SideGlass_Rear_' + tag, 'GlassSide',
+            (side * 1.00, -0.05, 0.98), (side * 1.00, 0.74, 0.98),
+            (side * 0.69, -0.05, 1.80), (side * 0.735, 0.74, 1.57),
+            0.06, 0.95, 0.10, 0.91, side, offset=0.008)
 
     # --- жабо под лобовым ---
     add_box(parts, 'CowlVent', 'TrimDark', (0.0, -1.02, 1.128),
