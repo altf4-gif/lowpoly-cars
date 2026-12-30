@@ -76,13 +76,19 @@ for part in PARTS:
         p = (side * WHEEL_X, y, WHEEL_Z)
         verts = [(vx - p[0], vy - p[1], vz - p[2]) for (vx, vy, vz) in part['verts']]
         obj = ns['_mesh_object'](name, verts, part['faces'], materials,
-                                part['mat'], flat=True, closed=part['closed'],
-                                bevel=part.get('bevel', 0.0))
+                                part['mat'], flat=not part.get('smooth', False),
+                                closed=part['closed'],
+                                bevel=part.get('bevel', 0.0),
+                                smooth=part.get('smooth', False),
+                                bevel_segments=part.get('bevel_segments', 1))
         obj.parent = wheel_nodes[tag]
     else:
         obj = ns['_mesh_object'](name, part['verts'], part['faces'], materials,
-                                part['mat'], flat=True, closed=part['closed'],
-                                bevel=part.get('bevel', 0.0))
+                                part['mat'], flat=not part.get('smooth', False),
+                                closed=part['closed'],
+                                bevel=part.get('bevel', 0.0),
+                                smooth=part.get('smooth', False),
+                                bevel_segments=part.get('bevel_segments', 1))
         obj.parent = body
 
 # надписи ливреи (CHICAGO / POLICE / PATROL) — меши из шрифта

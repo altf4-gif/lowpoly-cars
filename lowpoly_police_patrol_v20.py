@@ -88,7 +88,8 @@ FENDER_R_IN = 0.455
 
 
 def _add_part(parts, name, mat, verts, faces, closed=True, bevel=0.0,
-              face_mats=None, bevel_angle=None):
+              face_mats=None, bevel_angle=None, smooth=False,
+              bevel_segments=1):
     parts.append({
         'name': name,
         'mat': face_mats if face_mats is not None else mat,
@@ -97,10 +98,13 @@ def _add_part(parts, name, mat, verts, faces, closed=True, bevel=0.0,
         'closed': bool(closed),
         'bevel': float(bevel),
         'bevel_angle': bevel_angle,
+        'smooth': bool(smooth),
+        'bevel_segments': max(1, min(2, int(bevel_segments))),
     })
 
 
-def add_box(parts, name, mat, center, size, bevel=0.0):
+def add_box(parts, name, mat, center, size, bevel=0.0, smooth=False,
+            bevel_segments=1):
     cx, cy, cz = center
     hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
     verts = [
@@ -113,7 +117,8 @@ def add_box(parts, name, mat, center, size, bevel=0.0):
         (0, 3, 2, 1), (4, 5, 6, 7),
         (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7),
     ]
-    _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel)
+    _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel,
+              smooth=smooth, bevel_segments=bevel_segments)
 
 
 def _newell_orient(pts, normal_hint):
@@ -170,7 +175,8 @@ def _star_pts(cy, cz, r_out, r_in, n=5, phase=math.pi / 2.0):
     return pts
 
 
-def add_prism_y(parts, name, mat, cx, cy, cz, radius, length, n=8):
+def add_prism_y(parts, name, mat, cx, cy, cz, radius, length, n=8,
+                smooth=False):
     """Призма с осью Y (фары, фонари): n-угольник в плоскости XZ."""
     h = length / 2.0
     verts = []
@@ -185,7 +191,7 @@ def add_prism_y(parts, name, mat, cx, cy, cz, radius, length, n=8):
     for k in range(n):
         j = (k + 1) % n
         faces.append((2 * k, 2 * j, 2 * j + 1, 2 * k + 1))
-    _add_part(parts, name, mat, verts, faces, closed=True)
+    _add_part(parts, name, mat, verts, faces, closed=True, smooth=smooth)
 
 
 def add_hex_prism_x(parts, name, mat, cx, cy, cz, radius, width):
@@ -209,7 +215,7 @@ def add_hex_prism_x(parts, name, mat, cx, cy, cz, radius, width):
 
 
 def add_fender(parts, name, mat, side, axle_y, a0_deg, a1_deg, n,
-               r_out, r_in, x_in, x_out):
+               r_out, r_in, x_in, x_out, smooth=False):
     """Изогнутое крыло над колесом: дуга в YZ (углы вокруг оси колеса),
     выдавленная по X от x_in до x_out с толщиной r_out - r_in."""
     verts = []
@@ -236,7 +242,7 @@ def add_fender(parts, name, mat, side, axle_y, a0_deg, a1_deg, n,
         faces.append((a[1], a[3], b[3], b[1]))   # наружный торец
     faces.append((rings[0][0], rings[0][1], rings[0][3], rings[0][2]))
     faces.append((rings[-1][0], rings[-1][1], rings[-1][3], rings[-1][2]))
-    _add_part(parts, name, mat, verts, faces, closed=True)
+    _add_part(parts, name, mat, verts, faces, closed=True, smooth=smooth)
 
 
 def add_spoke_quads(parts, name, mat, side, x, cy, cz, angles_deg,
@@ -303,7 +309,8 @@ def build_car_parts():
 
     # --- капот: узкий длинный объём со скошенной крышкой ---
     add_box(parts, 'Hood', 'BodyBlack', (0.0, -1.55, 0.885),
-            (HOOD_HW * 2.0, 1.22, 0.67), bevel=0.050)
+            (HOOD_HW * 2.0, 1.22, 0.67), bevel=0.075, smooth=True,
+            bevel_segments=2)
     # хром-полоса по центру крышки капота
     add_box(parts, 'HoodStrip', 'ChromeTrim', (0.0, -1.54, 1.223),
             (0.030, 1.16, 0.010), bevel=0.003)
@@ -316,7 +323,7 @@ def build_car_parts():
 
     # --- радиатор: хромированная оболочка, тёмное ядро, вертикальные ламели ---
     add_box(parts, 'RadiatorShell', 'ChromeTrim', (0.0, -2.21, 0.930),
-            (0.700, 0.100, 0.660), bevel=0.045)
+            (0.700, 0.100, 0.660), bevel=0.070, smooth=True, bevel_segments=2)
     add_box(parts, 'RadiatorCore', 'TrimDark', (0.0, -2.262, 0.930),
             (0.590, 0.030, 0.570), bevel=0.010)
     for k in range(6):
@@ -324,17 +331,19 @@ def build_car_parts():
         add_box(parts, 'RadiatorBar_%d' % k, 'ChromeTrim',
                 (bx, -2.282, 0.930), (0.026, 0.012, 0.560), bevel=0.004)
     add_box(parts, 'RadiatorTop', 'ChromeTrim', (0.0, -2.21, 1.265),
-            (0.340, 0.110, 0.050), bevel=0.015)
+            (0.340, 0.110, 0.050), bevel=0.026, smooth=True, bevel_segments=2)
     # фигурка на пробке радиатора
     add_box(parts, 'RadiatorCap', 'ChromeTrim', (0.0, -2.20, 1.315),
-            (0.055, 0.080, 0.060), bevel=0.010)
+            (0.055, 0.080, 0.060), bevel=0.018, smooth=True,
+            bevel_segments=2)
     add_box(parts, 'RadiatorMascot', 'ChromeTrim', (0.0, -2.24, 1.360),
             (0.020, 0.090, 0.060), bevel=0.004)
 
     # --- круглые фары на стойках по бокам радиатора ---
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_prism_y(parts, 'Headlight_' + tag, 'ChromeTrim',
-                    side * 0.565, -2.03, 1.020, 0.135, 0.150)
+                    side * 0.565, -2.03, 1.020, 0.135, 0.150, n=10,
+                    smooth=True)
         # линза спереди (плоский n-угольник лицом к -Y)
         r_lens = 0.108
         pts = [(side * 0.565 + r_lens * math.cos(2.0 * math.pi * k / 14.0),
@@ -350,17 +359,17 @@ def build_car_parts():
     # --- передний двухполосный хромированный бампер ---
     for k, bz in enumerate((0.520, 0.650)):
         add_box(parts, 'FrontBumperBar_%d' % k, 'ChromeTrim',
-                (0.0, -2.38, bz), (1.740, 0.045, 0.058), bevel=0.014)
+                (0.0, -2.38, bz), (1.740, 0.045, 0.058), bevel=0.028, smooth=True, bevel_segments=2)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'FrontBumperBracket_' + tag, 'ChromeTrim',
                 (side * 0.44, -2.32, 0.585), (0.050, 0.100, 0.230),
-                bevel=0.008)
+                bevel=0.008, smooth=True, bevel_segments=2)
 
     # --- кабина с козырьком над лобовым ---
     add_box(parts, 'Cab', 'BodyBlack', (0.0, -0.35, 1.220),
-            (CAB_HW * 2.0, 1.18, 1.40), bevel=0.035)
+            (CAB_HW * 2.0, 1.18, 1.40), bevel=0.085, smooth=True, bevel_segments=2)
     add_box(parts, 'CabVisor', 'BodyBlack', (0.0, -1.00, 1.925),
-            (1.740, 0.170, 0.045), bevel=0.012)
+            (1.740, 0.170, 0.045), bevel=0.030, smooth=True, bevel_segments=2)
     # лобовое стекло (плоская накладка на передней грани кабины)
     ws_y = -0.94 - 0.006
     add_flat_quad(parts, 'WindshieldFrame', 'ChromeDark',
@@ -386,16 +395,17 @@ def build_car_parts():
         # ручка двери
         add_box(parts, 'DoorHandle_' + tag, 'ChromeTrim',
                 (side * (CAB_HW + 0.018), -0.14, 1.30),
-                (0.030, 0.11, 0.030), bevel=0.008)
+                (0.030, 0.11, 0.030), bevel=0.014, smooth=True,
+                bevel_segments=2)
 
     # --- задняя будка (высокий кузов) + крыша с козырьком ---
     add_box(parts, 'CargoBox', 'BodyBlack', (0.0, 1.24, 1.280),
-            (BOX_HW * 2.0, 2.00, 1.56), bevel=0.035)
+            (BOX_HW * 2.0, 2.00, 1.56), bevel=0.085, smooth=True, bevel_segments=2)
     add_box(parts, 'CargoRoof', 'BodyBlack', (0.0, 1.25, 2.085),
-            (BOX_HW * 2.0 + 0.070, 2.06, 0.070), bevel=0.025)
+            (BOX_HW * 2.0 + 0.070, 2.06, 0.070), bevel=0.055, smooth=True, bevel_segments=2)
     # нижний бортик/порожек будки
     add_box(parts, 'BoxSkirt', 'BodyBlack', (0.0, 1.24, 0.505),
-            (BOX_HW * 2.0 + 0.020, 1.98, 0.080), bevel=0.015)
+            (BOX_HW * 2.0 + 0.020, 1.98, 0.080), bevel=0.035, smooth=True, bevel_segments=2)
 
     # --- зарешёченные окна будки, звезда и надпись POLICE PATROL (борта) ---
     star_cy, star_cz, star_r = 1.24, 1.735, 0.140
@@ -427,24 +437,25 @@ def build_car_parts():
                       nx=True)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_prism_y(parts, 'Taillight_' + tag, 'TailRed',
-                    side * 0.70, 2.255, 0.880, 0.058, 0.045)
+                    side * 0.70, 2.255, 0.880, 0.058, 0.045, n=10,
+                    smooth=True)
     add_box(parts, 'RearBumper', 'ChromeTrim', (0.0, 2.330, 0.510),
-            (1.620, 0.050, 0.070), bevel=0.016)
+            (1.620, 0.050, 0.070), bevel=0.030, smooth=True, bevel_segments=2)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'RearBumperBracket_' + tag, 'ChromeTrim',
                 (side * 0.44, 2.285, 0.510), (0.050, 0.080, 0.140),
-                bevel=0.008)
+                bevel=0.008, smooth=True, bevel_segments=2)
 
     # --- шасси, оси, подножки ---
     add_box(parts, 'Chassis', 'TrimDark', (0.0, -0.05, 0.420),
-            (1.060, 4.20, 0.160), bevel=0.015)
+            (1.060, 4.20, 0.160), bevel=0.015, smooth=True, bevel_segments=2)
     for ay in (AXLE_FRONT_Y, AXLE_REAR_Y):
         add_box(parts, 'Axle_%s' % ('F' if ay < 0 else 'R'), 'TrimDark',
                 (0.0, ay, WHEEL_Z), (1.760, 0.070, 0.070), bevel=0.010)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'RunningBoard_' + tag, 'BodyBlack',
                 (side * 0.820, -0.12, 0.425), (0.320, 1.98, 0.048),
-                bevel=0.010)
+                bevel=0.022, smooth=True, bevel_segments=2)
         add_box(parts, 'RunningBoardTrim_' + tag, 'ChromeTrim',
                 (side * 0.975, -0.12, 0.425), (0.014, 1.94, 0.030),
                 bevel=0.004)
@@ -453,10 +464,10 @@ def build_car_parts():
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_fender(parts, 'FenderFront_' + tag, 'BodyBlack', side,
                    AXLE_FRONT_Y, 188.0, -8.0, 8,
-                   FENDER_R_OUT, FENDER_R_IN, 0.420, 1.000)
+                   FENDER_R_OUT, FENDER_R_IN, 0.420, 1.000, smooth=True)
         add_fender(parts, 'FenderRear_' + tag, 'BodyBlack', side,
                    AXLE_REAR_Y, 158.0, 22.0, 6,
-                   0.490, 0.435, 0.860, 1.000)
+                   0.490, 0.435, 0.860, 1.000, smooth=True)
 
     # --- колёса: 6-гранные шины, тёмный обод, спицы, хром-колпак ---
     wheels = [
@@ -636,7 +647,8 @@ def _make_material(name, hex_color, roughness=0.88, metallic=0.0):
 
 
 def _mesh_object(name, verts, faces, materials, mat_key, flat=True,
-                 closed=True, bevel=0.0, bevel_angle=None):
+                 closed=True, bevel=0.0, bevel_angle=None,
+                 smooth=False, bevel_segments=1):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
     mesh.validate(verbose=False)
@@ -669,9 +681,10 @@ def _mesh_object(name, verts, faces, materials, mat_key, flat=True,
                 ]
             else:
                 edges = list(bm.edges)
+            segs = max(1, min(2, int(bevel_segments)))
             bmesh.ops.bevel(
                 bm, geom=edges, offset=float(bevel) * 0.55,
-                offset_type='OFFSET', segments=1, profile=0.5,
+                offset_type='OFFSET', segments=segs, profile=0.5,
                 affect='EDGES', clamp_overlap=True, loop_slide=True,
                 material=-1,
             )
@@ -679,12 +692,19 @@ def _mesh_object(name, verts, faces, materials, mat_key, flat=True,
                 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         except Exception:
             pass
+    if smooth:
+        sharp_angle = math.radians(42.0)
+        for e in bm.edges:
+            if len(e.link_faces) == 2:
+                e.smooth = e.calc_face_angle(0.0) < sharp_angle
+            else:
+                e.smooth = True
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
 
     for poly in mesh.polygons:
-        poly.use_smooth = False
+        poly.use_smooth = bool(smooth)
 
     obj = bpy.data.objects.new(name, mesh)
     if not per_face:
@@ -993,9 +1013,12 @@ def build_scene():
 
     for part in PARTS:
         _mesh_object(part['name'], part['verts'], part['faces'], materials,
-                     part['mat'], flat=True, closed=part['closed'],
+                     part['mat'], flat=not part.get('smooth', False),
+                     closed=part['closed'],
                      bevel=part.get('bevel', 0.0),
-                     bevel_angle=part.get('bevel_angle'))
+                     bevel_angle=part.get('bevel_angle'),
+                     smooth=part.get('smooth', False),
+                     bevel_segments=part.get('bevel_segments', 1))
 
     _add_livery(materials)
     _add_plate_text(materials)
