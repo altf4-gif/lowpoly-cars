@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 Low-poly Renault Twizy (полицейский POLIS, бело-синий) — v18.
-Маленький двухместный квадрицикл с открытой кабиной-аркой, белым кузовом,
-синей полосой POLIS, чёрными панелями с белой звездой, бирюзовыми дисками
-и мигалкой синий-красный на крыше. Стиль серии chamfered low-poly.
-Рендер: render_v18.png рядом со скриптом (1200×800, EEVEE, AgX).
+Маленький двухместный квадрицикл: узкий белый кузов-«яйцо» с коротким носом,
+большая кабина-арка с тёмной крышей и наклонным лобовым стеклом с окантовкой,
+чистые тёмные боковые окна, синяя полоса POLIS с белыми полосками, чёрная
+панель с белой звездой, бирюзовые 5-спицевые диски, мигалка на крыше.
+Стиль серии chamfered low-poly. Рендер: render_v18.png (1200×800, EEVEE, AgX).
+Сборка модели идёт снизу вверх: колёса → шасси → бамперы и крылья →
+белый кузов → ливрея → кабина → крыша и мигалка → перед → зеркала.
 Blender 4.x / 3.6 compatible (проверено на 5.3.1).
 """
 
@@ -23,13 +26,13 @@ MATERIALS = {
     'LightBlue':      ('#2B57E8', 0.35, 0.0),
     'LightRed':       ('#D02B2B', 0.35, 0.0),
     'LightWhite':     ('#E9EEF4', 0.35, 0.0),
-    'GlassWindshield': ('#1D2C4A', 0.70, 0.0),
+    'GlassWindshield': ('#33496B', 0.55, 0.0),
     'GlassRear':      ('#16233E', 0.80, 0.0),
     'GlassSide':      ('#0B1120', 0.80, 0.0),
     'TireBlack':      ('#14131A', 0.90, 0.0),
     'TrimDark':       ('#1B1D22', 0.85, 0.0),
-    'BumperDark':     ('#262B30', 0.88, 0.0),
-    'RoofDark':       ('#2B333A', 0.80, 0.0),
+    'BumperDark':     ('#30373D', 0.88, 0.0),
+    'RoofDark':       ('#3B4E60', 0.78, 0.0),
     'InteriorDark':   ('#121619', 0.90, 0.0),
     'InteriorGrey':   ('#2A3137', 0.88, 0.0),
     'SeatGrey':       ('#3A424A', 0.90, 0.0),
@@ -58,7 +61,7 @@ RENDER_NAME = 'render_v18.png'
 # --- камера: ортография, 3/4 сверху, нос вправо-вниз ---
 CAM_AZIMUTH_DEG = -45.0
 CAM_ELEVATION_DEG = 33.0
-CAM_TARGET = (0.0, 0.0, 0.72)
+CAM_TARGET = (0.0, 0.0, 0.70)
 CAM_DISTANCE = 14.0
 CAM_FILL = 0.80
 SUN_STRENGTH = 4.2
@@ -68,14 +71,35 @@ WORLD_STRENGTH = 0.48
 VIEW_EXPOSURE = 0.50
 
 # --- размеры Twizy (метры; перед = -Y, верх = +Z) ---
-WHEEL_R = 0.300
+# Реальные габариты: 2.34 × 1.24 × 1.46 м, база 1.69 м.
+# Кузов узкий (полуширина ~0.49), колёса вынесены наружу (ось x=0.565).
+WHEEL_R = 0.275
 WHEEL_Z = WHEEL_R * math.cos(math.radians(15.0))   # 12-гранник, плоский низ на Z=0
-WHEEL_X = 0.585
-TIRE_WIDTH = 0.170
-HUB_X = 0.675
-AXLE_FRONT_Y = -0.74
-AXLE_REAR_Y = 0.86
-FRONT_Y = -1.14
+WHEEL_X = 0.565
+TIRE_WIDTH = 0.150
+HUB_X = 0.640
+AXLE_FRONT_Y = -0.78
+AXLE_REAR_Y = 0.88
+FRONT_Y = -1.15
+
+
+# Профиль борта белого кузова по высоте (полуширина) — чтобы накладки
+# ливреи лежали на борту, а не парили.
+def body_side_x(z):
+    if z <= 0.82:
+        return 0.490 - 0.010 * (z - 0.54) / 0.28
+    return 0.480 - 0.050 * (z - 0.82) / 0.18
+
+
+def canopy_side_x(z):
+    if z <= 1.00:
+        return 0.440 + 0.055 * (z - 0.88) / 0.12
+    if z <= 1.22:
+        return 0.495
+    if z <= 1.38:
+        return 0.495 - 0.020 * (z - 1.22) / 0.16
+    return 0.475 - 0.060 * (z - 1.38) / 0.075
+
 
 def _add_part(parts, name, mat, verts, faces, closed=True, bevel=0.0,
               face_mats=None, bevel_angle=None):
@@ -450,13 +474,14 @@ def rounded_rect_yz(y0, y1, z0, z1, r, steps=2):
     return pts
 
 
-def star_yz(cy, cz, r_out, r_in, points=12):
-    pts = []
+def star_yz(cy, cz, r_out, r_in, r_mid, points=12):
+    """12-конечная звезда: длинные и короткие лучи через один."""
+    out = []
     for k in range(points * 2):
-        r = r_out if k % 2 == 0 else r_in
+        r = r_out if k % 4 == 0 else (r_mid if k % 2 == 0 else r_in)
         a = math.pi / 2.0 + math.pi * k / points
-        pts.append((cy + r * math.cos(a), cz + r * math.sin(a)))
-    return pts
+        out.append((cy + r * math.cos(a), cz + r * math.sin(a)))
+    return out
 
 
 def circle_xz(cx, cz, r, n=12):
@@ -465,14 +490,78 @@ def circle_xz(cx, cz, r, n=12):
 
 
 def twizy_canopy_face_mat(i, k, cy, cz):
+    # k=4 — верхние грани лофта кабины (стекло/крыша)
     if k == 4:
-        if i == 0:
+        if i in (0, 1):
             return 'GlassWindshield'
-        if i in (1, 2, 3):
+        if i in (2, 3, 4):
             return 'RoofDark'
-        if i == 4:
+        if i in (5, 6):
             return 'GlassRear'
     return 'BodyWhite'
+
+
+def add_twizy_lightbar(parts, name, cols, cx, cy, z0, weights=None):
+    """Компактная мигалка на крышу Twizy (уже и ниже штатной v12)."""
+    verts, faces, face_mats = [], [], []
+    half_len = 0.385
+    x0, x1 = cx - half_len, cx + half_len
+    base_prof = [
+        (cy - 0.098, z0 - 0.004), (cy + 0.098, z0 - 0.004),
+        (cy + 0.098, z0 + 0.016), (cy + 0.086, z0 + 0.030),
+        (cy - 0.086, z0 + 0.030), (cy - 0.098, z0 + 0.016),
+    ]
+    _extrude_x_profile(x0 - 0.018, x1 + 0.018, base_prof, 'TrimDark',
+                       verts, faces, face_mats)
+    z_lo = z0 + 0.030
+    z_hi = z0 + 0.092
+    y_lo, y_hi = cy - 0.080, cy + 0.080
+    c_top, c_bot = 0.024, 0.008
+    lens_prof = [
+        (y_lo, z_lo + c_bot), (y_lo + c_bot, z_lo),
+        (y_hi - c_bot, z_lo), (y_hi, z_lo + c_bot),
+        (y_hi, z_hi - c_top), (y_hi - c_top, z_hi),
+        (y_lo + c_top, z_hi), (y_lo, z_hi - c_top),
+    ]
+    rib_w = 0.010
+    n = len(cols)
+    if weights is None:
+        weights = [1.0] * n
+    total_w = (x1 - x0) - rib_w * (n - 1)
+    rib_prof = [
+        (y_lo + 0.014, z_lo), (y_hi - 0.014, z_lo),
+        (y_hi - 0.014, z_lo + 0.048), (y_hi - 0.028, z_lo + 0.058),
+        (y_lo + 0.028, z_lo + 0.058), (y_lo + 0.014, z_lo + 0.048),
+    ]
+    cur = x0
+    for k, m in enumerate(cols):
+        mod_w = total_w * float(weights[k]) / float(sum(weights))
+        _extrude_x_profile(cur, cur + mod_w, lens_prof, m,
+                           verts, faces, face_mats)
+        cur += mod_w
+        if k < n - 1:
+            _extrude_x_profile(cur, cur + rib_w, rib_prof, 'TrimDark',
+                               verts, faces, face_mats)
+            cur += rib_w
+    _add_part(parts, name, cols[0], verts, faces, closed=True, bevel=0.0,
+              face_mats=face_mats)
+
+
+def add_wheel_arch(parts, name, mat, side, cy, cz, r_in, r_out,
+                   x_in, x_out, a0=192.0, a1=-12.0, steps=8):
+    """Чёрное крыло-«капюшон» над колесом: дуга в YZ, выдавленная по X."""
+    poly = []
+    for k in range(steps + 1):
+        a = math.radians(a0 + (a1 - a0) * k / steps)
+        poly.append((cy + r_out * math.cos(a), cz + r_out * math.sin(a)))
+    for k in range(steps, -1, -1):
+        a = math.radians(a0 + (a1 - a0) * k / steps)
+        poly.append((cy + r_in * math.cos(a), cz + r_in * math.sin(a)))
+    x0, x1 = sorted((side * x_in, side * x_out))
+    verts, faces, face_mats = [], [], []
+    _extrude_x_profile(x0, x1, poly, mat, verts, faces, face_mats)
+    _add_part(parts, name, mat, verts, faces, closed=True, bevel=0.0,
+              face_mats=face_mats)
 
 
 def build_car_parts():
@@ -488,140 +577,13 @@ def build_car_parts():
                 cz + r * math.sin(2.0 * math.pi * k / n)) for k in range(n)]
         add_flat_quad(parts, name, mat, pts, (side, 0.0, 0.0))
 
-    def side_poly(name, mat, side, pts_yz, x_abs):
+    def side_poly(name, mat, side, pts_yz, x_of_z, add=0.0):
         add_flat_yz_poly(parts, name, mat, side, pts_yz,
-                         lambda z: x_abs, offset=0.0)
+                         lambda z: x_of_z(z) + add, offset=0.0)
 
-    # --- тёмное шасси-основание ---
-    add_loft(parts, 'ChassisBase', 'BumperDark', [
-        (-1.16, 0.22, 0.72, 0.32, 0.92, 0.44, 0.94, 0.52, 0.78),
-        (-1.02, 0.18, 0.92, 0.30, 1.08, 0.44, 1.10, 0.54, 0.96),
-        (-0.40, 0.16, 1.00, 0.30, 1.14, 0.44, 1.16, 0.56, 1.02),
-        (0.50, 0.16, 1.00, 0.30, 1.14, 0.44, 1.16, 0.56, 1.02),
-        (1.04, 0.22, 0.82, 0.32, 1.00, 0.44, 1.02, 0.52, 0.86),
-    ], bevel=0.012)
-
-    # --- белый нижний кузов (нос + борта + корма) ---
-    add_loft(parts, 'BodyLower', 'BodyWhite', [
-        (-1.14, 0.48, 0.78, 0.62, 0.98, 0.80, 0.96, 0.92, 0.82),
-        (-1.04, 0.44, 0.90, 0.60, 1.12, 0.82, 1.10, 0.96, 0.94),
-        (-0.84, 0.43, 0.98, 0.58, 1.16, 0.86, 1.14, 0.99, 0.98),
-        (-0.58, 0.43, 1.00, 0.58, 1.14, 0.88, 1.12, 1.01, 0.94),
-        (0.30, 0.44, 1.02, 0.58, 1.14, 0.90, 1.12, 1.02, 0.98),
-        (0.92, 0.44, 1.00, 0.58, 1.12, 0.90, 1.10, 1.01, 0.94),
-        (1.04, 0.46, 0.86, 0.60, 1.00, 0.88, 0.98, 0.99, 0.82),
-    ], bevel=0.010)
-
-    # --- кабина-арка (белый каркас, тёмная крыша, лобовое/заднее стекло) ---
-    add_loft(parts, 'Canopy', 'BodyWhite', [
-        (-0.60, 0.97, 0.86, 1.00, 0.94, 1.02, 0.92, 1.055, 0.90),
-        (-0.32, 0.92, 0.94, 0.99, 1.08, 1.25, 1.06, 1.400, 0.80),
-        (0.12, 0.92, 0.98, 0.99, 1.10, 1.27, 1.08, 1.455, 0.86),
-        (0.58, 0.92, 0.98, 0.99, 1.08, 1.26, 1.06, 1.425, 0.84),
-        (0.88, 0.89, 0.92, 0.96, 1.04, 1.17, 1.02, 1.270, 0.74),
-        (1.02, 0.86, 0.80, 0.90, 0.92, 0.99, 0.90, 1.040, 0.64),
-    ], bevel=0.008, face_mat_fn=twizy_canopy_face_mat)
-
-    # --- боковые проёмы кабины: тёмный интерьер, сиденье, руль ---
-    opening = [(-0.27, 0.995), (0.78, 0.995), (0.82, 1.07),
-               (0.80, 1.18), (0.72, 1.27), (0.10, 1.30),
-               (-0.14, 1.27), (-0.28, 1.12)]
-    seat = [(0.16, 0.995), (0.16, 1.11), (0.22, 1.17),
-            (0.46, 1.17), (0.52, 1.11), (0.52, 0.995)]
-    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        side_poly('CabinOpening_' + tag, 'InteriorDark', side, opening, 0.553)
-        side_poly('Seat_' + tag, 'SeatGrey', side, seat, 0.557)
-        side_poly('Headrest_' + tag, 'SeatGrey', side,
-                  rounded_rect_yz(0.27, 0.43, 1.16, 1.29, 0.035), 0.560)
-        side_poly('Dash_' + tag, 'InteriorGrey', side,
-                  [(-0.30, 1.00), (-0.18, 1.00), (-0.15, 1.12),
-                   (-0.25, 1.15), (-0.30, 1.10)], 0.557)
-        yz_disc('SteerOuter_' + tag, 'InteriorGrey', side, 0.560,
-                -0.05, 1.135, 0.130, 10)
-        yz_disc('SteerInner_' + tag, 'InteriorDark', side, 0.563,
-                -0.05, 1.135, 0.090, 10)
-        yz_disc('SteerHub_' + tag, 'InteriorGrey', side, 0.566,
-                -0.05, 1.135, 0.032, 8)
-
-        # --- ливрея борта: синяя полоса POLIS и чёрная панель со звездой ---
-        side_poly('SideBlue_' + tag, 'PoliceBlue', side,
-                  rounded_rect_yz(-0.58, 0.24, 0.795, 0.955, 0.045), 0.582)
-        for k, yc in enumerate((-0.545, -0.505, -0.465, -0.425)):
-            side_poly('SideStripe_%s%d' % (tag, k), 'LetterWhite', side,
-                      [(yc - 0.009, 0.812), (yc + 0.009, 0.812),
-                       (yc + 0.009, 0.938), (yc - 0.009, 0.938)], 0.585)
-        side_poly('SideBlack_' + tag, 'TrimDark', side,
-                  rounded_rect_yz(-0.60, 0.26, 0.525, 0.762, 0.050), 0.581)
-        side_poly('SideStar_' + tag, 'LetterWhite', side,
-                  star_yz(-0.17, 0.648, 0.105, 0.058), 0.585)
-        side_poly('SideStarRed_' + tag, 'BadgeRed', side,
-                  circle_xz(-0.17, 0.648, 0.045, 12), 0.588)
-        side_poly('SideStarDot_' + tag, 'LetterWhite', side,
-                  circle_xz(-0.17, 0.648, 0.020, 10), 0.591)
-
-        # --- зеркала ---
-        add_box(parts, 'MirrorArm_' + tag, 'TrimDark',
-                (side * 0.58, -0.46, 1.05), (0.16, 0.035, 0.035), bevel=0.008)
-        add_box(parts, 'MirrorHead_' + tag, 'TrimDark',
-                (side * 0.665, -0.46, 1.075), (0.07, 0.05, 0.12),
-                bevel=0.012)
-        add_flat_quad(parts, 'MirrorGlass_' + tag, 'MirrorGlass', [
-            (side * 0.665 - 0.028, -0.432, 1.025),
-            (side * 0.665 + 0.028, -0.432, 1.025),
-            (side * 0.665 + 0.028, -0.432, 1.120),
-            (side * 0.665 - 0.028, -0.432, 1.120)], (0.0, 1.0, 0.0))
-
-    # --- перед: герб Renault, решётка, круглые фары, POLIS, бампер ---
-    front_panel('FrontGrille', 'TrimDark',
-                rounded_rect_yz(-0.21, 0.21, 0.645, 0.780, 0.035), 0.006)
-    front_panel('FrontBadgeOuter', 'ChromeTrim',
-                [(0.0, 0.797), (0.075, 0.712), (0.0, 0.627), (-0.075, 0.712)],
-                0.012)
-    front_panel('FrontBadgeInner', 'TrimDark',
-                [(0.0, 0.772), (0.048, 0.712), (0.0, 0.652), (-0.048, 0.712)],
-                0.015)
-    front_panel('FrontBadgeCore', 'ChromeTrim',
-                [(0.0, 0.742), (0.024, 0.712), (0.0, 0.682), (-0.024, 0.712)],
-                0.018)
-    for side in (-1.0, 1.0):
-        xh = side * 0.335
-        front_panel('HeadlightBezel_' + ('L' if side > 0 else 'R'), 'TrimDark',
-                    circle_xz(xh, 0.715, 0.094, 14), 0.006)
-        front_panel('HeadlightRing_' + ('L' if side > 0 else 'R'), 'ChromeTrim',
-                    circle_xz(xh, 0.715, 0.084, 14), 0.009)
-        front_panel('HeadlightLens_' + ('L' if side > 0 else 'R'),
-                    'HeadlightCream', circle_xz(xh, 0.715, 0.067, 14), 0.012)
-        front_panel('HeadlightGlow_' + ('L' if side > 0 else 'R'),
-                    'LightWhite', circle_xz(xh - side * 0.008, 0.722, 0.040, 10),
-                    0.015)
-        add_box(parts, 'BumperIndicator_' + ('L' if side > 0 else 'R'), 'Amber',
-                (side * 0.44, -1.165, 0.515), (0.075, 0.030, 0.055),
-                bevel=0.010)
-
-    # нижняя чёрная губа бампера и воздухозаборник
-    add_loft(parts, 'FrontBumperDark', 'BumperDark', [
-        (-1.185, 0.20, 0.62, 0.29, 0.86, 0.42, 0.90, 0.50, 0.76),
-        (-1.09, 0.18, 0.86, 0.30, 1.04, 0.44, 1.08, 0.52, 0.92),
-        (-0.90, 0.17, 0.94, 0.30, 1.10, 0.44, 1.14, 0.53, 0.98),
-        (-0.62, 0.18, 0.94, 0.32, 1.08, 0.44, 1.10, 0.52, 0.94),
-    ], bevel=0.010)
-    front_panel('FrontIntake', 'InteriorDark',
-                rounded_rect_yz(-0.21, 0.21, 0.275, 0.385, 0.030), 0.004)
-    # номер сзади
-    add_box(parts, 'RearBumper', 'BumperDark', (0.0, 1.040, 0.375),
-            (1.00, 0.06, 0.23), bevel=0.015)
-    add_box(parts, 'RearPlate', 'PlateWhite', (0.0, 1.074, 0.435),
-            (0.30, 0.012, 0.085), bevel=0.006)
-    for side in (-1.0, 1.0):
-        add_box(parts, 'TailLight_' + ('L' if side > 0 else 'R'), 'TailRed',
-                (side * 0.38, 1.045, 0.635), (0.11, 0.030, 0.10), bevel=0.010)
-
-    # --- мигалка на крыше: синий — тёмный центр — красный ---
-    add_police_lightbar(parts, 'Lightbar',
-                        ['LightBlue', 'TrimDark', 'LightRed'],
-                        0.0, -0.14, 1.416, weights=[0.46, 0.08, 0.46])
-
-    # --- колёса с бирюзовыми дисками ---
+    # ======================================================================
+    # 1. КОЛЁСА (снизу вверх): шины, бирюзовые диски, 5 спиц, ступица
+    # ======================================================================
     wheels = [
         ('FL', 1.0, AXLE_FRONT_Y),
         ('FR', -1.0, AXLE_FRONT_Y),
@@ -634,35 +596,188 @@ def build_car_parts():
                          n=12, phase_deg=15.0)
         xf = WHEEL_X + TIRE_WIDTH / 2.0
         yz_disc('Wheel_%s_Rim' % tag, 'RimTeal', side, xf, y, WHEEL_Z,
-                0.175, 12, off=0.003)
+                0.166, 12, off=0.003)
         yz_disc('Wheel_%s_RimInner' % tag, 'RimDark', side, xf, y, WHEEL_Z,
-                0.132, 12, off=0.007)
-        # 5 бирюзовых спиц
-        nsp = 5
-        for k in range(nsp):
-            a = math.radians(90.0 + 360.0 * k / nsp)
+                0.122, 12, off=0.007)
+        for k in range(5):
+            a = math.radians(90.0 + 360.0 * k / 5)
             ca, sa = math.cos(a), math.sin(a)
-            p = [(-0.036, 0.045), (0.036, 0.045), (0.048, 0.128),
-                 (-0.048, 0.128)]
+            prof = [(-0.031, 0.042), (0.031, 0.042), (0.043, 0.120),
+                    (-0.043, 0.120)]
             pts = []
-            for (ty, tr) in p:
-                # локальные координаты: вдоль радиуса tr, поперёк ty
+            for (ty, tr) in prof:
                 ry = y + tr * ca - ty * sa
                 rz = WHEEL_Z + tr * sa + ty * ca
                 pts.append((side * (xf + 0.011), ry, rz))
             add_flat_quad(parts, 'Wheel_%s_Spoke%d' % (tag, k), 'RimTeal',
                           pts, (side, 0.0, 0.0))
-        yz_disc('Wheel_%s_Hub' % tag, 'RimTeal', side, xf, y, WHEEL_Z,
-                0.052, 10, off=0.014)
+        yz_disc('Wheel_%s_Hub' % tag, 'ChromeTrim', side, xf, y, WHEEL_Z,
+                0.046, 10, off=0.014)
         yz_disc('Wheel_%s_HubCap' % tag, 'RimDark', side, xf, y, WHEEL_Z,
-                0.026, 8, off=0.017)
+                0.022, 8, off=0.017)
 
-    # --- чёрные накладки-крылья над колёсами ---
+    # ======================================================================
+    # 2. ШАССИ-ОСНОВАНИЕ (узкое, между колёсами) И ЧЁРНЫЕ КРЫЛЬЯ
+    # ======================================================================
+    add_loft(parts, 'ChassisBase', 'BumperDark', [
+        (-1.14, 0.20, 0.58, 0.30, 0.76, 0.40, 0.78, 0.46, 0.64),
+        (-0.96, 0.17, 0.78, 0.29, 0.86, 0.40, 0.88, 0.48, 0.78),
+        (0.00, 0.15, 0.84, 0.29, 0.90, 0.40, 0.90, 0.50, 0.80),
+        (0.88, 0.17, 0.78, 0.29, 0.86, 0.40, 0.88, 0.48, 0.78),
+        (1.06, 0.22, 0.64, 0.31, 0.78, 0.40, 0.80, 0.46, 0.66),
+    ], bevel=0.012)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_arch_flare(parts, 'Fender_F_' + tag, 'BumperDark', side,
-                       AXLE_FRONT_Y, x_in=0.46, x_out=0.680, s=0.88)
-        add_arch_flare(parts, 'Fender_R_' + tag, 'BumperDark', side,
-                       AXLE_REAR_Y, x_in=0.46, x_out=0.680, s=0.90)
+        add_wheel_arch(parts, 'Fender_F_' + tag, 'BumperDark', side,
+                       AXLE_FRONT_Y, WHEEL_Z, WHEEL_R + 0.004,
+                       WHEEL_R + 0.052, 0.500, 0.652)
+        add_wheel_arch(parts, 'Fender_R_' + tag, 'BumperDark', side,
+                       AXLE_REAR_Y, WHEEL_Z, WHEEL_R + 0.004,
+                       WHEEL_R + 0.052, 0.500, 0.652)
+
+    # ======================================================================
+    # 3. БАМПЕРЫ (массивный чёрный передний и задний)
+    # ======================================================================
+    add_loft(parts, 'FrontBumperDark', 'BumperDark', [
+        (-1.195, 0.212, 0.60, 0.30, 0.84, 0.44, 0.86, 0.58, 0.66),
+        (-1.135, 0.195, 0.82, 0.31, 0.90, 0.45, 0.92, 0.60, 0.84),
+        (-1.020, 0.19, 0.88, 0.32, 0.92, 0.46, 0.94, 0.62, 0.88),
+        (-0.800, 0.19, 0.90, 0.34, 0.88, 0.46, 0.90, 0.60, 0.86),
+        (-0.640, 0.20, 0.88, 0.36, 0.86, 0.46, 0.88, 0.56, 0.80),
+    ], bevel=0.010)
+    add_box(parts, 'RearBumper', 'BumperDark', (0.0, 1.065, 0.375),
+            (0.86, 0.08, 0.24), bevel=0.015)
+    add_box(parts, 'RearPlate', 'PlateWhite', (0.0, 1.108, 0.435),
+            (0.28, 0.012, 0.075), bevel=0.006)
+    for side in (-1.0, 1.0):
+        add_box(parts, 'TailLight_' + ('L' if side > 0 else 'R'), 'TailRed',
+                (side * 0.345, 1.070, 0.650), (0.10, 0.030, 0.090),
+                bevel=0.010)
+
+    # ======================================================================
+    # 4. БЕЛЫЙ КУЗОВ (короткий нос, узкие борта, корма) — оболочка-лофт
+    # ======================================================================
+    add_loft(parts, 'BodyLower', 'BodyWhite', [
+        (-1.150, 0.36, 0.58, 0.56, 0.70, 0.72, 0.68, 0.870, 0.56),
+        (-1.105, 0.34, 0.78, 0.55, 0.86, 0.73, 0.84, 0.910, 0.72),
+        (-1.020, 0.33, 0.84, 0.54, 0.93, 0.75, 0.91, 0.945, 0.80),
+        (-0.900, 0.32, 0.86, 0.54, 0.96, 0.78, 0.95, 0.970, 0.84),
+        (-0.600, 0.32, 0.88, 0.54, 0.98, 0.82, 0.96, 1.000, 0.86),
+        (0.200, 0.32, 0.90, 0.54, 0.98, 0.82, 0.96, 1.005, 0.88),
+        (0.840, 0.33, 0.88, 0.54, 0.96, 0.82, 0.94, 0.995, 0.84),
+        (1.060, 0.36, 0.74, 0.56, 0.86, 0.74, 0.84, 0.960, 0.70),
+    ], bevel=0.010)
+
+    # ======================================================================
+    # 5. ЛИВРЕЯ БОРТОВ: синяя полоса POLIS, полоски, чёрная панель, звезда
+    # ======================================================================
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        side_poly('SideBlue_' + tag, 'PoliceBlue', side,
+                  rounded_rect_yz(-0.58, 0.22, 0.770, 0.880, 0.038),
+                  body_side_x, add=0.008)
+        for k, yc in enumerate((-0.555, -0.515, -0.475, -0.435)):
+            side_poly('SideStripe_%s%d' % (tag, k), 'LetterWhite', side,
+                      [(yc - 0.009, 0.783), (yc + 0.009, 0.783),
+                       (yc + 0.009, 0.868), (yc - 0.009, 0.868)],
+                      body_side_x, add=0.011)
+        side_poly('SideBlack_' + tag, 'TrimDark', side,
+                  rounded_rect_yz(-0.62, 0.24, 0.430, 0.752, 0.055),
+                  body_side_x, add=0.008)
+        side_poly('SideStar_' + tag, 'LetterWhite', side,
+                  star_yz(-0.18, 0.605, 0.080, 0.045, 0.060, 12),
+                  body_side_x, add=0.012)
+        side_poly('SideStarRed_' + tag, 'BadgeRed', side,
+                  circle_xz(-0.18, 0.605, 0.031, 12),
+                  body_side_x, add=0.015)
+        side_poly('SideStarDot_' + tag, 'LetterWhite', side,
+                  circle_xz(-0.18, 0.605, 0.013, 10),
+                  body_side_x, add=0.018)
+
+    # ======================================================================
+    # 6. КАБИНА-АРКА: белый каркас, большое наклонное лобовое, крыша, окна
+    # ======================================================================
+    add_loft(parts, 'Canopy', 'BodyWhite', [
+        (-0.880, 0.800, 0.80, 0.930, 0.88, 0.955, 0.84, 0.970, 0.76),
+        (-0.640, 0.860, 0.86, 1.100, 0.96, 1.220, 0.94, 1.275, 0.72),
+        (-0.340, 0.880, 0.88, 1.200, 0.99, 1.360, 0.95, 1.430, 0.66),
+        (0.000, 0.880, 0.88, 1.220, 0.99, 1.380, 0.95, 1.455, 0.66),
+        (0.340, 0.880, 0.88, 1.200, 0.99, 1.360, 0.95, 1.430, 0.66),
+        (0.580, 0.860, 0.86, 1.140, 0.96, 1.280, 0.92, 1.350, 0.62),
+        (0.800, 0.820, 0.82, 1.040, 0.90, 1.140, 0.86, 1.200, 0.58),
+        (0.950, 0.720, 0.72, 0.880, 0.80, 0.960, 0.76, 1.020, 0.48),
+    ], bevel=0.008, face_mat_fn=twizy_canopy_face_mat)
+
+    # чистые тёмные боковые окна-арки (без силуэтов сидений/руля)
+    opening = [(-0.60, 0.99), (0.64, 0.99), (0.70, 1.05), (0.73, 1.16),
+               (0.70, 1.26), (0.62, 1.32), (0.48, 1.36), (0.26, 1.375),
+               (0.02, 1.375), (-0.16, 1.355), (-0.34, 1.29), (-0.48, 1.19),
+               (-0.57, 1.08)]
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        side_poly('CabinOpening_' + tag, 'InteriorDark', side, opening,
+                  canopy_side_x, add=0.006)
+
+    # окантовка лобового стекла: тёмная планка-козырёк по верху и уплотнитель
+    add_box(parts, 'WindshieldHeader', 'TrimDark',
+            (0.0, -0.336, 1.428), (0.735, 0.055, 0.030), bevel=0.008)
+    add_box(parts, 'WindshieldBaseTrim', 'TrimDark',
+            (0.0, -0.876, 0.982), (0.800, 0.045, 0.030), bevel=0.006)
+
+    # ======================================================================
+    # 7. КРЫША: компактная мигалка синий–тёмный–красный
+    # ======================================================================
+    add_twizy_lightbar(parts, 'Lightbar',
+                       ['LightBlue', 'TrimDark', 'LightRed'],
+                       0.0, -0.14, 1.452, weights=[0.44, 0.12, 0.44])
+
+    # ======================================================================
+    # 8. ПЕРЕД: решётка, ромб Renault, круглые фары, POLIS, поворотники
+    # ======================================================================
+    front_panel('FrontGrille', 'TrimDark',
+                rounded_rect_yz(-0.195, 0.195, 0.660, 0.750, 0.028), 0.006)
+    front_panel('FrontGrilleChin', 'TrimDark', [
+        (-0.090, 0.665), (0.090, 0.665), (0.074, 0.600),
+        (0.0, 0.578), (-0.074, 0.600)], 0.006)
+    front_panel('FrontBadgeOuter', 'ChromeTrim',
+                [(0.0, 0.768), (0.052, 0.700), (0.0, 0.632), (-0.052, 0.700)],
+                0.012)
+    front_panel('FrontBadgeInner', 'TrimDark',
+                [(0.0, 0.748), (0.034, 0.700), (0.0, 0.652), (-0.034, 0.700)],
+                0.015)
+    front_panel('FrontBadgeCore', 'ChromeTrim',
+                [(0.0, 0.726), (0.017, 0.700), (0.0, 0.674), (-0.017, 0.700)],
+                0.018)
+    for side in (-1.0, 1.0):
+        t = 'L' if side > 0 else 'R'
+        xh = side * 0.248
+        front_panel('HeadlightBezel_' + t, 'TrimDark',
+                    circle_xz(xh, 0.708, 0.072, 14), 0.006)
+        front_panel('HeadlightRing_' + t, 'ChromeTrim',
+                    circle_xz(xh, 0.708, 0.064, 14), 0.009)
+        front_panel('HeadlightLens_' + t, 'HeadlightCream',
+                    circle_xz(xh, 0.708, 0.051, 14), 0.012)
+        front_panel('HeadlightGlow_' + t, 'LightWhite',
+                    circle_xz(xh - side * 0.006, 0.714, 0.030, 10), 0.015)
+        add_box(parts, 'BumperIndicator_' + t, 'Amber',
+                (side * 0.395, -1.105, 0.632), (0.056, 0.060, 0.046),
+                bevel=0.012)
+    front_panel('FrontIntake', 'InteriorDark',
+                rounded_rect_yz(-0.165, 0.165, 0.300, 0.372, 0.026),
+                1.195 - 1.15 + 0.006)
+
+    # ======================================================================
+    # 9. ЗЕРКАЛА
+    # ======================================================================
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'MirrorArm_' + tag, 'TrimDark',
+                (side * 0.520, -0.470, 1.020), (0.10, 0.030, 0.030),
+                bevel=0.008)
+        add_box(parts, 'MirrorHead_' + tag, 'TrimDark',
+                (side * 0.595, -0.470, 1.050), (0.070, 0.045, 0.110),
+                bevel=0.012)
+        add_flat_quad(parts, 'MirrorGlass_' + tag, 'MirrorGlass', [
+            (side * 0.595 - 0.026, -0.445, 1.000),
+            (side * 0.595 + 0.026, -0.445, 1.000),
+            (side * 0.595 + 0.026, -0.445, 1.094),
+            (side * 0.595 - 0.026, -0.445, 1.094)], (0.0, 1.0, 0.0))
 
     return parts
 
@@ -671,8 +786,8 @@ PARTS = build_car_parts()
 
 # Синяя надпись POLIS на синей полосе борта (side=-1 — видимая сторона).
 LIVERY_TEXT = [
-    ('Text_Polis_Side', 'POLIS', 'LetterWhite', 0.590, -0.075, 0.812,
-     0.400, 0.095, 0.10, 1.04, 0.020),
+    ('Text_Polis_Side', 'POLIS', 'LetterWhite', 0.504, -0.075, 0.782,
+     0.340, 0.080, 0.10, 1.04, 0.018),
 ]
 HOOD_TEXT = []
 HOOD_SLOPE = 0.0
@@ -1107,8 +1222,8 @@ def _add_plate_text(materials, parent=None):
     objs = []
     objs.append(_make_front_text_mesh(
         'Text_Polis_Front', 'POLIS', 'PoliceBlue', materials,
-        FRONT_Y - 0.018, 0.0, 0.855, 0.46, 0.095,
-        shear=0.06, fatten=0.012, space=1.04, parent=parent))
+        FRONT_Y - 0.018, 0.0, 0.800, 0.32, 0.066,
+        shear=0.05, fatten=0.010, space=1.04, parent=parent))
     return objs
 
 def _setup_world(scene):
