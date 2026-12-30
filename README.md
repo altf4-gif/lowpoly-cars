@@ -12,6 +12,7 @@
 | Ford Police Interceptor Utility (SUV) v7 | `lowpoly_police_suv_v7.py` | `render_v7.png` | `export_police_suv_game.py` → `police_suv_v7.*` | чёрный SUV: белая полоса, POLICE / INTERCEPTOR / 911, кенгурятник, LED в решётке |
 | Ford F-150 Police Responder (пикап) v8 | `lowpoly_police_pickup_v8.py` | `render_v8.png` | `export_police_pickup_game.py` → `police_pickup_v8.*` | чёрный пикап: белый капот, белая полоса на обеих дверях (одна надпись POLICE / RESPONDER), открытый кузов, TO PROTECT & SERVE / 911, кенгурятник с LED |
 | Ford Crown Victoria Police Interceptor v9 | `lowpoly_crownvic_v9.py` | `render_v9.png` | `export_crownvic_game.py` → `crownvic_v9.*` | белый седан: золотые POLICE на крыле и задней четверти, золотой щит на двери, «116», чёрная решётка с синим овалом Ford, передний номер G14 011G, чёрные стальные диски с хромированными колпаками, мигалка синий–красный–белый–красный–синий |
+| Ford Crown Victoria Sheriff v10 | `lowpoly_crownvic_sheriff_v10.py` | `render_v10.png` | `export_crownvic_sheriff_game.py` → `crownvic_sheriff_v10.*` | серебристый седан шерифа: песочная полоса вдоль борта, крупная надпись SHERIFF (золото с тёмной обводкой) на обе двери, золотая шестиконечная звезда шерифа на передней двери, мигалка красный–белый–красный, светлые серебристые диски, хромированная решётка с овалом Ford, янтарные полосы в бампере |
 
 ## Сборка
 
