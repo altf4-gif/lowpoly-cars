@@ -18,6 +18,7 @@
 | Eurocopter AS350 Polícia Federal (вертолёт) v13 | `lowpoly_heli_v13.py` | `render_v13.png` | `export_heli_v13.py` → `heli_v13.*` | тёмно-синий вертолёт: белые POLICIA ★ FEDERAL на борту кабины под окнами, PF-303 на хвостовой балке, лобовое и боковые стёкла, 3-лопастный несущий винт с жёлтыми законцовками, киль с рулевым винтом и стабилизатором, полозья на А-образных стойках, выхлопные патрубки |
 | Бронированный тюремный автобус (Prison Bus) v14 | `lowpoly_prison_bus_v14.py` | `render_v14.png` | `export_prison_bus_game.py` → `prison_bus_v14.*` | тёмный серо-зелёный бронеавтобус: ряд крупных зарешеченных окон, входная дверь за передней аркой (высокое окно с ламелями, диагональный раскос, ступенька), 6 багажных люков с замками внизу борта, PRISON BUS / DEPARTMENT OF CORRECTIONS / EMERGENCY EXIT, ряд мигалок синий–белый–красный ×2 по переднему краю крыши, белые габариты по кромкам, 2 прожектора, лобовое стекло с частыми ламелями, POLICE с круглым гербом и кластерами огней, бампер с 4 круглыми фарами за кенгурятником и угловыми фарами с янтарём |
 | Crown Victoria «TAXI / POLICE» (пасхалка) v15 | `lowpoly_crownvic_taxi_v15.py` | `render_v15.png` | `export_crownvic_taxi_v15.py` → `crownvic_taxi_v15.*` | пасхалка-полиция Глендейла: чёрный перед с кенгурятником, номером 936, ценой «THIS RIDE IS ABOUT $15,549» и эмблемой-печатью на капоте; белая передняя дверь с «Glendale POLICE» и печатью города; жёлтая такси-корма с клетчатой полосой, «BEEN DRINKING?», «CHOOSE YOUR RIDE», «TAXI», «THIS RIDE IS ABOUT $6» и «CHECKER»; мигалка красный–белый–красный |
+| Tesla Cybertruck LVMPD (полицейский гипертрак) v17 | `lowpoly_cybertruck_police_v17.py` | `render_v17.png` | `export_cybertruck_v17.py` → `cybertruck_v17.*` | угловатый клиновидный Cybertruck: белый кузов, чёрные передние крылья с «Partners with the Community», белая дверь с печатью-звездой и «METROPOLITAN POLICE DEPARTMENT / POLICE», тёмное стекло кабины и крыши, чёрный тональ сзади, светодиодная полоса во всю ширину носа, чёрный бампер с LED-секциями и «METROPOLITAN POLICE», мигалка синий–белый–синий, антенны и блок на крыше, красная полоса фонаря сзади, крупные внедорожные колёса |
 
 ## Сборка
 
@@ -36,10 +37,12 @@ blender -b --factory-startup -P lowpoly_prison_bus_v14.py       # рендер r
 blender -b --factory-startup -P export_prison_bus_game.py       # prison_bus_v14.blend / .glb / .fbx
 blender -b --factory-startup -P lowpoly_crownvic_taxi_v15.py    # рендер render_v15.png
 blender -b --factory-startup -P export_crownvic_taxi_v15.py     # crownvic_taxi_v15.blend / .glb / .fbx
+blender -b --factory-startup -P lowpoly_cybertruck_police_v17.py  # рендер render_v17.png
+blender -b --factory-startup -P export_cybertruck_v17.py          # cybertruck_v17.blend / .glb / .fbx
 ```
 
 Экспортные скрипты собирают иерархию для движка: корень (`PoliceCrownVic` / `PolicePickup` /
-`PoliceSUV` / `Solaris` / `PoliceCorvette` / `PoliceSmart` / `PrisonBus` / `TaxiPoliceCrownVic`) → `Chassis` (кузов и детали) + `Steer_FL/FR` → `Wheel_FL/FR`
+`PoliceSUV` / `Solaris` / `PoliceCorvette` / `PoliceSmart` / `PrisonBus` / `TaxiPoliceCrownVic` / `PoliceCybertruck`) → `Chassis` (кузов и детали) + `Steer_FL/FR` → `Wheel_FL/FR`
 (пивоты колёс в центре оси) + `Wheel_RL/RR`; анимация `WheelsSpin` (NLA-дорожка,
 24 кадра, 24 fps, вращение вокруг X).
 
