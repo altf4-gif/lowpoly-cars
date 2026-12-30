@@ -2,10 +2,12 @@
 """
 Low-poly Renault Twizy (полицейский POLIS, бело-синий) — v18.
 Маленький двухместный квадрицикл: узкий белый кузов-«яйцо» с коротким носом,
-большая кабина-арка с тёмной крышей и наклонным лобовым стеклом с окантовкой,
-чистые тёмные боковые окна, синяя полоса POLIS с белыми полосками, чёрная
-панель с белой звездой, бирюзовые 5-спицевые диски, мигалка на крыше.
-Стиль серии chamfered low-poly. Рендер: render_v18.png (1200×800, EEVEE, AgX).
+кабина-арка с тёмной крышей, наклонным лобовым стеклом в тёмной окантовке,
+боковые окна — часть той же оболочки кабины, обрамлённые белой аркой
+(без отдельных накладок). Синяя полоса POLIS с белыми полосками, чёрная
+панель с белой звездой, серебристые 5-спицевые диски с бирюзовой подложкой,
+одиночная синяя мигалка на крыше. Стиль серии chamfered low-poly.
+Рендер: render_v18.png (1200×800, EEVEE, AgX).
 Сборка модели идёт снизу вверх: колёса → шасси → бамперы и крылья →
 белый кузов → ливрея → кабина → крыша и мигалка → перед → зеркала.
 Blender 4.x / 3.6 compatible (проверено на 5.3.1).
@@ -42,6 +44,7 @@ MATERIALS = {
     'Amber':          ('#DE8A2E', 0.75, 0.0),
     'BadgeRed':       ('#C23A32', 0.65, 0.0),
     'RimTeal':        ('#2FA6C2', 0.45, 0.20),
+    'RimSilver':      ('#C6CBD1', 0.42, 0.35),
     'RimDark':        ('#141A1E', 0.85, 0.0),
     'MirrorGlass':    ('#9FB2C6', 0.35, 0.0),
     'PlateWhite':     ('#EDEDE6', 0.72, 0.0),
@@ -72,7 +75,6 @@ VIEW_EXPOSURE = 0.50
 
 # --- размеры Twizy (метры; перед = -Y, верх = +Z) ---
 # Реальные габариты: 2.34 × 1.24 × 1.46 м, база 1.69 м.
-# Кузов узкий (полуширина ~0.49), колёса вынесены наружу (ось x=0.565).
 WHEEL_R = 0.275
 WHEEL_Z = WHEEL_R * math.cos(math.radians(15.0))   # 12-гранник, плоский низ на Z=0
 WHEEL_X = 0.565
@@ -89,16 +91,6 @@ def body_side_x(z):
     if z <= 0.82:
         return 0.490 - 0.010 * (z - 0.54) / 0.28
     return 0.480 - 0.050 * (z - 0.82) / 0.18
-
-
-def canopy_side_x(z):
-    if z <= 1.00:
-        return 0.440 + 0.055 * (z - 0.88) / 0.12
-    if z <= 1.22:
-        return 0.495
-    if z <= 1.38:
-        return 0.495 - 0.020 * (z - 1.22) / 0.16
-    return 0.475 - 0.060 * (z - 1.38) / 0.075
 
 
 def _add_part(parts, name, mat, verts, faces, closed=True, bevel=0.0,
@@ -489,64 +481,6 @@ def circle_xz(cx, cz, r, n=12):
              cz + r * math.sin(2.0 * math.pi * k / n)) for k in range(n)]
 
 
-def twizy_canopy_face_mat(i, k, cy, cz):
-    # k=4 — верхние грани лофта кабины (стекло/крыша)
-    if k == 4:
-        if i in (0, 1):
-            return 'GlassWindshield'
-        if i in (2, 3, 4):
-            return 'RoofDark'
-        if i in (5, 6):
-            return 'GlassRear'
-    return 'BodyWhite'
-
-
-def add_twizy_lightbar(parts, name, cols, cx, cy, z0, weights=None):
-    """Компактная мигалка на крышу Twizy (уже и ниже штатной v12)."""
-    verts, faces, face_mats = [], [], []
-    half_len = 0.385
-    x0, x1 = cx - half_len, cx + half_len
-    base_prof = [
-        (cy - 0.098, z0 - 0.004), (cy + 0.098, z0 - 0.004),
-        (cy + 0.098, z0 + 0.016), (cy + 0.086, z0 + 0.030),
-        (cy - 0.086, z0 + 0.030), (cy - 0.098, z0 + 0.016),
-    ]
-    _extrude_x_profile(x0 - 0.018, x1 + 0.018, base_prof, 'TrimDark',
-                       verts, faces, face_mats)
-    z_lo = z0 + 0.030
-    z_hi = z0 + 0.092
-    y_lo, y_hi = cy - 0.080, cy + 0.080
-    c_top, c_bot = 0.024, 0.008
-    lens_prof = [
-        (y_lo, z_lo + c_bot), (y_lo + c_bot, z_lo),
-        (y_hi - c_bot, z_lo), (y_hi, z_lo + c_bot),
-        (y_hi, z_hi - c_top), (y_hi - c_top, z_hi),
-        (y_lo + c_top, z_hi), (y_lo, z_hi - c_top),
-    ]
-    rib_w = 0.010
-    n = len(cols)
-    if weights is None:
-        weights = [1.0] * n
-    total_w = (x1 - x0) - rib_w * (n - 1)
-    rib_prof = [
-        (y_lo + 0.014, z_lo), (y_hi - 0.014, z_lo),
-        (y_hi - 0.014, z_lo + 0.048), (y_hi - 0.028, z_lo + 0.058),
-        (y_lo + 0.028, z_lo + 0.058), (y_lo + 0.014, z_lo + 0.048),
-    ]
-    cur = x0
-    for k, m in enumerate(cols):
-        mod_w = total_w * float(weights[k]) / float(sum(weights))
-        _extrude_x_profile(cur, cur + mod_w, lens_prof, m,
-                           verts, faces, face_mats)
-        cur += mod_w
-        if k < n - 1:
-            _extrude_x_profile(cur, cur + rib_w, rib_prof, 'TrimDark',
-                               verts, faces, face_mats)
-            cur += rib_w
-    _add_part(parts, name, cols[0], verts, faces, closed=True, bevel=0.0,
-              face_mats=face_mats)
-
-
 def add_wheel_arch(parts, name, mat, side, cy, cz, r_in, r_out,
                    x_in, x_out, a0=192.0, a1=-12.0, steps=8):
     """Чёрное крыло-«капюшон» над колесом: дуга в YZ, выдавленная по X."""
@@ -564,6 +498,246 @@ def add_wheel_arch(parts, name, mat, side, cy, cz, r_in, r_out,
               face_mats=face_mats)
 
 
+def add_twizy_lightbar(parts, name, cols, cx, cy, z0, weights=None):
+    """Компактная мигалка на крышу Twizy (одна секция — один плафон)."""
+    verts, faces, face_mats = [], [], []
+    half_len = 0.365
+    x0, x1 = cx - half_len, cx + half_len
+    base_prof = [
+        (cy - 0.060, z0 - 0.004), (cy + 0.060, z0 - 0.004),
+        (cy + 0.060, z0 + 0.014), (cy + 0.050, z0 + 0.026),
+        (cy - 0.050, z0 + 0.026), (cy - 0.060, z0 + 0.014),
+    ]
+    _extrude_x_profile(x0 - 0.016, x1 + 0.016, base_prof, 'TrimDark',
+                       verts, faces, face_mats)
+    z_lo = z0 + 0.026
+    z_hi = z0 + 0.088
+    y_lo, y_hi = cy - 0.044, cy + 0.044
+    c_top, c_bot = 0.022, 0.008
+    lens_prof = [
+        (y_lo, z_lo + c_bot), (y_lo + c_bot, z_lo),
+        (y_hi - c_bot, z_lo), (y_hi, z_lo + c_bot),
+        (y_hi, z_hi - c_top), (y_hi - c_top, z_hi),
+        (y_lo + c_top, z_hi), (y_lo, z_hi - c_top),
+    ]
+    rib_w = 0.010
+    n = len(cols)
+    if weights is None:
+        weights = [1.0] * n
+    total_w = (x1 - x0) - rib_w * (n - 1)
+    rib_prof = [
+        (y_lo + 0.010, z_lo), (y_hi - 0.010, z_lo),
+        (y_hi - 0.010, z_lo + 0.040), (y_hi - 0.022, z_lo + 0.050),
+        (y_lo + 0.022, z_lo + 0.050), (y_lo + 0.010, z_lo + 0.040),
+    ]
+    cur = x0
+    for k, m in enumerate(cols):
+        mod_w = total_w * float(weights[k]) / float(sum(weights))
+        _extrude_x_profile(cur, cur + mod_w, lens_prof, m,
+                           verts, faces, face_mats)
+        cur += mod_w
+        if k < n - 1:
+            _extrude_x_profile(cur, cur + rib_w, rib_prof, 'TrimDark',
+                               verts, faces, face_mats)
+            cur += rib_w
+    _add_part(parts, name, cols[0], verts, faces, closed=True, bevel=0.0,
+              face_mats=face_mats)
+
+
+# ============================================================================
+#  КАБИНА TWIZY: одна оболочка (крыша, стёкла, боковые окна в белой рамке)
+# ============================================================================
+CANOPY_STATIONS = [
+    # y,     zb,   wb,   zm,    wm,    zl,    wl,   zt,    wt
+    (-0.880, 0.80, 0.80, 0.900, 0.84, 0.945, 0.80, 0.975, 0.72),  # 0
+    (-0.862, 0.82, 0.82, 0.920, 0.86, 0.960, 0.82, 0.985, 0.74),  # 1
+    (-0.640, 0.86, 0.86, 1.100, 0.96, 1.220, 0.94, 1.275, 0.72),  # 2
+    (-0.395, 0.87, 0.87, 1.180, 0.985, 1.340, 0.95, 1.405, 0.68),  # 3
+    (-0.345, 0.875, 0.875, 1.200, 0.99, 1.360, 0.95, 1.428, 0.67),  # 4
+    (-0.300, 0.88, 0.88, 1.210, 0.99, 1.372, 0.95, 1.442, 0.66),  # 5
+    (0.000, 0.88, 0.88, 1.220, 0.99, 1.380, 0.95, 1.455, 0.66),  # 6
+    (0.340, 0.88, 0.88, 1.200, 0.99, 1.360, 0.95, 1.430, 0.66),  # 7
+    (0.560, 0.86, 0.86, 1.140, 0.96, 1.280, 0.92, 1.350, 0.62),  # 8
+    (0.620, 0.85, 0.85, 1.120, 0.95, 1.250, 0.90, 1.325, 0.60),  # 9
+    (0.800, 0.82, 0.82, 1.040, 0.90, 1.140, 0.86, 1.200, 0.58),  # 10
+    (0.850, 0.80, 0.80, 1.010, 0.88, 1.100, 0.84, 1.160, 0.54),  # 11
+    (0.950, 0.72, 0.72, 0.880, 0.80, 0.960, 0.76, 1.020, 0.48),  # 12
+]
+CANOPY_BAY_KIND = [
+    'trim', 'ws', 'ws', 'trim', 'roof', 'roof', 'roof', 'roof',
+    'roof', 'rear', 'trim', 'body',
+]
+
+# Внутренний контур бокового окна (y, z); обход: перед-низ → вверх по
+# передней стойке → крыша → вниз по задней → низ обратно.
+WINDOW_LOOP_YZ = [
+    (-0.740, 1.005), (-0.700, 1.050), (-0.570, 1.200), (-0.390, 1.330),
+    (-0.240, 1.375), (-0.060, 1.385), (0.150, 1.382), (0.300, 1.365),
+    (0.450, 1.325), (0.560, 1.265), (0.635, 1.170), (0.640, 1.060),
+    (0.590, 1.005),
+]
+
+
+def _canopy_station_at(y):
+    st = CANOPY_STATIONS
+    if y <= st[0][0]:
+        return st[0]
+    if y >= st[-1][0]:
+        return st[-1]
+    for i in range(len(st) - 1):
+        if st[i][0] <= y <= st[i + 1][0]:
+            t = (y - st[i][0]) / (st[i + 1][0] - st[i][0])
+            return tuple(st[i][k] + (st[i + 1][k] - st[i][k]) * t
+                         for k in range(9))
+    return st[-1]
+
+
+def canopy_flank_x(y, z):
+    """Полуширина поверхности борта кабины в точке (y, z)."""
+    _, zb, wb, zm, wm, zl, wl, zt, wt = _canopy_station_at(y)
+    hb, hm, hl, ht = wb / 2.0, wm / 2.0, wl / 2.0, wt / 2.0
+    if z <= zb:
+        return hb
+    if z <= zm:
+        return hb + (hm - hb) * (z - zb) / (zm - zb)
+    if z <= zl:
+        return hm + (hl - hm) * (z - zm) / (zl - zm)
+    if z <= zt:
+        return hl + (ht - hl) * (z - zl) / (zt - zl)
+    return ht
+
+
+def _resample_closed(poly, n):
+    """Равномерная выборка n точек по замкнутому контуру poly (2D)."""
+    m = len(poly)
+    seg = []
+    total = 0.0
+    for i in range(m):
+        a = poly[i]
+        b = poly[(i + 1) % m]
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        seg.append((a, b, d))
+        total += d
+    out = []
+    step = total / float(n)
+    dist = 0.0
+    for k in range(n):
+        target = k * step
+        acc = 0.0
+        for (a, b, d) in seg:
+            if d > 0.0 and acc + d >= target - 1e-9:
+                t = (target - acc) / d
+                out.append((a[0] + (b[0] - a[0]) * t,
+                            a[1] + (b[1] - a[1]) * t))
+                break
+            acc += d
+        else:
+            out.append(seg[-1][1])
+    return out
+
+
+def add_twizy_canopy(parts):
+    """Кабина одним объектом: крыша/стёкла/капоты + боковины с окнами."""
+    st = CANOPY_STATIONS
+    ns = len(st)
+    verts = []
+    rings = []
+    tr_idx = []
+    tl_idx = []
+    fb = 0.052          # ширина тёмной окантовки по краям лобового/заднего
+    for (y, zb, wb, zm, wm, zl, wl, zt, wt) in st:
+        hb, hm, hl, ht = wb / 2.0, wm / 2.0, wl / 2.0, wt / 2.0
+        section = [
+            (-hb, zb), (hb, zb), (hm, zm), (hl, zl),
+            (ht, zt), (-ht, zt), (-hl, zl), (-hm, zm),
+        ]
+        ring = []
+        for x, z in section:
+            ring.append(len(verts))
+            verts.append((x, y, z))
+        rings.append(ring)
+        hbi = ht * (1.0 - 2.0 * fb)
+        tr_idx.append(len(verts))
+        verts.append((hbi, y, zt))
+        tl_idx.append(len(verts))
+        verts.append((-hbi, y, zt))
+
+    faces = []
+    mats = []
+    glass_mats = {'ws': 'GlassWindshield', 'rear': 'GlassRear'}
+
+    def push(idxs, mat, hint):
+        pts = [verts[i] for i in idxs]
+        if _newell_orient(pts, hint) < 0.0:
+            idxs = list(reversed(idxs))
+        faces.append(tuple(idxs))
+        mats.append(mat)
+
+    for i in range(ns - 1):
+        a = rings[i]
+        b = rings[i + 1]
+        kind = CANOPY_BAY_KIND[i]
+        # верх (k=4): центр + тёмная окантовка по бокам
+        if kind in glass_mats:
+            border = 'TrimDark'
+            center = glass_mats[kind]
+        elif kind == 'trim':
+            border = center = 'TrimDark'
+        elif kind == 'roof':
+            border = center = 'RoofDark'
+        else:
+            border = center = 'BodyWhite'
+        push([a[4], tr_idx[i], tr_idx[i + 1], b[4]], border, (0, 0, 1))
+        push([tr_idx[i], tl_idx[i], tl_idx[i + 1], tr_idx[i + 1]], center,
+             (0, 0, 1))
+        push([tl_idx[i], a[5], b[5], tl_idx[i + 1]], border, (0, 0, 1))
+        # низ (k=0)
+        push([a[0], a[1], b[1], b[0]], 'BodyWhite', (0, 0, -1))
+    # торцы
+    push(list(reversed(rings[0])), 'BodyWhite', (0, -1, 0))
+    push(list(rings[-1]), 'BodyWhite', (0, 1, 0))
+
+    # боковины: рамка + стекло, вшитые в ту же оболочку
+    inner_2d = _resample_closed(WINDOW_LOOP_YZ, 30)
+    for side in (1.0, -1.0):
+        if side > 0:
+            chain = [1, 2, 3, 4]      # (hb,zb),(hm,zm),(hl,zl),(ht,zt)
+        else:
+            chain = [0, 7, 6, 5]
+        outer = []
+        r0 = rings[0]
+        # передняя кромка вверх
+        outer += [r0[chain[0]], r0[chain[1]], r0[chain[2]], r0[chain[3]]]
+        # верхняя кромка вперёд -> назад
+        for j in range(1, ns):
+            outer.append(rings[j][chain[3]])
+        rn = rings[-1]
+        # задняя кромка вниз
+        outer += [rn[chain[2]], rn[chain[1]], rn[chain[0]]]
+        # нижняя кромка назад -> вперёд
+        for j in range(ns - 2, 0, -1):
+            outer.append(rings[j][chain[0]])
+        nloop = len(outer)
+        inner = []
+        for k in range(nloop):
+            y, z = inner_2d[k]
+            inner.append(len(verts))
+            verts.append((side * canopy_flank_x(y, z), y, z))
+        glass_center = len(verts)
+        verts.append((side * (canopy_flank_x(-0.05, 1.20) - 0.004),
+                      -0.05, 1.20))
+        for k in range(nloop):
+            k2 = (k + 1) % nloop
+            # белая рамка вокруг окна
+            push([outer[k], outer[k2], inner[k2], inner[k]],
+                 'BodyWhite', (side, 0, 0))
+            # тёмное стекло веером от центра
+            push([inner[k], inner[k2], glass_center],
+                 'InteriorDark', (side, 0, 0))
+    _add_part(parts, 'Canopy', 'BodyWhite', verts, faces, closed=True,
+              bevel=0.0, face_mats=mats)
+
+
 def build_car_parts():
     parts = []
 
@@ -577,12 +751,30 @@ def build_car_parts():
                 cz + r * math.sin(2.0 * math.pi * k / n)) for k in range(n)]
         add_flat_quad(parts, name, mat, pts, (side, 0.0, 0.0))
 
+    def yz_ring(name, mat, side, x_abs, cy, cz, r_in, r_out, n=12, off=0.0):
+        """Кольцо (обод диска) в плоскости YZ."""
+        x = side * (x_abs + off)
+        verts = []
+        for k in range(n):
+            a = 2.0 * math.pi * k / n
+            ca, sa = math.cos(a), math.sin(a)
+            verts.append((x, cy + r_in * ca, cz + r_in * sa))
+            verts.append((x, cy + r_out * ca, cz + r_out * sa))
+        faces = []
+        for k in range(n):
+            j = (k + 1) % n
+            faces.append((2 * k, 2 * j, 2 * j + 1, 2 * k + 1))
+        if side < 0:
+            faces = [tuple(reversed(f)) for f in faces]
+        _add_part(parts, name, mat, verts, faces, closed=False)
+
     def side_poly(name, mat, side, pts_yz, x_of_z, add=0.0):
         add_flat_yz_poly(parts, name, mat, side, pts_yz,
                          lambda z: x_of_z(z) + add, offset=0.0)
 
     # ======================================================================
-    # 1. КОЛЁСА (снизу вверх): шины, бирюзовые диски, 5 спиц, ступица
+    # 1. КОЛЁСА (снизу вверх): шины, бирюзовая подложка, серебристый обод,
+    #    5 серебристых спиц, ступица
     # ======================================================================
     wheels = [
         ('FL', 1.0, AXLE_FRONT_Y),
@@ -595,26 +787,31 @@ def build_car_parts():
                          side * WHEEL_X, y, WHEEL_Z, WHEEL_R, TIRE_WIDTH,
                          n=12, phase_deg=15.0)
         xf = WHEEL_X + TIRE_WIDTH / 2.0
-        yz_disc('Wheel_%s_Rim' % tag, 'RimTeal', side, xf, y, WHEEL_Z,
-                0.166, 12, off=0.003)
+        # бирюзовая подложка (видна в промежутках между спицами)
+        yz_disc('Wheel_%s_RimTeal' % tag, 'RimTeal', side, xf, y, WHEEL_Z,
+                0.152, 12, off=0.003)
+        # серебристый обод
+        yz_ring('Wheel_%s_RimRing' % tag, 'RimSilver', side, xf, y, WHEEL_Z,
+                0.146, 0.168, 12, off=0.006)
         yz_disc('Wheel_%s_RimInner' % tag, 'RimDark', side, xf, y, WHEEL_Z,
-                0.122, 12, off=0.007)
+                0.070, 12, off=0.004)
+        # 5 серебристых спиц
         for k in range(5):
             a = math.radians(90.0 + 360.0 * k / 5)
             ca, sa = math.cos(a), math.sin(a)
-            prof = [(-0.031, 0.042), (0.031, 0.042), (0.043, 0.120),
-                    (-0.043, 0.120)]
+            prof = [(-0.036, 0.048), (0.036, 0.048), (0.046, 0.146),
+                    (-0.046, 0.146)]
             pts = []
             for (ty, tr) in prof:
                 ry = y + tr * ca - ty * sa
                 rz = WHEEL_Z + tr * sa + ty * ca
-                pts.append((side * (xf + 0.011), ry, rz))
-            add_flat_quad(parts, 'Wheel_%s_Spoke%d' % (tag, k), 'RimTeal',
+                pts.append((side * (xf + 0.010), ry, rz))
+            add_flat_quad(parts, 'Wheel_%s_Spoke%d' % (tag, k), 'RimSilver',
                           pts, (side, 0.0, 0.0))
-        yz_disc('Wheel_%s_Hub' % tag, 'ChromeTrim', side, xf, y, WHEEL_Z,
-                0.046, 10, off=0.014)
+        yz_disc('Wheel_%s_Hub' % tag, 'RimSilver', side, xf, y, WHEEL_Z,
+                0.058, 10, off=0.014)
         yz_disc('Wheel_%s_HubCap' % tag, 'RimDark', side, xf, y, WHEEL_Z,
-                0.022, 8, off=0.017)
+                0.026, 8, off=0.017)
 
     # ======================================================================
     # 2. ШАССИ-ОСНОВАНИЕ (узкое, между колёсами) И ЧЁРНЫЕ КРЫЛЬЯ
@@ -693,40 +890,15 @@ def build_car_parts():
                   body_side_x, add=0.018)
 
     # ======================================================================
-    # 6. КАБИНА-АРКА: белый каркас, большое наклонное лобовое, крыша, окна
+    # 6. КАБИНА-АРКА: единая оболочка с интегрированными окнами и рамками
     # ======================================================================
-    add_loft(parts, 'Canopy', 'BodyWhite', [
-        (-0.880, 0.800, 0.80, 0.930, 0.88, 0.955, 0.84, 0.970, 0.76),
-        (-0.640, 0.860, 0.86, 1.100, 0.96, 1.220, 0.94, 1.275, 0.72),
-        (-0.340, 0.880, 0.88, 1.200, 0.99, 1.360, 0.95, 1.430, 0.66),
-        (0.000, 0.880, 0.88, 1.220, 0.99, 1.380, 0.95, 1.455, 0.66),
-        (0.340, 0.880, 0.88, 1.200, 0.99, 1.360, 0.95, 1.430, 0.66),
-        (0.580, 0.860, 0.86, 1.140, 0.96, 1.280, 0.92, 1.350, 0.62),
-        (0.800, 0.820, 0.82, 1.040, 0.90, 1.140, 0.86, 1.200, 0.58),
-        (0.950, 0.720, 0.72, 0.880, 0.80, 0.960, 0.76, 1.020, 0.48),
-    ], bevel=0.008, face_mat_fn=twizy_canopy_face_mat)
-
-    # чистые тёмные боковые окна-арки (без силуэтов сидений/руля)
-    opening = [(-0.60, 0.99), (0.64, 0.99), (0.70, 1.05), (0.73, 1.16),
-               (0.70, 1.26), (0.62, 1.32), (0.48, 1.36), (0.26, 1.375),
-               (0.02, 1.375), (-0.16, 1.355), (-0.34, 1.29), (-0.48, 1.19),
-               (-0.57, 1.08)]
-    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        side_poly('CabinOpening_' + tag, 'InteriorDark', side, opening,
-                  canopy_side_x, add=0.006)
-
-    # окантовка лобового стекла: тёмная планка-козырёк по верху и уплотнитель
-    add_box(parts, 'WindshieldHeader', 'TrimDark',
-            (0.0, -0.336, 1.428), (0.735, 0.055, 0.030), bevel=0.008)
-    add_box(parts, 'WindshieldBaseTrim', 'TrimDark',
-            (0.0, -0.876, 0.982), (0.800, 0.045, 0.030), bevel=0.006)
+    add_twizy_canopy(parts)
 
     # ======================================================================
-    # 7. КРЫША: компактная мигалка синий–тёмный–красный
+    # 7. КРЫША: одиночная синяя мигалка (чуть сзади)
     # ======================================================================
-    add_twizy_lightbar(parts, 'Lightbar',
-                       ['LightBlue', 'TrimDark', 'LightRed'],
-                       0.0, -0.14, 1.452, weights=[0.44, 0.12, 0.44])
+    add_twizy_lightbar(parts, 'Lightbar', ['LightBlue'],
+                       0.0, -0.04, 1.452)
 
     # ======================================================================
     # 8. ПЕРЕД: решётка, ромб Renault, круглые фары, POLIS, поворотники
