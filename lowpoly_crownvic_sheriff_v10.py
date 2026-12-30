@@ -692,8 +692,8 @@ LIVERY_TEXT = []
 # Надписи с тёмной обводкой: (имя, текст, материал, материал обводки,
 # x-плоскость, y-центр, z-низ, ширина, высота, наклон, межбуквенный, жирность)
 LIVERY_OUTLINE = [
-    ('Text_Sheriff', 'SHERIFF', 'Gold', 'TrimDark', 0.952, 0.16, 0.512,
-     1.24, 0.178, 0.12, 0.92, 0.034),
+    ('Text_Sheriff', 'SHERIFF', 'Gold', 'TrimDark', 0.952, 0.17, 0.486,
+     1.20, 0.166, 0.12, 0.92, 0.034),
 ]
 
 
@@ -979,10 +979,14 @@ def _add_livery(materials, parent=None):
                 parent=parent))
         for (name, text, mat_key, out_mat, x_plane, yc, zb, tw, th,
              sh, sp, ft) in LIVERY_OUTLINE:
-            # сначала тёмная подложка-обводка (крупнее и чуть ближе к кузову)
+            # тёмная подложка-обводка: крупнее и на 8 мм ближе к кузову.
+            # Из-за ортокамеры сверху слой позади смещается в экране вправо
+            # и вверх — компенсируем сдвигом по Y/Z, чтобы обводка была
+            # ровной со всех сторон (а не только сверху).
             objs.append(_make_text_mesh(
                 name + '_Outline_' + tag, text, out_mat, materials, side,
-                x_plane - 0.008, yc, zb - 0.013, tw + 0.06, th + 0.026,
+                x_plane - 0.008, yc + 0.008, zb - 0.010 - 0.00735,
+                tw + 0.048, th + 0.020,
                 shear=sh, fatten=ft + 0.055, space=sp, parent=parent))
             objs.append(_make_text_mesh(
                 name + '_' + tag, text, mat_key, materials, side,
