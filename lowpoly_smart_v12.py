@@ -77,9 +77,9 @@ MATERIALS = {
     'RimBlack':       ('#1E2026', 0.80, 0.10),
     'PlateWhite':     ('#EDEDE6', 0.72, 0.0),
     'PlateInk':       ('#23262E', 0.80, 0.0),
-    # Smart v11: тёмно-серые панели, белый каркас tridion, серый центр мигалки,
-    # синяя полоса на номере, серебристые диски.
-    'BodyAnthracite': ('#383B41', 0.55, 0.15),
+    # Smart v12: чёрные панели (как у остальных машин серии), белый каркас tridion,
+    # серый центр мигалки, синяя полоса на номере, серебристые диски.
+    'BodyBlack':      ('#16181E', 0.86, 0.0),
     'Tridion':        ('#DDE0E2', 0.78, 0.05),
     'LightGrey':      ('#A7ADB5', 0.42, 0.0),
     'PlateBlue':      ('#2F55A4', 0.55, 0.0),
@@ -504,23 +504,23 @@ def smart_face_mat(i, k, cy, cz):
     if k == 4:
         if i in (3, 4, 5):
             return 'Tridion'                   # лобовое/крыша/заднее (рамка)
-        return 'BodyAnthracite'                # капот, крышка задка
+        return 'BodyBlack'                # капот, крышка задка
     if k in (3, 5):
         if 3 <= i <= 6:
             return 'Tridion'                   # стойки и рамка окон
-        return 'BodyAnthracite'
+        return 'BodyBlack'
     if k in (1, 7):
         if 3 <= i <= 5:
             return 'Tridion'                   # белый порог под дверьми
-        return 'BodyAnthracite'
-    return 'BodyAnthracite'                    # борта (крылья, двери)
+        return 'BodyBlack'
+    return 'BodyBlack'                    # борта (крылья, двери)
 
 
 def build_car_parts():
     parts = []
 
     # --- единая оболочка кузов + кабина: тёмно-серые панели, белый tridion ---
-    add_loft(parts, 'Body', 'BodyAnthracite', BODY_STATIONS, bevel=0.014,
+    add_loft(parts, 'Body', 'BodyBlack', BODY_STATIONS, bevel=0.014,
              face_mat_fn=smart_face_mat)
 
     # --- стёкла: плоские накладки на гранях, с белой рамкой вокруг ---
@@ -598,7 +598,7 @@ def build_car_parts():
 
     # --- зеркала в цвет кузова у основания стоек A ---
     for side, sname in ((1.0, 'L'), (-1.0, 'R')):
-        add_box(parts, 'Mirror_' + sname, 'BodyAnthracite',
+        add_box(parts, 'Mirror_' + sname, 'BodyBlack',
                 (side * 0.815, -0.50, 0.990), (0.105, 0.070, 0.075), bevel=0.012)
         add_box(parts, 'MirrorGlass_' + sname, 'MirrorGlass',
                 (side * 0.815, -0.464, 0.990), (0.085, 0.008, 0.055), bevel=0.004)
@@ -645,9 +645,9 @@ def build_car_parts():
     well_rel = [(dy * s, dz * s if dz > 0.0 else dz * 0.65)
                 for (dy, dz) in well_rel]
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_arch_flare(parts, 'ArchFront_' + tag, 'BodyAnthracite', side,
+        add_arch_flare(parts, 'ArchFront_' + tag, 'BodyBlack', side,
                        AXLE_FRONT_Y, x_in=0.760, x_out=0.798, s=s)
-        add_arch_flare(parts, 'ArchRear_' + tag, 'BodyAnthracite', side,
+        add_arch_flare(parts, 'ArchRear_' + tag, 'BodyBlack', side,
                        AXLE_REAR_Y, x_in=0.760, x_out=0.798, s=s)
         for axle_y, atag in ((AXLE_FRONT_Y, 'F'), (AXLE_REAR_Y, 'R')):
             pts = [(axle_y + dy, WHEEL_Z + dz) for (dy, dz) in well_rel]
