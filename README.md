@@ -20,6 +20,7 @@
 | Crown Victoria «TAXI / POLICE» (пасхалка) v15 | `lowpoly_crownvic_taxi_v15.py` | `render_v15.png` | `export_crownvic_taxi_v15.py` → `crownvic_taxi_v15.*` | пасхалка-полиция Глендейла: чёрный перед с кенгурятником, номером 936, ценой «THIS RIDE IS ABOUT $15,549» и эмблемой-печатью на капоте; белая передняя дверь с «Glendale POLICE» и печатью города; жёлтая такси-корма с клетчатой полосой, «BEEN DRINKING?», «CHOOSE YOUR RIDE», «TAXI», «THIS RIDE IS ABOUT $6» и «CHECKER»; мигалка красный–белый–красный |
 | Lamborghini Aventador Police (SCPD) v16 | `lowpoly_aventador_police_v16.py` | `render_v16.png` | `export_aventador_v16.py` → `aventador_v16.*` | чёрный низкий клиновидный Aventador: белые клинья на капоте с эмблемой-печатью (золото/зелень/звезда), белая дверь с чёрной надписью POLICE, белое «911» на переднем крыле, синие/белые диагонали на заднем крыле, белое POLICE с тёмной обводкой на носу, номер SLORN, Y-образные фары, воздухозаборники и сплиттер, антикрыло, диффузор, мигалка синий–синий–красный, антенна |
 | Tesla Cybertruck LVMPD (полицейский гипертрак) v17 | `lowpoly_cybertruck_police_v17.py` | `render_v17.png` | `export_cybertruck_v17.py` → `cybertruck_v17.*` | угловатый клиновидный Cybertruck: белый кузов, чёрные передние крылья с «Partners with the Community», белая дверь с печатью-звездой и «METROPOLITAN POLICE DEPARTMENT / POLICE», тёмное стекло кабины и крыши, чёрный тональ сзади, светодиодная полоса во всю ширину носа, чёрный бампер с LED-секциями и «METROPOLITAN POLICE», мигалка синий–белый–синий, антенны и блок на крыше, красная полоса фонаря сзади, крупные внедорожные колёса |
+| Renault Twizy POLIS (полицейский квадрицикл) v18 | `lowpoly_twizy_police_v18.py` | `render_v18.png` | `export_twizy_v18.py` → `twizy_v18.*` | бело-синий микрокар: белый кузов и кабина-арка с тёмной крышей и лобовым стеклом, синяя полоса POLIS с белыми полосками на бортах, чёрная панель с белой 12-конечной звездой и красным центром, синее POLICE спереди, ромб Renault в чёрной решётке, круглые фары в хроме, чёрный бампер с янтарными поворотниками, бирюзовые 5-спицевые диски, чёрные крылья, мигалка синий–тёмный–красный на крыше, зеркала |
 
 ## Сборка
 
@@ -42,10 +43,12 @@ blender -b --factory-startup -P lowpoly_aventador_police_v16.py  # рендер 
 blender -b --factory-startup -P export_aventador_v16.py          # aventador_v16.blend / .glb / .fbx
 blender -b --factory-startup -P lowpoly_cybertruck_police_v17.py  # рендер render_v17.png
 blender -b --factory-startup -P export_cybertruck_v17.py          # cybertruck_v17.blend / .glb / .fbx
+blender -b --factory-startup -P lowpoly_twizy_police_v18.py       # рендер render_v18.png
+blender -b --factory-startup -P export_twizy_v18.py               # twizy_v18.blend / .glb / .fbx
 ```
 
 Экспортные скрипты собирают иерархию для движка: корень (`PoliceCrownVic` / `PolicePickup` /
-`PoliceSUV` / `Solaris` / `PoliceCorvette` / `PoliceSmart` / `PrisonBus` / `TaxiPoliceCrownVic` / `PoliceAventador` / `PoliceCybertruck`) → `Chassis` (кузов и детали) + `Steer_FL/FR` → `Wheel_FL/FR`
+`PoliceSUV` / `Solaris` / `PoliceCorvette` / `PoliceSmart` / `PrisonBus` / `TaxiPoliceCrownVic` / `PoliceAventador` / `PoliceCybertruck` / `PoliceTwizy`) → `Chassis` (кузов и детали) + `Steer_FL/FR` → `Wheel_FL/FR`
 (пивоты колёс в центре оси) + `Wheel_RL/RR`; анимация `WheelsSpin` (NLA-дорожка,
 24 кадра, 24 fps, вращение вокруг X).
 
