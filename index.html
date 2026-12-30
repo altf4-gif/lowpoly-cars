@@ -2,239 +2,679 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Low-poly полицейские машины — галерея</title>
+<style>
+:root{
+  --bg:#11150f; --bg2:#171c13; --card:#1b2117; --line:#2c3523;
+  --txt:#e9eedf; --muted:#9fae8b; --accent:#a9c96b; --accent2:#5c8249;
+  --radius:14px; --head:64px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--txt); font:15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(169,201,107,.14), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(92,130,73,.22), transparent 55%),
+    var(--bg);
+  min-height:100vh;
+}
+a{color:inherit; text-decoration:none}
+header.top{
+  position:sticky; top:0; z-index:40;
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  background:rgba(17,21,15,.86); border-bottom:1px solid var(--line);
+}
+.top-in{
+  max-width:1280px; margin:0 auto; padding:12px 20px 10px;
+  display:flex; flex-direction:column; gap:10px;
+}
+.brand{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
+.brand h1{margin:0; font-size:20px; letter-spacing:.2px}
+.brand span{color:var(--muted); font-size:13px}
+.chips{display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto; cursor:pointer; border:1px solid var(--line); color:var(--txt);
+  background:var(--bg2); padding:7px 13px; border-radius:999px; font-size:13px;
+  transition:background .2s, border-color .2s, transform .15s, color .2s;
+}
+.chip b{color:var(--muted); font-weight:600; margin-left:3px}
+.chip:hover{border-color:var(--accent2); transform:translateY(-1px)}
+.chip.is-active{background:var(--accent); color:#141a0e; border-color:var(--accent)}
+.chip.is-active b{color:#2f3d1f}
+main{max-width:1280px; margin:0 auto; padding:22px 20px 80px}
+.hero{
+  display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;
+  padding:14px 18px; margin-bottom:22px; border:1px solid var(--line); border-radius:var(--radius);
+  background:linear-gradient(135deg, rgba(169,201,107,.08), rgba(92,130,73,.05));
+}
+.hero p{margin:0; color:var(--muted); max-width:760px}
+.hero strong{color:var(--txt)}
+section.cat{scroll-margin-top:110px; margin-bottom:34px}
+section.cat[hidden]{display:none}
+.cat-head{display:flex; align-items:center; gap:10px; margin:0 0 14px}
+.cat-head h2{margin:0; font-size:18px; font-weight:650; letter-spacing:.2px}
+.cat-head::after{content:""; flex:1; height:1px; background:var(--line); order:1}
+.count{
+  order:2; color:var(--muted); font-size:12px; border:1px solid var(--line);
+  border-radius:999px; padding:1px 9px; background:var(--bg2);
+}
+.grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:18px}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  overflow:hidden; display:flex; flex-direction:column;
+  transition:transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+  animation:pop .28s ease both;
+}
+.card:hover{transform:translateY(-4px); border-color:var(--accent2); box-shadow:0 14px 34px rgba(0,0,0,.38)}
+.card[hidden]{display:none}
+@keyframes pop{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+.thumb{position:relative; cursor:zoom-in; background:#0d100b; aspect-ratio:3/2; overflow:hidden}
+.thumb img{width:100%; height:100%; object-fit:cover; display:block; transition:transform .45s ease, filter .3s}
+.thumb:hover img{transform:scale(1.045); filter:brightness(1.06)}
+.ver{
+  position:absolute; left:10px; top:10px; background:rgba(17,21,15,.82); color:var(--accent);
+  border:1px solid rgba(169,201,107,.35); border-radius:999px; padding:2px 9px;
+  font-size:12px; font-weight:700; letter-spacing:.3px; pointer-events:none;
+}
+.body{padding:12px 14px 14px; display:flex; flex-direction:column; gap:10px}
+.body h3{margin:0; font-size:15px; font-weight:650; line-height:1.3}
+.body h3 small{color:var(--muted); font-weight:400; font-size:13px}
+.links{display:flex; flex-wrap:wrap; gap:6px}
+.lnk{
+  font-size:12px; padding:4px 9px; border-radius:8px; border:1px solid var(--line);
+  background:var(--bg2); color:var(--txt); transition:background .18s, border-color .18s, color .18s;
+}
+.lnk:hover{border-color:var(--accent); color:var(--accent)}
+.lnk[data-open]{background:rgba(169,201,107,.14); border-color:rgba(169,201,107,.4); color:var(--accent)}
+.lnk[data-open]:hover{background:var(--accent); color:#141a0e}
+.empty{display:none; color:var(--muted); padding:30px 0}
+
+/* лайтбокс */
+.lb{position:fixed; inset:0; z-index:80; display:none; align-items:center; justify-content:center;
+  background:rgba(8,10,7,.9); backdrop-filter:blur(6px); padding:18px}
+.lb-box{max-width:1200px; width:100%; display:flex; flex-direction:column; gap:10px}
+.lb-img{width:100%; max-height:78vh; object-fit:contain; border-radius:12px; border:1px solid var(--line); background:#0d100b}
+.lb-bar{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap}
+.lb-cap{font-size:14px; color:var(--txt)}
+.lb-cap small{display:block; color:var(--muted)}
+.lb-links{display:flex; gap:6px; flex-wrap:wrap}
+.lb-btn{
+  position:absolute; top:50%; transform:translateY(-50%); width:46px; height:46px; border-radius:50%;
+  border:1px solid var(--line); background:rgba(27,33,23,.9); color:var(--txt); font-size:22px; cursor:pointer;
+  display:grid; place-items:center; transition:background .18s, border-color .18s, transform .15s;
+}
+.lb-btn:hover{background:var(--accent); color:#141a0e; border-color:var(--accent)}
+.lb-prev{left:14px}
+.lb-next{right:14px}
+.lb-close{position:absolute; top:14px; right:16px; width:40px; height:40px; border-radius:50%;
+  border:1px solid var(--line); background:rgba(27,33,23,.9); color:var(--txt); font-size:20px; cursor:pointer}
+.lb-close:hover{background:var(--accent); color:#141a0e}
+@media (max-width:640px){ .lb-btn{width:38px; height:38px; font-size:18px} .lb-prev{left:6px} .lb-next{right:6px} }
+
+/* плавность: появление карточек, лайтбокс, фокус */
+.card.pre{animation:none; opacity:0; transform:translateY(18px)}
+.card.pre.in{opacity:1; transform:none; transition:opacity .45s ease, transform .45s ease}
+.card.pre.in:hover{transform:translateY(-4px)}
+.thumb:focus-visible,.chip:focus-visible,.lnk:focus-visible,.lb-btn:focus-visible,.lb-close:focus-visible,.totop:focus-visible{
+  outline:2px solid var(--accent); outline-offset:2px;
+}
+.lb{display:flex; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .22s ease, visibility .22s ease}
+.lb.open{opacity:1; visibility:visible; pointer-events:auto}
+.lb-box{transform:translateY(10px) scale(.985); transition:transform .25s ease}
+.lb.open .lb-box{transform:none}
+.lb-img.swap-r{animation:lbInR .24s ease}
+.lb-img.swap-l{animation:lbInL .24s ease}
+@keyframes lbInR{from{opacity:.25; transform:translateX(18px)}to{opacity:1; transform:none}}
+@keyframes lbInL{from{opacity:.25; transform:translateX(-18px)}to{opacity:1; transform:none}}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms !important; transition-duration:.001ms !important}
+}
+
+/* наверх */
+.totop{
+  position:fixed; right:18px; bottom:18px; z-index:50; width:44px; height:44px; border-radius:50%;
+  border:1px solid var(--line); background:var(--bg2); color:var(--accent); font-size:18px; cursor:pointer;
+  opacity:0; pointer-events:none; transition:opacity .25s, transform .25s, background .2s;
+}
+.totop.show{opacity:1; pointer-events:auto}
+.totop:hover{background:var(--accent); color:#141a0e; transform:translateY(-2px)}
+</style>
 </head>
 <body>
-<h1>Low-poly полицейские машины</h1>
-<p>Коллекция моделей в стиле chamfered low-poly для RimWorld (Blender). Рендеры 1200×800, EEVEE, фон #5C8249.</p>
-<hr>
 
-<h2>v6 — Hyundai Solaris (полицейский седан)</h2>
-<p><img src="render_v6.png" alt="Hyundai Solaris Police v6" width="1200" height="800"></p>
-<p>
-<a href="render_v6.png">Рендер</a> ·
-<a href="lowpoly_solaris_v6.py">Скрипт</a> ·
-<a href="export_solaris_game.py">Экспорт</a> ·
-<a href="solaris_v6.glb">GLB</a> ·
-<a href="solaris_v6.fbx">FBX</a> ·
-<a href="solaris_v6.blend">BLEND</a>
-</p>
-<hr>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <h1>Low-poly полицейские машины</h1>
+      <span>chamfered low-poly · Blender · рендеры 1200×800</span>
+    </div>
+    <nav class="chips" id="chips">
+      <button class="chip is-active" data-filter="all" type="button">Все <b>19</b></button>
+      <button class="chip" data-filter="sedan" type="button">Седаны <b>5</b></button>
+      <button class="chip" data-filter="suv" type="button">Внедорожники и пикапы <b>3</b></button>
+      <button class="chip" data-filter="classic" type="button">Классика и ретро <b>4</b></button>
+      <button class="chip" data-filter="sport" type="button">Спорт и необычные <b>5</b></button>
+      <button class="chip" data-filter="special" type="button">Спецтехника <b>2</b></button>
+    </nav>
+  </div>
+</header>
 
-<h2>v7 — Ford Police Interceptor Utility (SUV)</h2>
-<p><img src="render_v7.png" alt="Ford Police Interceptor Utility v7" width="1200" height="800"></p>
-<p>
-<a href="render_v7.png">Рендер</a> ·
-<a href="lowpoly_police_suv_v7.py">Скрипт</a> ·
-<a href="export_police_suv_game.py">Экспорт</a> ·
-<a href="police_suv_v7.glb">GLB</a> ·
-<a href="police_suv_v7.fbx">FBX</a> ·
-<a href="police_suv_v7.blend">BLEND</a>
-</p>
-<hr>
+<main id="top">
+  <div class="hero">
+    <p><strong>Коллекция моделей</strong> в стиле chamfered low-poly для RimWorld (Blender). Рендеры 1200×800, EEVEE, фон #5C8249. Нажмите на картинку — откроется просмотр с перелистыванием (← →, свайпы, Home/End, Esc), фильтр по категориям — в шапке.</p>
+  </div>
 
-<h2>v8 — Ford F-150 Police Responder (пикап)</h2>
-<p><img src="render_v8.png" alt="Ford F-150 Police Responder v8" width="1200" height="800"></p>
-<p>
-<a href="render_v8.png">Рендер</a> ·
-<a href="lowpoly_police_pickup_v8.py">Скрипт</a> ·
-<a href="export_police_pickup_game.py">Экспорт</a> ·
-<a href="police_pickup_v8.glb">GLB</a> ·
-<a href="police_pickup_v8.fbx">FBX</a> ·
-<a href="police_pickup_v8.blend">BLEND</a>
-</p>
-<hr>
+  <section class="cat" id="cat-sedan" data-cat="sedan">
+  <div class="cat-head"><h2>Седаны</h2><span class="count">5</span></div>
+  <div class="grid">
+<article class="card" data-cat="sedan" data-src="render_v6.png" data-title="v6 — Hyundai Solaris (полицейский седан)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v6.png" data-src="render_v6.png" data-title="v6 — Hyundai Solaris (полицейский седан)">
+    <img loading="lazy" src="render_v6.png" alt="Hyundai Solaris полицейский седан v6" width="1200" height="800">
+    <span class="ver">v6</span>
+  </div>
+  <div class="body">
+    <h3>Hyundai Solaris <small>полицейский седан</small></h3>
+    <div class="links"><a href="render_v6.png" class="lnk" data-open="render_v6.png" data-title="v6 — Hyundai Solaris (полицейский седан)">Рендер</a>
+      <a class="lnk dl" href="render_v6.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_solaris_v6.py">Скрипт</a>
+      <a class="lnk dl" href="export_solaris_game.py">Экспорт</a>
+      <a class="lnk dl" href="solaris_v6.glb">GLB</a>
+      <a class="lnk dl" href="solaris_v6.fbx">FBX</a>
+      <a class="lnk dl" href="solaris_v6.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="sedan" data-src="render_v9.png" data-title="v9 — Ford Crown Victoria Police Interceptor (седан)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v9.png" data-src="render_v9.png" data-title="v9 — Ford Crown Victoria Police Interceptor (седан)">
+    <img loading="lazy" src="render_v9.png" alt="Ford Crown Victoria Police Interceptor седан v9" width="1200" height="800">
+    <span class="ver">v9</span>
+  </div>
+  <div class="body">
+    <h3>Ford Crown Victoria Police Interceptor <small>седан</small></h3>
+    <div class="links"><a href="render_v9.png" class="lnk" data-open="render_v9.png" data-title="v9 — Ford Crown Victoria Police Interceptor (седан)">Рендер</a>
+      <a class="lnk dl" href="render_v9.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_crownvic_v9.py">Скрипт</a>
+      <a class="lnk dl" href="export_crownvic_game.py">Экспорт</a>
+      <a class="lnk dl" href="crownvic_v9.glb">GLB</a>
+      <a class="lnk dl" href="crownvic_v9.fbx">FBX</a>
+      <a class="lnk dl" href="crownvic_v9.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="sedan" data-src="render_v10.png" data-title="v10 — Ford Crown Victoria Sheriff (седан)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v10.png" data-src="render_v10.png" data-title="v10 — Ford Crown Victoria Sheriff (седан)">
+    <img loading="lazy" src="render_v10.png" alt="Ford Crown Victoria Sheriff седан v10" width="1200" height="800">
+    <span class="ver">v10</span>
+  </div>
+  <div class="body">
+    <h3>Ford Crown Victoria Sheriff <small>седан</small></h3>
+    <div class="links"><a href="render_v10.png" class="lnk" data-open="render_v10.png" data-title="v10 — Ford Crown Victoria Sheriff (седан)">Рендер</a>
+      <a class="lnk dl" href="render_v10.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_crownvic_sheriff_v10.py">Скрипт</a>
+      <a class="lnk dl" href="export_crownvic_sheriff_game.py">Экспорт</a>
+      <a class="lnk dl" href="crownvic_sheriff_v10.glb">GLB</a>
+      <a class="lnk dl" href="crownvic_sheriff_v10.fbx">FBX</a>
+      <a class="lnk dl" href="crownvic_sheriff_v10.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="sedan" data-src="render_v15.png" data-title="v15 — Crown Victoria «TAXI / POLICE» (Глендейл)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v15.png" data-src="render_v15.png" data-title="v15 — Crown Victoria «TAXI / POLICE» (Глендейл)">
+    <img loading="lazy" src="render_v15.png" alt="Crown Victoria «TAXI / POLICE» Глендейл v15" width="1200" height="800">
+    <span class="ver">v15</span>
+  </div>
+  <div class="body">
+    <h3>Crown Victoria «TAXI / POLICE» <small>Глендейл</small></h3>
+    <div class="links"><a href="render_v15.png" class="lnk" data-open="render_v15.png" data-title="v15 — Crown Victoria «TAXI / POLICE» (Глендейл)">Рендер</a>
+      <a class="lnk dl" href="render_v15.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_crownvic_taxi_v15.py">Скрипт</a>
+      <a class="lnk dl" href="export_crownvic_taxi_v15.py">Экспорт</a>
+      <a class="lnk dl" href="crownvic_taxi_v15.glb">GLB</a>
+      <a class="lnk dl" href="crownvic_taxi_v15.fbx">FBX</a>
+      <a class="lnk dl" href="crownvic_taxi_v15.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="sedan" data-src="render_v25.png" data-title="v25 — Hyundai Solaris Police (с громкоговорителем)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v25.png" data-src="render_v25.png" data-title="v25 — Hyundai Solaris Police (с громкоговорителем)">
+    <img loading="lazy" src="render_v25.png" alt="Hyundai Solaris Police с громкоговорителем v25" width="1200" height="800">
+    <span class="ver">v25</span>
+  </div>
+  <div class="body">
+    <h3>Hyundai Solaris Police <small>с громкоговорителем</small></h3>
+    <div class="links"><a href="render_v25.png" class="lnk" data-open="render_v25.png" data-title="v25 — Hyundai Solaris Police (с громкоговорителем)">Рендер</a>
+      <a class="lnk dl" href="render_v25.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_solaris_horn_v25.py">Скрипт</a>
+      <a class="lnk dl" href="export_solaris_horn_v25.py">Экспорт</a>
+      <a class="lnk dl" href="solaris_horn_v25.glb">GLB</a>
+      <a class="lnk dl" href="solaris_horn_v25.fbx">FBX</a>
+      <a class="lnk dl" href="solaris_horn_v25.blend">BLEND</a></div>
+  </div>
+</article>
+  </div>
+</section>
 
-<h2>v9 — Ford Crown Victoria Police Interceptor</h2>
-<p><img src="render_v9.png" alt="Ford Crown Victoria Police v9" width="1200" height="800"></p>
-<p>
-<a href="render_v9.png">Рендер</a> ·
-<a href="lowpoly_crownvic_v9.py">Скрипт</a> ·
-<a href="export_crownvic_game.py">Экспорт</a> ·
-<a href="crownvic_v9.glb">GLB</a> ·
-<a href="crownvic_v9.fbx">FBX</a> ·
-<a href="crownvic_v9.blend">BLEND</a>
-</p>
-<hr>
+  <section class="cat" id="cat-suv" data-cat="suv">
+  <div class="cat-head"><h2>Внедорожники и пикапы</h2><span class="count">3</span></div>
+  <div class="grid">
+<article class="card" data-cat="suv" data-src="render_v7.png" data-title="v7 — Ford Police Interceptor Utility (SUV)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v7.png" data-src="render_v7.png" data-title="v7 — Ford Police Interceptor Utility (SUV)">
+    <img loading="lazy" src="render_v7.png" alt="Ford Police Interceptor Utility SUV v7" width="1200" height="800">
+    <span class="ver">v7</span>
+  </div>
+  <div class="body">
+    <h3>Ford Police Interceptor Utility <small>SUV</small></h3>
+    <div class="links"><a href="render_v7.png" class="lnk" data-open="render_v7.png" data-title="v7 — Ford Police Interceptor Utility (SUV)">Рендер</a>
+      <a class="lnk dl" href="render_v7.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_police_suv_v7.py">Скрипт</a>
+      <a class="lnk dl" href="export_police_suv_game.py">Экспорт</a>
+      <a class="lnk dl" href="police_suv_v7.glb">GLB</a>
+      <a class="lnk dl" href="police_suv_v7.fbx">FBX</a>
+      <a class="lnk dl" href="police_suv_v7.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="suv" data-src="render_v8.png" data-title="v8 — Ford F-150 Police Responder (пикап)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v8.png" data-src="render_v8.png" data-title="v8 — Ford F-150 Police Responder (пикап)">
+    <img loading="lazy" src="render_v8.png" alt="Ford F-150 Police Responder пикап v8" width="1200" height="800">
+    <span class="ver">v8</span>
+  </div>
+  <div class="body">
+    <h3>Ford F-150 Police Responder <small>пикап</small></h3>
+    <div class="links"><a href="render_v8.png" class="lnk" data-open="render_v8.png" data-title="v8 — Ford F-150 Police Responder (пикап)">Рендер</a>
+      <a class="lnk dl" href="render_v8.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_police_pickup_v8.py">Скрипт</a>
+      <a class="lnk dl" href="export_police_pickup_game.py">Экспорт</a>
+      <a class="lnk dl" href="police_pickup_v8.glb">GLB</a>
+      <a class="lnk dl" href="police_pickup_v8.fbx">FBX</a>
+      <a class="lnk dl" href="police_pickup_v8.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="suv" data-src="render_v23.png" data-title="v23 — Sheriff Monster Truck (Johnston County Sheriff)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v23.png" data-src="render_v23.png" data-title="v23 — Sheriff Monster Truck (Johnston County Sheriff)">
+    <img loading="lazy" src="render_v23.png" alt="Sheriff Monster Truck Johnston County Sheriff v23" width="1200" height="800">
+    <span class="ver">v23</span>
+  </div>
+  <div class="body">
+    <h3>Sheriff Monster Truck <small>Johnston County Sheriff</small></h3>
+    <div class="links"><a href="render_v23.png" class="lnk" data-open="render_v23.png" data-title="v23 — Sheriff Monster Truck (Johnston County Sheriff)">Рендер</a>
+      <a class="lnk dl" href="render_v23.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_sheriff_monster_v23.py">Скрипт</a>
+      <a class="lnk dl" href="export_sheriff_monster_v23.py">Экспорт</a>
+      <a class="lnk dl" href="sheriff_monster_v23.glb">GLB</a>
+      <a class="lnk dl" href="sheriff_monster_v23.fbx">FBX</a>
+      <a class="lnk dl" href="sheriff_monster_v23.blend">BLEND</a></div>
+  </div>
+</article>
+  </div>
+</section>
 
-<h2>v10 — Ford Crown Victoria Sheriff</h2>
-<p><img src="render_v10.png" alt="Ford Crown Victoria Sheriff v10" width="1200" height="800"></p>
-<p>
-<a href="render_v10.png">Рендер</a> ·
-<a href="lowpoly_crownvic_sheriff_v10.py">Скрипт</a> ·
-<a href="export_crownvic_sheriff_game.py">Экспорт</a> ·
-<a href="crownvic_sheriff_v10.glb">GLB</a> ·
-<a href="crownvic_sheriff_v10.fbx">FBX</a> ·
-<a href="crownvic_sheriff_v10.blend">BLEND</a>
-</p>
-<hr>
+  <section class="cat" id="cat-classic" data-cat="classic">
+  <div class="cat-head"><h2>Классика и ретро</h2><span class="count">4</span></div>
+  <div class="grid">
+<article class="card" data-cat="classic" data-src="render_v19.png" data-title="v19 — Ford LTD Crown Victoria Police (классика 1980-х)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v19.png" data-src="render_v19.png" data-title="v19 — Ford LTD Crown Victoria Police (классика 1980-х)">
+    <img loading="lazy" src="render_v19.png" alt="Ford LTD Crown Victoria Police классика 1980-х v19" width="1200" height="800">
+    <span class="ver">v19</span>
+  </div>
+  <div class="body">
+    <h3>Ford LTD Crown Victoria Police <small>классика 1980-х</small></h3>
+    <div class="links"><a href="render_v19.png" class="lnk" data-open="render_v19.png" data-title="v19 — Ford LTD Crown Victoria Police (классика 1980-х)">Рендер</a>
+      <a class="lnk dl" href="render_v19.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_crownvic_classic_v19.py">Скрипт</a>
+      <a class="lnk dl" href="export_crownvic_classic_v19.py">Экспорт</a>
+      <a class="lnk dl" href="crownvic_classic_v19.glb">GLB</a>
+      <a class="lnk dl" href="crownvic_classic_v19.fbx">FBX</a>
+      <a class="lnk dl" href="crownvic_classic_v19.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="classic" data-src="render_v20.png" data-title="v20 — Chicago Police Patrol (винтажный фургон 1920–30-х)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v20.png" data-src="render_v20.png" data-title="v20 — Chicago Police Patrol (винтажный фургон 1920–30-х)">
+    <img loading="lazy" src="render_v20.png" alt="Chicago Police Patrol винтажный фургон 1920–30-х v20" width="1200" height="800">
+    <span class="ver">v20</span>
+  </div>
+  <div class="body">
+    <h3>Chicago Police Patrol <small>винтажный фургон 1920–30-х</small></h3>
+    <div class="links"><a href="render_v20.png" class="lnk" data-open="render_v20.png" data-title="v20 — Chicago Police Patrol (винтажный фургон 1920–30-х)">Рендер</a>
+      <a class="lnk dl" href="render_v20.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_police_patrol_v20.py">Скрипт</a>
+      <a class="lnk dl" href="export_police_patrol_v20.py">Экспорт</a>
+      <a class="lnk dl" href="police_patrol_v20.glb">GLB</a>
+      <a class="lnk dl" href="police_patrol_v20.fbx">FBX</a>
+      <a class="lnk dl" href="police_patrol_v20.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="classic" data-src="render_v21.png" data-title="v21 — Chevrolet Bel Air Patrol (1955–57)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v21.png" data-src="render_v21.png" data-title="v21 — Chevrolet Bel Air Patrol (1955–57)">
+    <img loading="lazy" src="render_v21.png" alt="Chevrolet Bel Air Patrol 1955–57 v21" width="1200" height="800">
+    <span class="ver">v21</span>
+  </div>
+  <div class="body">
+    <h3>Chevrolet Bel Air Patrol <small>1955–57</small></h3>
+    <div class="links"><a href="render_v21.png" class="lnk" data-open="render_v21.png" data-title="v21 — Chevrolet Bel Air Patrol (1955–57)">Рендер</a>
+      <a class="lnk dl" href="render_v21.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_chevy_police_v21.py">Скрипт</a>
+      <a class="lnk dl" href="export_chevy_v21.py">Экспорт</a>
+      <a class="lnk dl" href="chevy_v21.glb">GLB</a>
+      <a class="lnk dl" href="chevy_v21.fbx">FBX</a>
+      <a class="lnk dl" href="chevy_v21.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="classic" data-src="render_v24.png" data-title="v24 — Ford Falcon XF Police (Victoria Police 1980-х)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v24.png" data-src="render_v24.png" data-title="v24 — Ford Falcon XF Police (Victoria Police 1980-х)">
+    <img loading="lazy" src="render_v24.png" alt="Ford Falcon XF Police Victoria Police 1980-х v24" width="1200" height="800">
+    <span class="ver">v24</span>
+  </div>
+  <div class="body">
+    <h3>Ford Falcon XF Police <small>Victoria Police 1980-х</small></h3>
+    <div class="links"><a href="render_v24.png" class="lnk" data-open="render_v24.png" data-title="v24 — Ford Falcon XF Police (Victoria Police 1980-х)">Рендер</a>
+      <a class="lnk dl" href="render_v24.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_falcon_xf_police_v24.py">Скрипт</a>
+      <a class="lnk dl" href="export_falcon_xf_v24.py">Экспорт</a>
+      <a class="lnk dl" href="falcon_xf_v24.glb">GLB</a>
+      <a class="lnk dl" href="falcon_xf_v24.fbx">FBX</a>
+      <a class="lnk dl" href="falcon_xf_v24.blend">BLEND</a></div>
+  </div>
+</article>
+  </div>
+</section>
 
-<h2>v11 — Chevrolet Corvette C4 Police</h2>
-<p><img src="render_v11.png" alt="Chevrolet Corvette C4 Police v11" width="1200" height="800"></p>
-<p>
-<a href="render_v11.png">Рендер</a> ·
-<a href="lowpoly_corvette_police_v11.py">Скрипт</a> ·
-<a href="export_corvette_game.py">Экспорт</a> ·
-<a href="corvette_v11.glb">GLB</a> ·
-<a href="corvette_v11.fbx">FBX</a> ·
-<a href="corvette_v11.blend">BLEND</a>
-</p>
-<hr>
+  <section class="cat" id="cat-sport" data-cat="sport">
+  <div class="cat-head"><h2>Спорт и необычные</h2><span class="count">5</span></div>
+  <div class="grid">
+<article class="card" data-cat="sport" data-src="render_v11.png" data-title="v11 — Chevrolet Corvette C4 Police (спорткар)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v11.png" data-src="render_v11.png" data-title="v11 — Chevrolet Corvette C4 Police (спорткар)">
+    <img loading="lazy" src="render_v11.png" alt="Chevrolet Corvette C4 Police спорткар v11" width="1200" height="800">
+    <span class="ver">v11</span>
+  </div>
+  <div class="body">
+    <h3>Chevrolet Corvette C4 Police <small>спорткар</small></h3>
+    <div class="links"><a href="render_v11.png" class="lnk" data-open="render_v11.png" data-title="v11 — Chevrolet Corvette C4 Police (спорткар)">Рендер</a>
+      <a class="lnk dl" href="render_v11.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_corvette_police_v11.py">Скрипт</a>
+      <a class="lnk dl" href="export_corvette_game.py">Экспорт</a>
+      <a class="lnk dl" href="corvette_v11.glb">GLB</a>
+      <a class="lnk dl" href="corvette_v11.fbx">FBX</a>
+      <a class="lnk dl" href="corvette_v11.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="sport" data-src="render_v12.png" data-title="v12 — Smart Fortwo Police (микрокар)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v12.png" data-src="render_v12.png" data-title="v12 — Smart Fortwo Police (микрокар)">
+    <img loading="lazy" src="render_v12.png" alt="Smart Fortwo Police микрокар v12" width="1200" height="800">
+    <span class="ver">v12</span>
+  </div>
+  <div class="body">
+    <h3>Smart Fortwo Police <small>микрокар</small></h3>
+    <div class="links"><a href="render_v12.png" class="lnk" data-open="render_v12.png" data-title="v12 — Smart Fortwo Police (микрокар)">Рендер</a>
+      <a class="lnk dl" href="render_v12.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_smart_v12.py">Скрипт</a>
+      <a class="lnk dl" href="export_smart_v12.py">Экспорт</a>
+      <a class="lnk dl" href="smart_v12.glb">GLB</a>
+      <a class="lnk dl" href="smart_v12.fbx">FBX</a>
+      <a class="lnk dl" href="smart_v12.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="sport" data-src="render_v16.png" data-title="v16 — Lamborghini Aventador Police (SCPD)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v16.png" data-src="render_v16.png" data-title="v16 — Lamborghini Aventador Police (SCPD)">
+    <img loading="lazy" src="render_v16.png" alt="Lamborghini Aventador Police SCPD v16" width="1200" height="800">
+    <span class="ver">v16</span>
+  </div>
+  <div class="body">
+    <h3>Lamborghini Aventador Police <small>SCPD</small></h3>
+    <div class="links"><a href="render_v16.png" class="lnk" data-open="render_v16.png" data-title="v16 — Lamborghini Aventador Police (SCPD)">Рендер</a>
+      <a class="lnk dl" href="render_v16.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_aventador_police_v16.py">Скрипт</a>
+      <a class="lnk dl" href="export_aventador_v16.py">Экспорт</a>
+      <a class="lnk dl" href="aventador_v16.glb">GLB</a>
+      <a class="lnk dl" href="aventador_v16.fbx">FBX</a>
+      <a class="lnk dl" href="aventador_v16.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="sport" data-src="render_v17.png" data-title="v17 — Tesla Cybertruck LVMPD (электропикап)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v17.png" data-src="render_v17.png" data-title="v17 — Tesla Cybertruck LVMPD (электропикап)">
+    <img loading="lazy" src="render_v17.png" alt="Tesla Cybertruck LVMPD электропикап v17" width="1200" height="800">
+    <span class="ver">v17</span>
+  </div>
+  <div class="body">
+    <h3>Tesla Cybertruck LVMPD <small>электропикап</small></h3>
+    <div class="links"><a href="render_v17.png" class="lnk" data-open="render_v17.png" data-title="v17 — Tesla Cybertruck LVMPD (электропикап)">Рендер</a>
+      <a class="lnk dl" href="render_v17.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_cybertruck_police_v17.py">Скрипт</a>
+      <a class="lnk dl" href="export_cybertruck_v17.py">Экспорт</a>
+      <a class="lnk dl" href="cybertruck_v17.glb">GLB</a>
+      <a class="lnk dl" href="cybertruck_v17.fbx">FBX</a>
+      <a class="lnk dl" href="cybertruck_v17.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="sport" data-src="render_v18.png" data-title="v18 — Renault Twizy POLIS (квадрицикл)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v18.png" data-src="render_v18.png" data-title="v18 — Renault Twizy POLIS (квадрицикл)">
+    <img loading="lazy" src="render_v18.png" alt="Renault Twizy POLIS квадрицикл v18" width="1200" height="800">
+    <span class="ver">v18</span>
+  </div>
+  <div class="body">
+    <h3>Renault Twizy POLIS <small>квадрицикл</small></h3>
+    <div class="links"><a href="render_v18.png" class="lnk" data-open="render_v18.png" data-title="v18 — Renault Twizy POLIS (квадрицикл)">Рендер</a>
+      <a class="lnk dl" href="render_v18.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_twizy_police_v18.py">Скрипт</a>
+      <a class="lnk dl" href="export_twizy_v18.py">Экспорт</a>
+      <a class="lnk dl" href="twizy_v18.glb">GLB</a>
+      <a class="lnk dl" href="twizy_v18.fbx">FBX</a>
+      <a class="lnk dl" href="twizy_v18.blend">BLEND</a></div>
+  </div>
+</article>
+  </div>
+</section>
 
-<h2>v12 — Smart Fortwo Police</h2>
-<p><img src="render_v12.png" alt="Smart Fortwo Police v12" width="1200" height="800"></p>
-<p>
-<a href="render_v12.png">Рендер</a> ·
-<a href="lowpoly_smart_v12.py">Скрипт</a> ·
-<a href="export_smart_v12.py">Экспорт</a> ·
-<a href="smart_v12.glb">GLB</a> ·
-<a href="smart_v12.fbx">FBX</a> ·
-<a href="smart_v12.blend">BLEND</a>
-</p>
-<hr>
+  <section class="cat" id="cat-special" data-cat="special">
+  <div class="cat-head"><h2>Спецтехника</h2><span class="count">2</span></div>
+  <div class="grid">
+<article class="card" data-cat="special" data-src="render_v13.png" data-title="v13 — Eurocopter AS350 Polícia Federal (вертолёт)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v13.png" data-src="render_v13.png" data-title="v13 — Eurocopter AS350 Polícia Federal (вертолёт)">
+    <img loading="lazy" src="render_v13.png" alt="Eurocopter AS350 Polícia Federal вертолёт v13" width="1200" height="800">
+    <span class="ver">v13</span>
+  </div>
+  <div class="body">
+    <h3>Eurocopter AS350 Polícia Federal <small>вертолёт</small></h3>
+    <div class="links"><a href="render_v13.png" class="lnk" data-open="render_v13.png" data-title="v13 — Eurocopter AS350 Polícia Federal (вертолёт)">Рендер</a>
+      <a class="lnk dl" href="render_v13.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_heli_v13.py">Скрипт</a>
+      <a class="lnk dl" href="export_heli_v13.py">Экспорт</a>
+      <a class="lnk dl" href="heli_v13.glb">GLB</a>
+      <a class="lnk dl" href="heli_v13.fbx">FBX</a>
+      <a class="lnk dl" href="heli_v13.blend">BLEND</a></div>
+  </div>
+</article>
+<article class="card" data-cat="special" data-src="render_v14.png" data-title="v14 — Бронированный тюремный автобус (Prison Bus)">
+  <div class="thumb" tabindex="0" role="button" data-open="render_v14.png" data-src="render_v14.png" data-title="v14 — Бронированный тюремный автобус (Prison Bus)">
+    <img loading="lazy" src="render_v14.png" alt="Бронированный тюремный автобус Prison Bus v14" width="1200" height="800">
+    <span class="ver">v14</span>
+  </div>
+  <div class="body">
+    <h3>Бронированный тюремный автобус <small>Prison Bus</small></h3>
+    <div class="links"><a href="render_v14.png" class="lnk" data-open="render_v14.png" data-title="v14 — Бронированный тюремный автобус (Prison Bus)">Рендер</a>
+      <a class="lnk dl" href="render_v14.png">Рендер PNG</a>
+      <a class="lnk dl" href="lowpoly_prison_bus_v14.py">Скрипт</a>
+      <a class="lnk dl" href="export_prison_bus_game.py">Экспорт</a>
+      <a class="lnk dl" href="prison_bus_v14.glb">GLB</a>
+      <a class="lnk dl" href="prison_bus_v14.fbx">FBX</a>
+      <a class="lnk dl" href="prison_bus_v14.blend">BLEND</a></div>
+  </div>
+</article>
+  </div>
+</section>
 
-<h2>v13 — Eurocopter AS350 Polícia Federal (вертолёт)</h2>
-<p><img src="render_v13.png" alt="Eurocopter AS350 Polícia Federal v13" width="1200" height="800"></p>
-<p>
-<a href="render_v13.png">Рендер</a> ·
-<a href="lowpoly_heli_v13.py">Скрипт</a> ·
-<a href="export_heli_v13.py">Экспорт</a> ·
-<a href="heli_v13.glb">GLB</a> ·
-<a href="heli_v13.fbx">FBX</a> ·
-<a href="heli_v13.blend">BLEND</a>
-</p>
-<hr>
+  <p class="empty" id="empty">В этой категории пока пусто.</p>
+</main>
 
-<h2>v14 — Бронированный тюремный автобус (Prison Bus)</h2>
-<p><img src="render_v14.png" alt="Prison Bus v14" width="1200" height="800"></p>
-<p>
-<a href="render_v14.png">Рендер</a> ·
-<a href="lowpoly_prison_bus_v14.py">Скрипт</a> ·
-<a href="export_prison_bus_game.py">Экспорт</a> ·
-<a href="prison_bus_v14.glb">GLB</a> ·
-<a href="prison_bus_v14.fbx">FBX</a> ·
-<a href="prison_bus_v14.blend">BLEND</a>
-</p>
-<hr>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Просмотр рендера">
+  <button class="lb-btn lb-prev" id="lbPrev" type="button" aria-label="Предыдущий">&#8249;</button>
+  <button class="lb-btn lb-next" id="lbNext" type="button" aria-label="Следующий">&#8250;</button>
+  <button class="lb-close" id="lbClose" type="button" aria-label="Закрыть">&#10005;</button>
+  <div class="lb-box">
+    <img class="lb-img" id="lbImg" alt="">
+    <div class="lb-bar">
+      <div class="lb-cap" id="lbCap"></div>
+      <div class="lb-links" id="lbLinks"></div>
+    </div>
+  </div>
+</div>
 
-<h2>v15 — Crown Victoria «TAXI / POLICE» (Глендейл)</h2>
-<p><img src="render_v15.png" alt="Crown Victoria Taxi Police v15" width="1200" height="800"></p>
-<p>
-<a href="render_v15.png">Рендер</a> ·
-<a href="lowpoly_crownvic_taxi_v15.py">Скрипт</a> ·
-<a href="export_crownvic_taxi_v15.py">Экспорт</a> ·
-<a href="crownvic_taxi_v15.glb">GLB</a> ·
-<a href="crownvic_taxi_v15.fbx">FBX</a> ·
-<a href="crownvic_taxi_v15.blend">BLEND</a>
-</p>
-<hr>
+<button class="totop" id="totop" type="button" aria-label="Наверх">&#8593;</button>
 
-<h2>v16 — Lamborghini Aventador Police (SCPD)</h2>
-<p><img src="render_v16.png" alt="Lamborghini Aventador Police v16" width="1200" height="800"></p>
-<p>
-<a href="render_v16.png">Рендер</a> ·
-<a href="lowpoly_aventador_police_v16.py">Скрипт</a> ·
-<a href="export_aventador_v16.py">Экспорт</a> ·
-<a href="aventador_v16.glb">GLB</a> ·
-<a href="aventador_v16.fbx">FBX</a> ·
-<a href="aventador_v16.blend">BLEND</a>
-</p>
-<hr>
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.cat'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var empty = document.getElementById('empty');
+  var visible = cards.slice();
 
-<h2>v17 — Tesla Cybertruck LVMPD</h2>
-<p><img src="render_v17.png" alt="Tesla Cybertruck LVMPD v17" width="1200" height="800"></p>
-<p>
-<a href="render_v17.png">Рендер</a> ·
-<a href="lowpoly_cybertruck_police_v17.py">Скрипт</a> ·
-<a href="export_cybertruck_v17.py">Экспорт</a> ·
-<a href="cybertruck_v17.glb">GLB</a> ·
-<a href="cybertruck_v17.fbx">FBX</a> ·
-<a href="cybertruck_v17.blend">BLEND</a>
-</p>
-<hr>
+  function applyFilter(cat){
+    visible = [];
+    sections.forEach(function(sec){
+      var showSec = (cat === 'all' || sec.dataset.cat === cat);
+      sec.hidden = !showSec;
+      if (showSec) sec.querySelectorAll('.card').forEach(function(c){ visible.push(c); });
+    });
+    chips.forEach(function(ch){ ch.classList.toggle('is-active', ch.dataset.filter === cat); });
+    empty.style.display = visible.length ? 'none' : 'block';
+    cards.forEach(function(c){ c.style.animation = 'none'; });
+    visible.forEach(function(c, k){
+      if (reduce) return;
+      c.style.animation = '';
+      c.style.animationDelay = Math.min(k, 12) * 28 + 'ms';
+    });
+  }
+  chips.forEach(function(ch){
+    ch.addEventListener('click', function(){
+      applyFilter(ch.dataset.filter);
+      window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
+    });
+  });
 
-<h2>v18 — Renault Twizy POLIS (квадрицикл)</h2>
-<p><img src="render_v18.png" alt="Renault Twizy POLIS v18" width="1200" height="800"></p>
-<p>
-<a href="render_v18.png">Рендер</a> ·
-<a href="lowpoly_twizy_police_v18.py">Скрипт</a> ·
-<a href="export_twizy_v18.py">Экспорт</a> ·
-<a href="twizy_v18.glb">GLB</a> ·
-<a href="twizy_v18.fbx">FBX</a> ·
-<a href="twizy_v18.blend">BLEND</a>
-</p>
-<hr>
+  /* плавное появление карточек при прокрутке */
+  if ('IntersectionObserver' in window && !reduce){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting){
+          en.target.classList.add('in');
+          io.unobserve(en.target);
+        }
+      });
+    }, {rootMargin: '0px 0px -6% 0px', threshold: 0.04});
+    cards.forEach(function(c){ c.classList.add('pre'); io.observe(c); });
+  }
 
-<h2>v19 — Ford LTD Crown Victoria Police (классика 1980-х)</h2>
-<p><img src="render_v19.png" alt="Ford LTD Crown Victoria Police v19" width="1200" height="800"></p>
-<p>
-<a href="render_v19.png">Рендер</a> ·
-<a href="lowpoly_crownvic_classic_v19.py">Скрипт</a> ·
-<a href="export_crownvic_classic_v19.py">Экспорт</a> ·
-<a href="crownvic_classic_v19.glb">GLB</a> ·
-<a href="crownvic_classic_v19.fbx">FBX</a> ·
-<a href="crownvic_classic_v19.blend">BLEND</a>
-</p>
-<hr>
+  /* лайтбокс */
+  var lb = document.getElementById('lb');
+  var lbImg = document.getElementById('lbImg');
+  var lbCap = document.getElementById('lbCap');
+  var lbLinks = document.getElementById('lbLinks');
+  var idx = 0;
 
-<h2>v20 — Chicago Police Patrol (винтажный фургон 1920–30-х)</h2>
-<p><img src="render_v20.png" alt="Chicago Police Patrol v20" width="1200" height="800"></p>
-<p>
-<a href="render_v20.png">Рендер</a> ·
-<a href="lowpoly_police_patrol_v20.py">Скрипт</a> ·
-<a href="export_police_patrol_v20.py">Экспорт</a> ·
-<a href="police_patrol_v20.glb">GLB</a> ·
-<a href="police_patrol_v20.fbx">FBX</a> ·
-<a href="police_patrol_v20.blend">BLEND</a>
-</p>
-<hr>
+  function preload(k){
+    if (!visible.length) return;
+    var c = visible[(k + visible.length) % visible.length];
+    if (c){ var im = new Image(); im.src = c.dataset.src; }
+  }
+  function renderLb(dir){
+    var c = visible[idx];
+    if (!c) return;
+    var src = c.dataset.src, title = c.dataset.title;
+    var img = c.querySelector('.thumb img');
+    lbImg.classList.remove('swap-l', 'swap-r');
+    lbImg.src = src;
+    lbImg.alt = img ? img.alt : title;
+    if (dir && !reduce){
+      void lbImg.offsetWidth;
+      lbImg.classList.add(dir > 0 ? 'swap-r' : 'swap-l');
+    }
+    var parts = title.split(' — ');
+    var ver = parts.length > 1 ? parts[0] : '';
+    var name = parts.length > 1 ? parts.slice(1).join(' — ') : title;
+    lbCap.innerHTML = '';
+    var strong = document.createElement('strong'); strong.textContent = name;
+    var small = document.createElement('small');
+    small.textContent = ver + ' · ' + (idx + 1) + ' из ' + visible.length +
+      ' · категория: ' + c.closest('section.cat').querySelector('h2').textContent;
+    lbCap.appendChild(strong); lbCap.appendChild(small);
+    lbLinks.innerHTML = '';
+    c.querySelectorAll('.links a.dl').forEach(function(a){
+      if (a.textContent === 'Рендер PNG'){
+        var b = document.createElement('a'); b.className = 'lnk'; b.href = a.href;
+        b.textContent = 'Оригинал 1200×800'; b.target = '_blank'; lbLinks.appendChild(b); return;
+      }
+      var n = document.createElement('a'); n.className = 'lnk dl'; n.href = a.href; n.textContent = a.textContent;
+      lbLinks.appendChild(n);
+    });
+    preload(idx + 1); preload(idx - 1);
+  }
+  function openLb(card){
+    idx = visible.indexOf(card);
+    if (idx < 0){ idx = 0; }
+    renderLb(0);
+    lb.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLb(){
+    lb.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  function step(d){
+    if (!visible.length) return;
+    idx = (idx + d + visible.length) % visible.length;
+    renderLb(d);
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[data-open]');
+    if (t){
+      e.preventDefault();
+      var card = t.closest('.card');
+      if (card) openLb(card);
+      return;
+    }
+    if (e.target === lb) closeLb();
+  });
+  document.addEventListener('keydown', function(e){
+    if (!lb.classList.contains('open')){
+      if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('.thumb[data-open]')){
+        e.preventDefault();
+        e.target.click();
+      }
+      return;
+    }
+    if (e.key === 'Escape') closeLb();
+    else if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'ArrowRight') step(1);
+    else if (e.key === 'Home'){ idx = 0; renderLb(-1); }
+    else if (e.key === 'End'){ idx = visible.length - 1; renderLb(1); }
+  });
+  document.getElementById('lbPrev').addEventListener('click', function(e){ e.stopPropagation(); step(-1); });
+  document.getElementById('lbNext').addEventListener('click', function(e){ e.stopPropagation(); step(1); });
+  document.getElementById('lbClose').addEventListener('click', closeLb);
 
-<h2>v21 — Chevrolet Bel Air Patrol (1955–57)</h2>
-<p><img src="render_v21.png" alt="Chevrolet Bel Air Patrol v21" width="1200" height="800"></p>
-<p>
-<a href="render_v21.png">Рендер</a> ·
-<a href="lowpoly_chevy_police_v21.py">Скрипт</a> ·
-<a href="export_chevy_v21.py">Экспорт</a> ·
-<a href="chevy_v21.glb">GLB</a> ·
-<a href="chevy_v21.fbx">FBX</a> ·
-<a href="chevy_v21.blend">BLEND</a>
-</p>
-<hr>
+  /* свайпы на тач-экранах */
+  var tx = 0, ty = 0;
+  lb.addEventListener('touchstart', function(e){
+    if (!e.touches || e.touches.length !== 1) return;
+    tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  }, {passive: true});
+  lb.addEventListener('touchend', function(e){
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    var dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
+  }, {passive: true});
 
-<h2>v23 — Sheriff Monster Truck (Johnston County Sheriff)</h2>
-<p><img src="render_v23.png" alt="Sheriff Monster Truck v23" width="1200" height="800"></p>
-<p>
-<a href="render_v23.png">Рендер</a> ·
-<a href="lowpoly_sheriff_monster_v23.py">Скрипт</a> ·
-<a href="export_sheriff_monster_v23.py">Экспорт</a> ·
-<a href="sheriff_monster_v23.glb">GLB</a> ·
-<a href="sheriff_monster_v23.fbx">FBX</a> ·
-<a href="sheriff_monster_v23.blend">BLEND</a>
-</p>
+  /* кнопка «наверх» */
+  var totop = document.getElementById('totop');
+  window.addEventListener('scroll', function(){
+    totop.classList.toggle('show', window.scrollY > 420);
+  }, {passive: true});
+  totop.addEventListener('click', function(){ window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'}); });
 
-<hr>
-
-<h2>v24 - Ford Falcon XF Police - Victoria Police 1980-х</h2>
-<p><img src="render_v24.png" alt="Ford Falcon XF Police v24" width="1200" height="800"></p>
-<p>
-<a href="render_v24.png">рендер</a> ·
-<a href="lowpoly_falcon_xf_police_v24.py">скрипт</a> ·
-<a href="export_falcon_xf_v24.py">экспорт</a> ·
-<a href="falcon_xf_v24.glb">GLB</a> ·
-<a href="falcon_xf_v24.fbx">FBX</a> ·
-<a href="falcon_xf_v24.blend">BLEND</a>
-</p>
-<hr>
-
-<h2>v25 - Hyundai Solaris Police с громкоговорителем</h2>
-<p><img src="render_v25.png" alt="Hyundai Solaris Police с громкоговорителем v25" width="1200" height="800"></p>
-<p>
-<a href="render_v25.png">рендер</a> ·
-<a href="lowpoly_solaris_horn_v25.py">скрипт</a> ·
-<a href="export_solaris_horn_v25.py">экспорт</a> ·
-<a href="solaris_horn_v25.glb">GLB</a> ·
-<a href="solaris_horn_v25.fbx">FBX</a> ·
-<a href="solaris_horn_v25.blend">BLEND</a>
-</p>
+  applyFilter('all');
+})();
+</script>
 </body>
 </html>
