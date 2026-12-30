@@ -74,10 +74,10 @@ VIEW_EXPOSURE = 0.50
 # --- размеры машины (метры; длина вдоль Y, перед = -Y, вверх = +Z) ---
 # Сечения: (y, z_bottom, w_bottom, z_mid, w_mid, z_belt, w_belt, z_top, w_top).
 NOSE_STATIONS = [
-    (-2.35, 1.34, 1.56, 1.46, 1.72, 1.54, 1.82, 1.62, 1.66),  # нос
-    (-2.10, 1.30, 1.72, 1.52, 1.90, 1.74, 2.00, 1.88, 1.80),
-    (-1.60, 1.28, 1.80, 1.58, 1.98, 1.86, 2.04, 2.02, 1.86),  # передняя ось
-    (-1.10, 1.28, 1.80, 1.60, 2.00, 1.92, 2.04, 2.04, 1.88),
+    (-2.38, 1.34, 1.58, 1.48, 1.76, 1.58, 1.86, 1.70, 1.72),  # нос
+    (-2.10, 1.30, 1.72, 1.53, 1.92, 1.76, 2.02, 1.92, 1.82),
+    (-1.60, 1.28, 1.80, 1.58, 1.98, 1.86, 2.04, 2.03, 1.86),  # передняя ось
+    (-1.10, 1.28, 1.80, 1.60, 2.00, 1.92, 2.04, 2.045, 1.88),
     (-0.90, 1.28, 1.80, 1.60, 2.00, 1.92, 2.04, 2.05, 1.90),  # козырёк лобового
 ]
 
@@ -522,6 +522,40 @@ def add_arch_flare(parts, name, mat, side, axle_y, x_in, x_out, cz,
     _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel)
 
 
+HOOD_BULGE_Z = [(-1.98, 1.945), (-1.60, 2.055),
+                 (-1.10, 2.085), (-0.98, 2.090)]
+
+
+def hood_z(y):
+    """Высота верха «горба» капота в точке y (линейно между станциями)."""
+    pts = HOOD_BULGE_Z
+    if y <= pts[0][0]:
+        return pts[0][1]
+    for i in range(len(pts) - 1):
+        if y <= pts[i + 1][0]:
+            t = (y - pts[i][0]) / (pts[i + 1][0] - pts[i][0])
+            return pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t
+    return pts[-1][1]
+
+
+def add_flat_xy_poly(parts, name, mat, pts_xy, z_fn, offset=0.0):
+    """Плоский полигон-накладка на капоте (веер из центра, нормаль вверх)."""
+    cx = sum(p[0] for p in pts_xy) / len(pts_xy)
+    cy = sum(p[1] for p in pts_xy) / len(pts_xy)
+    ring = [(x, y, z_fn(y) + offset) for (x, y) in pts_xy]
+    center = (cx, cy, z_fn(cy) + offset)
+    verts = [center] + ring
+    n = len(ring)
+    faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+    p0, p1, p2 = verts[faces[0][0]], verts[faces[0][1]], verts[faces[0][2]]
+    e1 = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
+    e2 = (p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2])
+    nz = e1[0] * e2[1] - e1[1] * e2[0]
+    if nz < 0.0:
+        faces = [(a, c, b) for (a, b, c) in faces]
+    _add_part(parts, name, mat, verts, faces, closed=False)
+
+
 def build_car_parts():
     parts = []
 
@@ -594,21 +628,95 @@ def build_car_parts():
                             WHEEL_Z + 1.01 * math.sin(ba),
                             0.036, 0.018, n=6)
 
+    # ---------------------------------------------------------------- капот
+    add_loft(parts, 'HoodBulge', 'BodyBlack', [
+        (-1.98, 1.86, 0.86, 1.90, 0.94, 1.925, 0.90, 1.945, 0.74),
+        (-1.60, 1.96, 0.94, 2.00, 1.02, 2.020, 0.98, 2.055, 0.80),
+        (-1.10, 1.98, 0.96, 2.02, 1.04, 2.035, 1.00, 2.085, 0.82),
+        (-0.98, 1.98, 0.94, 2.02, 1.02, 2.035, 0.98, 2.090, 0.78),
+    ], bevel=0.025)
+    add_box(parts, 'CowlVent', 'TrimDark', (0.0, -0.885, 2.058),
+            (1.50, 0.07, 0.03), bevel=0.01)
+    # золотая звезда шерифа с печатью на капоте
+    star_hood = [(b, a) for (a, b) in
+                 _star_pts(-1.60, 0.0, 0.245, 5, inner=0.44)]
+    add_flat_xy_poly(parts, 'HoodStar', 'BadgeGold', star_hood, hood_z, 0.010)
+    for k in range(5):
+        ang = math.pi / 2.0 + k * 2.0 * math.pi / 5.0
+        tx = 0.245 * math.cos(ang)
+        ty = -1.60 + 0.245 * math.sin(ang)
+        pts = [(tx + px, ty + py)
+               for (px, py) in _circle_pts(0.0, 0.0, 0.020, 8)]
+        add_flat_xy_poly(parts, 'HoodStarTip%d' % k, 'BadgeGold', pts,
+                         hood_z, 0.012)
+    add_flat_xy_poly(parts, 'HoodSealOuter', 'BadgeNavy',
+                     [(b, a) for (a, b) in
+                      _circle_pts(-1.60, 0.0, 0.095, 16)], hood_z, 0.014)
+    add_flat_xy_poly(parts, 'HoodSealInner', 'BadgeGold',
+                     [(b, a) for (a, b) in
+                      _circle_pts(-1.60, 0.0, 0.068, 16)], hood_z, 0.016)
+    add_flat_xy_poly(parts, 'HoodSealCore', 'SealGreen',
+                     [(b, a) for (a, b) in
+                      _circle_pts(-1.60, 0.0, 0.038, 12)], hood_z, 0.018)
+    # жабры на капоте, шпильки и клыки-крюки
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'HoodVent_' + tag, 'TrimDark',
+                (side * 0.56, -1.14, 2.062), (0.24, 0.42, 0.035),
+                bevel=0.012)
+        for k, vy in enumerate((-1.26, -1.14, -1.02)):
+            add_box(parts, 'HoodVentSlat_%s_%d' % (tag, k), 'SteelDark',
+                    (side * 0.56, vy, 2.086), (0.20, 0.045, 0.016),
+                    bevel=0.006)
+        add_box(parts, 'HoodPin_' + tag, 'SteelDark',
+                (side * 0.76, -2.03, 1.952), (0.07, 0.10, 0.045),
+                bevel=0.015)
+
     # ---------------------------------------------------------------- перед
-    add_box(parts, 'GrilleBox', 'TrimDark', (0.0, -2.345, 1.470),
-            (0.98, 0.06, 0.24), bevel=0.02)
-    for gz in (1.395, 1.470, 1.545):
+    add_box(parts, 'GrilleBox', 'TrimDark', (0.0, -2.378, 1.475),
+            (1.06, 0.07, 0.29), bevel=0.025)
+    add_box(parts, 'GrilleInner', 'BodyBlack', (0.0, -2.415, 1.475),
+            (0.92, 0.02, 0.21), bevel=0.006)
+    for gz in (1.405, 1.475, 1.545):
         add_box(parts, 'GrilleBar_%d' % int(round(gz * 1000)), 'SteelDark',
-                (0.0, -2.385, gz), (0.94, 0.03, 0.032), bevel=0.008)
+                (0.0, -2.428, gz), (0.90, 0.025, 0.028), bevel=0.006)
+    for gi, gx in enumerate((-0.36, -0.18, 0.0, 0.18, 0.36)):
+        add_box(parts, 'GrilleVBar_%d' % gi, 'SteelDark',
+                (gx, -2.430, 1.475), (0.028, 0.022, 0.20), bevel=0.005)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_prism_y(parts, 'HeadlightBezel_' + tag, 'TrimDark',
-                    side * 0.74, -2.340, 1.500, 0.122, 0.10, n=12)
+                    side * 0.76, -2.378, 1.525, 0.125, 0.10, n=12)
         add_prism_y(parts, 'HeadlightLens_' + tag, 'HeadlightCream',
-                    side * 0.74, -2.398, 1.500, 0.090, 0.02, n=12)
+                    side * 0.76, -2.436, 1.525, 0.092, 0.02, n=12)
+        # кенгурятник: стойки, лапы, прожекторы
+        add_box(parts, 'BullBarPost_' + tag, 'TrimDark',
+                (side * 0.50, -2.475, 1.520), (0.075, 0.075, 0.47),
+                bevel=0.02)
+        add_box(parts, 'BullBarFoot_' + tag, 'TrimDark',
+                (side * 0.50, -2.520, 1.315), (0.13, 0.16, 0.06),
+                bevel=0.015)
+        add_box(parts, 'DriveLightMount_' + tag, 'TrimDark',
+                (side * 0.22, -2.480, 1.760), (0.05, 0.05, 0.07))
+        add_prism_y(parts, 'DriveLightBezel_' + tag, 'TrimDark',
+                    side * 0.22, -2.490, 1.825, 0.080, 0.09, n=12)
+        add_prism_y(parts, 'DriveLightLens_' + tag, 'HeadlightCream',
+                    side * 0.22, -2.540, 1.825, 0.058, 0.02, n=12)
+        # туманки в бампере + буксирные крюки
+        add_prism_y(parts, 'FogLightBezel_' + tag, 'TrimDark',
+                    side * 0.78, -2.572, 1.290, 0.070, 0.06, n=10)
+        add_prism_y(parts, 'FogLightLens_' + tag, 'HeadlightCream',
+                    side * 0.78, -2.608, 1.290, 0.048, 0.016, n=10)
         add_box(parts, 'TowHook_' + tag, 'ChromeTrim',
-                (side * 0.68, -2.575, 1.290), (0.10, 0.05, 0.10), bevel=0.02)
+                (side * 0.32, -2.580, 1.290), (0.09, 0.05, 0.09),
+                bevel=0.02)
+    add_box(parts, 'BullBarTop', 'TrimDark', (0.0, -2.485, 1.700),
+            (1.07, 0.075, 0.075), bevel=0.02)
+    add_box(parts, 'BullBarMid', 'TrimDark', (0.0, -2.485, 1.430),
+            (1.07, 0.060, 0.060), bevel=0.018)
     add_box(parts, 'FrontBumper', 'TrimDark', (0.0, -2.45, 1.290),
             (2.10, 0.24, 0.26), bevel=0.05)
+    for bi, bx in enumerate((-0.56, 0.56)):
+        add_box(parts, 'BumperRib_%d' % bi, 'SteelDark',
+                (bx, -2.577, 1.290), (0.06, 0.025, 0.19), bevel=0.01)
     add_box(parts, 'FrontBumperLower', 'BodyBlack', (0.0, -2.43, 1.140),
             (1.60, 0.18, 0.10), bevel=0.02)
     add_box(parts, 'FrontPlate', 'PlateBlue', (0.0, -2.580, 1.290),
