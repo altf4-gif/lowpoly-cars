@@ -630,14 +630,31 @@ def build_car_parts():
 
     # ---------------------------------------------------------------- кузов-фургон
     def van_face_mat(i, k, cy, cz):
-        if i == 2 and k == 4:
-            return 'GlassWindshield'   # лобовое стекло (наклонная грань)
         if k == 0:
             return 'TrimDark'          # тёмное днище
         return 'BodyBlack'
 
     add_loft(parts, 'VanBody', 'BodyBlack', VAN_STATIONS, bevel=0.022,
              face_mat_fn=van_face_mat)
+
+    # лобовое стекло: плоская вставка на наклонном скате (станции 2→3), в рамке
+    # s — доля полуширины, t — доля высоты ската (0 низ у капота, 1 верх у крыши)
+    def _ws_pt(sx, t, off=0.0):
+        hw = 0.86 + (0.78 - 0.86) * t
+        y = -2.05 + 0.80 * t
+        z = 1.38 + 1.22 * t
+        return (sx * hw, y - 0.836 * off, z + 0.548 * off)
+
+    ws_n = (0.0, -0.836, 0.548)
+    add_flat_quad(parts, 'WindshieldFrame', 'TrimDark',
+                  [_ws_pt(-0.90, 0.07, 0.008), _ws_pt(0.90, 0.07, 0.008),
+                   _ws_pt(0.90, 0.93, 0.008), _ws_pt(-0.90, 0.93, 0.008)], ws_n)
+    add_flat_quad(parts, 'Windshield', 'GlassWindshield',
+                  [_ws_pt(-0.84, 0.13, 0.013), _ws_pt(0.84, 0.13, 0.013),
+                   _ws_pt(0.84, 0.87, 0.013), _ws_pt(-0.84, 0.87, 0.013)], ws_n)
+    add_flat_quad(parts, 'WindshieldDivider', 'TrimDark',
+                  [_ws_pt(-0.022, 0.13, 0.016), _ws_pt(0.022, 0.13, 0.016),
+                   _ws_pt(0.022, 0.87, 0.016), _ws_pt(-0.022, 0.87, 0.016)], ws_n)
 
     # ---------------------------------------------------------------- рама/ходовая
     add_box(parts, 'Chassis', 'WheelWell', (0.0, 0.10, 0.34),
@@ -667,14 +684,14 @@ def build_car_parts():
                               (sy + 0.009, 2.30), (sy - 0.009, 2.30)],
                              lambda z: BODY_HW, offset=0.005)
 
-        # окно передней двери (тёмное стекло в тёмной рамке)
+        # окно передней двери (тёмное стекло в тёмной рамке) — вплотную к стойке
         add_flat_yz_poly(parts, 'DoorWinFrame_' + tag, 'TrimDark', side,
-                         [(-1.34, 1.40), (-0.46, 1.40),
-                          (-0.46, 2.20), (-1.10, 2.20)],
+                         [(-1.72, 1.44), (-0.57, 1.44),
+                          (-0.57, 2.24), (-1.40, 2.24)],
                          lambda z: BODY_HW, offset=0.006)
         add_flat_yz_poly(parts, 'DoorWin_' + tag, 'GlassSide', side,
-                         [(-1.28, 1.46), (-0.52, 1.46),
-                          (-0.52, 2.14), (-1.04, 2.14)],
+                         [(-1.66, 1.50), (-0.63, 1.50),
+                          (-0.63, 2.18), (-1.36, 2.18)],
                          lambda z: BODY_HW, offset=0.009)
 
         # ручки дверей
