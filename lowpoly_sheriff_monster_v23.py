@@ -1,5 +1,5 @@
 ﻿# -*- coding: utf-8 -*-
-"""Low-poly Sheriff Monster Truck (Johnston County Sheriff, «мемная» тачка) — v22.
+"""Low-poly Sheriff Monster Truck (Johnston County Sheriff, «мемная» тачка) — v23.
 
 Огромный чёрный бронированный «короб» на гигантских тракторных колёсах с
 грунтозацепами: золотые надписи JOHNSTON COUNTY / SHERIFF на борту, золотая
@@ -12,7 +12,7 @@
 
 Длина ~4.9 м, ширина ~3.25 м (по колёсам), высота ~2.75 м, колёса R≈0.9 м.
 Запуск: Blender → Scripting → New → вставить → Run Script.
-Рендер: render_v22.png рядом со скриптом (1200×800, EEVEE, AgX).
+Рендер: render_v23.png рядом со скриптом (1200×800, EEVEE, AgX).
 """
 
 import math
@@ -57,7 +57,7 @@ SKYLINE_LIGHT_HEX = '#618453'
 WINDOW_HEX = '#6C8F5C'
 
 RENDER_W, RENDER_H = 1200, 800          # 3:2
-RENDER_NAME = 'render_v22.png'
+RENDER_NAME = 'render_v23.png'
 
 # --- камера: ортография, 3/4 сверху, нос вправо-вниз ---
 CAM_AZIMUTH_DEG = -45.0

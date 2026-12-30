@@ -1,12 +1,12 @@
 ﻿# -*- coding: utf-8 -*-
-"""Экспорт Sheriff Monster Truck (v22, «мемный» шериф-монстр на тракторных колёсах) как game-ready модели:
+"""Экспорт Sheriff Monster Truck (v23, «мемный» шериф-монстр на тракторных колёсах) как game-ready модели:
 иерархия с отдельными колёсами-осями (вращение + поворот передних),
 зацикленной анимацией вращения колёс и надписями ливреи (POLICE и др.).
 
 Запуск:
-    blender -b --factory-startup -P export_sheriff_monster_v22.py
+    blender -b --factory-startup -P export_sheriff_monster_v23.py
 Результат рядом со скриптом:
-    sheriff_monster_v22.blend / sheriff_monster_v22.glb / sheriff_monster_v22.fbx
+    sheriff_monster_v23.blend / sheriff_monster_v23.glb / sheriff_monster_v23.fbx
 """
 import math
 import os
@@ -14,7 +14,7 @@ import bpy
 import mathutils
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, 'lowpoly_sheriff_monster_v22.py')
+SRC = os.path.join(HERE, 'lowpoly_sheriff_monster_v23.py')
 
 src = open(SRC, encoding='utf-8-sig').read()
 src = src.replace('if bpy is not None:\n    build_scene()', 'pass')
@@ -124,10 +124,10 @@ for tag, wheel in wheel_nodes.items():
 
 print('PARTS', len(PARTS), 'TRIS~', ns['count_triangles'](PARTS))
 
-blend_path = os.path.join(HERE, 'sheriff_monster_v22.blend')
+blend_path = os.path.join(HERE, 'sheriff_monster_v23.blend')
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
 
-glb_path = os.path.join(HERE, 'sheriff_monster_v22.glb')
+glb_path = os.path.join(HERE, 'sheriff_monster_v23.glb')
 gltf_kwargs = dict(
     filepath=glb_path, export_format='GLB', use_selection=False,
     export_apply=True, export_yup=True, export_animations=True,
@@ -143,7 +143,7 @@ except TypeError:
         gltf_kwargs.pop(k, None)
     bpy.ops.export_scene.gltf(**gltf_kwargs)
 
-fbx_path = os.path.join(HERE, 'sheriff_monster_v22.fbx')
+fbx_path = os.path.join(HERE, 'sheriff_monster_v23.fbx')
 try:
     bpy.ops.export_scene.fbx(
         filepath=fbx_path, use_selection=False, object_types={'EMPTY', 'MESH'},
