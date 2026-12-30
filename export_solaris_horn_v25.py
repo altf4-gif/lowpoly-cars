@@ -1,12 +1,12 @@
 ﻿# -*- coding: utf-8 -*-
-"""Экспорт Holden Commodore VK Police — Victoria Police 1980-х (v25) как game-ready модели:
+"""Экспорт Hyundai Solaris Police с громкоговорителем на крыше (v25) как game-ready модели:
 иерархия с отдельными колёсами-осями (вращение + поворот передних),
 зацикленной анимацией вращения колёс, надписями ливреи и громкоговорителем на крыше.
 
 Запуск:
-    blender -b --factory-startup -P export_commodore_vk_v25.py
+    blender -b --factory-startup -P export_solaris_horn_v25.py
 Результат рядом со скриптом:
-    commodore_vk_v25.blend / commodore_vk_v25.glb / commodore_vk_v25.fbx
+    solaris_horn_v25.blend / solaris_horn_v25.glb / solaris_horn_v25.fbx
 """
 import math
 import os
@@ -14,11 +14,11 @@ import bpy
 import mathutils
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, 'lowpoly_commodore_vk_police_v25.py')
+SRC = os.path.join(HERE, 'lowpoly_solaris_horn_v25.py')
 
 src = open(SRC, encoding='utf-8-sig').read()
 src = src.replace('if bpy is not None:\n    build_scene()', 'pass')
-ns = {'__file__': SRC, '__name__': 'commodore_vk_model'}
+ns = {'__file__': SRC, '__name__': 'solaris_horn_model'}
 exec(compile(src, SRC, 'exec'), ns)
 
 PARTS = ns['PARTS']
@@ -48,7 +48,7 @@ def make_empty(name, parent=None, location=(0.0, 0.0, 0.0)):
     return e
 
 
-root = make_empty('VictoriaPoliceCommodoreVK')
+root = make_empty('VictoriaPoliceSolarisHorn')
 body = make_empty('Chassis', parent=root)
 
 WHEELS = {
@@ -91,9 +91,8 @@ for part in PARTS:
                                 bevel_segments=part.get('bevel_segments', 1))
         obj.parent = body
 
-# надписи ливреи (VICTORIA / POLICE) — меши из шрифта
+# надписи ливреи (POLICE / INTERCEPTOR / 911) — меши из шрифта
 ns['_add_livery'](materials, parent=body)
-ns['_add_plate_text'](materials, parent=body)
 
 # --- анимация «WheelsSpin»: колёса крутятся вокруг оси X, 1 оборот за 24 кадра ---
 for tag, wheel in wheel_nodes.items():
@@ -130,10 +129,10 @@ for tag, wheel in wheel_nodes.items():
 
 print('PARTS', len(PARTS), 'TRIS~', ns['count_triangles'](PARTS))
 
-blend_path = os.path.join(HERE, 'commodore_vk_v25.blend')
+blend_path = os.path.join(HERE, 'solaris_horn_v25.blend')
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
 
-glb_path = os.path.join(HERE, 'commodore_vk_v25.glb')
+glb_path = os.path.join(HERE, 'solaris_horn_v25.glb')
 gltf_kwargs = dict(
     filepath=glb_path, export_format='GLB', use_selection=False,
     export_apply=True, export_yup=True, export_animations=True,
@@ -149,7 +148,7 @@ except TypeError:
         gltf_kwargs.pop(k, None)
     bpy.ops.export_scene.gltf(**gltf_kwargs)
 
-fbx_path = os.path.join(HERE, 'commodore_vk_v25.fbx')
+fbx_path = os.path.join(HERE, 'solaris_horn_v25.fbx')
 try:
     bpy.ops.export_scene.fbx(
         filepath=fbx_path, use_selection=False, object_types={'EMPTY', 'MESH'},

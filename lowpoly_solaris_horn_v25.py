@@ -1,56 +1,89 @@
 ﻿# -*- coding: utf-8 -*-
 """
-Low-poly Holden Commodore VK Police — Victoria Police (Австралия, 1980-е) — v25.
-База: lowpoly_falcon_xf_police_v22.py / lowpoly_crownvic_classic_v19.py.
-Короткий клиновидный седан 1980-х (крыша ниже, нос и корма короче):
-белый кузов с синей полосой по борту, белое POLICE на передней двери, синяя
-звезда, синее VICTORIA POLICE на заднем крыле; раздельная решётка с
-вертикальной перемычкой, эмблемой Holden и хром-ламелями, сдвоенные
-квадратные фары в хроме, обёрнутые красно-янтарные задние фонари, тёмные
-бамперы с хром-полосой. На крыше — багажник с крупным серым рупором-
-громкоговорителем (как на фото), усилителем и парой маячков.
+Low-poly Hyundai Solaris Police — v6 с крупным громкоговорителем-рупоpом на крыше — v25.
+База: lowpoly_solaris_v6.py (кузов, ливрея POLICE / INTERCEPTOR / 911, мигалка).
+prompt_lowpoly_car.md: пастель, объёмные формы с ФАСКАМИ (chamfers),
+направленный свет сверху-слева, холодные тени, резкая тень, оливковый фон
+с еле заметной диагональной полосой и силуэтом города.
 Blender 4.x / 3.6 compatible (проверено на 5.3.1).
+
+Стиль (что важно):
+- Сцена РЕАЛЬНО освещена (НЕ unlit/emission): Sun сверху-слева-спереди
+  (angle 2.5° — резкая тень) + холодная серо-голубая заливка World.
+  Одна краска кузова даёт 3–5 плоских тонов на гранях.
+- ФАСКИ 45° (bevel, 1 сегмент) на всех крупных рёбрах кузова, бамперов,
+  арок, фар/зеркал — узкие светлые/тёмные полоски, дающие объём.
+- Кузов и кабина — одна связная оболочка (лофт по 9 сечениям, tumblehome);
+  никаких швов дверей, ручек, молдингов, дворников, спиц.
+- Только необходимые детали: бамперы-брусья со скошенными углами, тёмная
+  щель решётки, мелкие фары, красные фонари, янтарные маркеры, зеркала
+  одним блоком.
+- Колёса — крупные 6-гранные призмы (плоский верх/низ) + плоские светлые
+  6-гранные ступицы ~половины радиуса; угловатые накладки-арки в цвет кузова.
+- Стёкла непрозрачные плоские: боковые #0B1120, заднее #16233E,
+  лобовое серо-синее (отражение неба) #26354E.
+- Фон: олива #5C8249, светлая диагональная полоса, низкоконтрастный
+  силуэт города у нижнего края.
+- Камера: ортография, 3/4 сверху, подъём 33°, нос смотрит вправо-вниз,
+  кадр 3:2 (1200×800).
+
+АНАЛИЗ ФОТО (белый Hyundai Solaris, 4-дверный седан)
+----------------------------------------------------
+Длина 4.42 м, ширина 1.86 м, высота 1.47 м, база 2.60 м (оси Y = -1.34 / +1.26);
+длинный капот, короткий багажник, кабина-трапеция с наклонным лобовым и
+покатой крышей; колёса крупные (диаметр 0.70 м ≈ 0.48 высоты кузова).
+Палитра: молочно-белый кузов #E7E1DA, шины #14131A, ступицы #D2C7C5,
+бамперы светло-серые #C6CAD0, решётка/трим #1B1D22, фары #EFE8D6,
+фонари #B3302A, маркеры #DE8A2E, зеркала сине-серые #6F7E8D.
+
+Запуск: Blender → Scripting → New → вставить → Run Script.
+Рендер: render_v25.png рядом со скриптом (1200×800, EEVEE, AgX).
 """
+
 import math
 import os
 
 # ============================================================================
-#  ПАЛИТРА (имя -> (hex, roughness, metallic))
+#  ЧАСТЬ 1. ГЕОМЕТРИЯ (чистый Python, без bpy — для проверки/превью)
 # ============================================================================
+
+# Палитра: имя -> (hex, roughness, metallic). Матовые, умеренно пастельные.
 MATERIALS = {
-    'BodyWhite':       ('#EDEAE3', 0.86, 0.0),
-    'BodyBlue':        ('#1F4FA3', 0.84, 0.0),
-    'LetterWhite':     ('#F5F3EE', 0.78, 0.0),
-    'LetterBlue':      ('#173F8C', 0.78, 0.0),
-    'GlassSide':       ('#1B2B46', 0.75, 0.0),
-    'GlassRear':       ('#1E3152', 0.75, 0.0),
-    'GlassWindshield': ('#263A5C', 0.65, 0.0),
-    'TireBlack':       ('#14131A', 0.90, 0.0),
-    'TrimDark':        ('#1B1D22', 0.85, 0.0),
-    'BumperPlastic':   ('#2A2D33', 0.82, 0.0),
-    'WheelWell':       ('#2C313A', 0.92, 0.0),
-    'ChromeTrim':      ('#D2D6DB', 0.45, 0.0),
-    'ChromeDark':      ('#8E949C', 0.60, 0.0),
-    'HeadlightCream':  ('#DDE3E6', 0.55, 0.0),
-    'TailRed':         ('#B3302A', 0.70, 0.0),
-    'Amber':           ('#DE8A2E', 0.72, 0.0),
-    'MirrorGlass':     ('#9FB2C6', 0.35, 0.0),
-    'RimSilver':       ('#C9CED4', 0.55, 0.05),
-    'RimDark':         ('#4A5058', 0.65, 0.10),
-    'PlateWhite':      ('#F2F1EA', 0.72, 0.0),
-    'PlateInk':        ('#1E2A55', 0.78, 0.0),
-    'HornGray':        ('#9BA1A8', 0.60, 0.10),
-    'HornRim':         ('#B4BAC1', 0.55, 0.10),
-    'HornInner':       ('#7D858E', 0.72, 0.0),
-    'HornDark':        ('#3A4048', 0.82, 0.0),
-    'RackDark':        ('#23262C', 0.80, 0.10),
-    'BeaconRed':       ('#D02B2B', 0.35, 0.0),
-    'BeaconBlue':      ('#2B57E8', 0.35, 0.0),
-    'HoldenRed':       ('#B0252C', 0.45, 0.10),
+    'BodyBlack':      ('#16181E', 0.86, 0.0),
+    'BodyWhite':      ('#EAE3D9', 0.88, 0.0),
+    'LetterWhite':    ('#F3F1EB', 0.80, 0.0),
+    'LightBlue':      ('#2B57E8', 0.35, 0.0),
+    'LightRed':       ('#D02B2B', 0.35, 0.0),
+    'LightWhite':     ('#E9EEF4', 0.35, 0.0),
+    'GlassSide':      ('#0B1120', 0.80, 0.0),
+    'GlassRear':      ('#16233E', 0.80, 0.0),
+    'GlassWindshield': ('#1D2C4A', 0.70, 0.0),
+    'TireBlack':      ('#14131A', 0.90, 0.0),
+    'HubPale':        ('#D9CBC4', 0.85, 0.0),
+    'HubDark':        ('#8E8A8F', 0.85, 0.0),
+    'TrimDark':       ('#1B1D22', 0.85, 0.0),
+    'WheelWell':      ('#2C313A', 0.92, 0.0),
+    'BumperGray':     ('#BEC2C6', 0.78, 0.0),
+    'ChromeTrim':     ('#CFD3D8', 0.55, 0.0),
+    'HeadlightCream': ('#CBD5DC', 0.65, 0.0),
+    'TailRed':        ('#B3302A', 0.75, 0.0),
+    'Amber':          ('#DE8A2E', 0.75, 0.0),
+    'MirrorBlueGray': ('#66768A', 0.80, 0.0),
+    'MirrorGlass':    ('#9FB2C6', 0.35, 0.0),
+    'RimSilver':      ('#C9CED4', 0.55, 0.05),
+    'RimDark':        ('#4A5058', 0.65, 0.10),
+    'RackDark':       ('#23262C', 0.80, 0.10),
+    'HornGray':       ('#9BA1A8', 0.60, 0.10),
+    'HornRim':        ('#B4BAC1', 0.55, 0.10),
+    'HornInner':      ('#7D858E', 0.72, 0.0),
+    'HornDark':       ('#3A4048', 0.82, 0.0),
 }
 
 GROUND_HEX = '#5C8249'
 BAND_HEX = '#628651'
+SKYLINE_DARK_HEX = '#577B4C'
+SKYLINE_LIGHT_HEX = '#618453'
+WINDOW_HEX = '#6C8F5C'
 
 RENDER_W, RENDER_H = 1200, 800          # 3:2
 RENDER_NAME = 'render_v25.png'
@@ -58,7 +91,7 @@ RENDER_NAME = 'render_v25.png'
 # --- камера: ортография, 3/4 сверху, нос вправо-вниз ---
 CAM_AZIMUTH_DEG = -45.0
 CAM_ELEVATION_DEG = 33.0
-CAM_TARGET = (0.0, 0.0, 0.83)
+CAM_TARGET = (0.0, 0.0, 0.80)
 CAM_DISTANCE = 14.0
 CAM_FILL = 0.84          # высота кадра ~84%, ширина ~68% (кадр 3:2)
 SUN_STRENGTH = 4.2
@@ -67,123 +100,372 @@ WORLD_RGB = (0.42, 0.46, 0.54)   # холодная серо-голубая за
 WORLD_STRENGTH = 0.48
 VIEW_EXPOSURE = 0.50
 
-# ============================================================================
-#  ЧАСТЬ 1. ГЕОМЕТРИЯ (чистый Python, без bpy — для проверки/превью)
-# ============================================================================
-
 # --- размеры машины (метры; длина вдоль Y, перед = -Y, вверх = +Z) ---
-# Holden Commodore VK (1984–1986): длина ~4.9 м, ширина 1.86 м, высота 1.36 м,
-# клиновидный силуэт, база 2.80 м (короче и ниже, чем Falcon XF v22).
 # Поперечные сечения: (y, z_bottom, w_bottom, z_mid, w_mid, z_belt, w_belt, z_top, w_top)
 BODY_STATIONS = [
-    (-2.56, 0.34, 1.42, 0.48, 1.76, 0.68, 1.76, 0.82, 1.60),  # 0 нос (торец)
-    (-2.42, 0.27, 1.64, 0.46, 1.84, 0.70, 1.84, 0.86, 1.72),  # 1 кромка бампера
-    (-2.05, 0.25, 1.70, 0.47, 1.86, 0.73, 1.86, 0.89, 1.76),  # 2 начало капота
-    (-1.70, 0.25, 1.70, 0.47, 1.86, 0.75, 1.86, 0.91, 1.76),  # 3 передняя ось
-    (-0.85, 0.25, 1.70, 0.47, 1.86, 0.82, 1.86, 0.95, 1.74),  # 4 база лобового
-    (-0.14, 0.25, 1.70, 0.47, 1.86, 0.90, 1.86, 1.36, 1.52),  # 5 перед крыши
-    ( 0.96, 0.25, 1.70, 0.47, 1.86, 0.90, 1.86, 1.36, 1.52),  # 6 зад крыши
-    ( 1.60, 0.25, 1.70, 0.47, 1.86, 0.89, 1.86, 0.97, 1.74),  # 7 низ заднего стекла
-    ( 2.22, 0.27, 1.68, 0.47, 1.84, 0.87, 1.84, 0.95, 1.72),  # 8 кромка багажника
-    ( 2.36, 0.37, 1.44, 0.52, 1.76, 0.71, 1.76, 0.89, 1.58),  # 9 корма
+    (-2.21, 0.30, 1.42, 0.42, 1.66, 0.56, 1.66, 0.74, 1.56),  # нос
+    (-2.10, 0.22, 1.60, 0.48, 1.78, 0.66, 1.78, 0.80, 1.64),  # кромка бампера
+    (-1.95, 0.21, 1.68, 0.54, 1.86, 0.78, 1.84, 0.88, 1.70),  # начало капота
+    (-0.98, 0.21, 1.70, 0.55, 1.86, 0.88, 1.86, 0.93, 1.72),  # база лобового
+    (-0.28, 0.21, 1.70, 0.55, 1.86, 0.88, 1.86, 1.44, 1.54),  # перед крыши
+    ( 1.00, 0.21, 1.70, 0.55, 1.86, 0.88, 1.86, 1.44, 1.54),  # зад крыши
+    ( 1.70, 0.21, 1.70, 0.55, 1.86, 0.88, 1.86, 0.95, 1.72),  # низ заднего стекла
+    ( 2.06, 0.21, 1.70, 0.55, 1.86, 0.86, 1.84, 0.93, 1.70),  # кромка багажника
+    ( 2.21, 0.26, 1.58, 0.44, 1.74, 0.66, 1.72, 0.80, 1.56),  # корма
 ]
 
-WHEEL_R = 0.345
+WHEEL_R = 0.350                        # крупные колёса (D = 0.70 м)
 WHEEL_Z = WHEEL_R * math.sin(math.radians(60.0))  # плоский низ ровно на Z=0
-WHEEL_X = 0.790
-TIRE_WIDTH = 0.295
-HUB_R = 0.212
-HUB_WIDTH = 0.020
-HUB_X = 0.942
-AXLE_FRONT_Y = -1.70
-AXLE_REAR_Y = 1.10
+WHEEL_X = 0.790                        # наружная грань шины 0.940
+TIRE_WIDTH = 0.300
+HUB_R = 0.185                          # ~53% радиуса колеса
+HUB_WIDTH = 0.036
+HUB_X = 0.945                          # наружная грань ступицы 0.963
+AXLE_FRONT_Y = -1.34
+AXLE_REAR_Y = 1.26
 
-BODY_SIDE_KNEE_Z = 0.50
-
-# --- стекло: плоские накладки на гранях кузова ---
-SIDE_GLASS_FRONT = [(-0.83, 0.955), (0.38, 0.955), (0.38, 1.335), (-0.155, 1.335)]
-SIDE_GLASS_REAR = [(0.44, 0.955), (0.93, 0.955), (0.79, 1.335), (0.44, 1.335)]
-
-STRIPE_Z0 = 0.51
-STRIPE_Z1 = 0.71
-STRIPE_OFFSET = 0.005
-STRIPE_SEGMENTS = [(-2.34, -2.14), (-1.24, 0.64), (1.56, 2.10)]
-
-
-def vk_face_mat(i, k, cy, cz):
-    """Белый кузов (крыша, стойки, капот, борта), тёмное днище/низ боков."""
-    if k in (0, 1, 7):
-        return 'TrimDark'
-    return 'BodyWhite'
+# --- стекло: точные плоские накладки на гранях кузова (без «парения») ---
+# Лобовое: грань крыши-к-капоту между сечениями -0.98 и -0.28.
+WS_BL, WS_BR = (-0.86, -0.98, 0.93), (0.86, -0.98, 0.93)
+WS_TL, WS_TR = (-0.77, -0.28, 1.44), (0.77, -0.28, 1.44)
+# Заднее: грань между сечениями 1.70 (низ) и 0.80 (верх).
+RG_BL, RG_BR = (-0.86, 1.70, 0.95), (0.86, 1.70, 0.95)
+RG_TL, RG_TR = (-0.77, 1.00, 1.44), (0.77, 1.00, 1.44)
+# Боковина кабины (между сечениями -0.28 и 1.00) — одна плоскость:
+# x(z) = 0.93 - 0.16 * (z - 0.88) / 0.56, нормаль (0.9615, 0, 0.2747).
+# Переднее боковое стекло: передняя кромка идёт вдоль A-стойки
+# (линия «belt (-0.98, 0.88) -> крыша (-0.28, 1.44)», отступ 4 см),
+# низ и верх — по поясу/крыше, зад — по B-стойке у y=0.35.
+SIDE_GLASS_FRONT = [(-0.935, 0.900), (0.37, 0.900), (0.37, 1.415), (-0.291, 1.415)]
+SIDE_GLASS_REAR = [(0.40, 0.900), (0.92, 0.900), (0.72, 1.415), (0.40, 1.415)]
 
 
-def _ellipse_xz(cx, cz, rx, rz, n=16):
-    return [(cx + rx * math.cos(2.0 * math.pi * k / n),
-             cz + rz * math.sin(2.0 * math.pi * k / n)) for k in range(n)]
+def body_side_x(z):
+    """X боковины кузова (левая половина) на высоте z: низ 0.85→0.93 к z=0.55,
+    дальше вертикально 0.93 до пояса 0.88."""
+    if z <= 0.55:
+        t = max(0.0, min(1.0, (z - 0.21) / (0.55 - 0.21)))
+        return 0.85 + 0.08 * t
+    return 0.93
 
 
-def _star_yz(cy, cz, r_out, r_in, n=5):
-    pts = []
-    for k in range(2 * n):
-        r = r_out if k % 2 == 0 else r_in
-        a = math.pi / 2.0 + math.pi * k / n
-        pts.append((cy + r * math.cos(a), cz + r * math.sin(a)))
-    return pts
+def flank_x(z):
+    """X наклонной боковины кабины (tumblehome) для боковых стёкол."""
+    return 0.93 - 0.16 * (z - 0.88) / 0.56
 
 
-def _half_w_at(y, z):
-    """Полуширина борта кузова на высоте z в сечении y (по BODY_STATIONS)."""
-    st = BODY_STATIONS
-    s0, s1, t = st[0], st[0], 0.0
-    if y <= st[0][0]:
-        pass
-    elif y >= st[-1][0]:
-        s0, s1 = st[-1], st[-1]
-    else:
-        for a, b in zip(st, st[1:]):
-            if a[0] <= y <= b[0]:
-                s0, s1 = a, b
-                t = (y - a[0]) / (b[0] - a[0])
-                break
+def _add_part(parts, name, mat, verts, faces, closed=True, bevel=0.0,
+              face_mats=None, bevel_angle=None, smooth=False,
+              bevel_segments=1):
+    parts.append({
+        'name': name,
+        'mat': face_mats if face_mats is not None else mat,
+        'verts': [tuple(float(c) for c in v) for v in verts],
+        'faces': [tuple(int(i) for i in f) for f in faces],
+        'closed': bool(closed),
+        'bevel': float(bevel),
+        'bevel_angle': bevel_angle,
+        'smooth': bool(smooth),
+        'bevel_segments': max(1, min(2, int(bevel_segments))),
+    })
 
-    def at(wi, zi):
-        return s0[zi] + (s1[zi] - s0[zi]) * t, \
-               (s0[wi] + (s1[wi] - s0[wi]) * t) * 0.5
-    zb, wb = at(2, 1)
-    zm, wm = at(4, 3)
-    zl, wl = at(6, 5)
-    zt, wt = at(8, 7)
-    prof = [(zb, wb), (zm, wm), (zl, wl), (zt, wt)]
-    if z <= prof[0][0]:
-        return prof[0][1]
-    for (za, wa), (zb_, wb_) in zip(prof, prof[1:]):
-        if z <= zb_:
-            u = (z - za) / (zb_ - za) if zb_ > za else 0.0
-            return wa + (wb_ - wa) * u
-    return prof[-1][1]
+def add_box(parts, name, mat, center, size, bevel=0.0, smooth=False,
+            bevel_segments=1):
+    cx, cy, cz = center
+    hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
+    verts = [
+        (cx - hx, cy - hy, cz - hz), (cx + hx, cy - hy, cz - hz),
+        (cx + hx, cy + hy, cz - hz), (cx - hx, cy + hy, cz - hz),
+        (cx - hx, cy - hy, cz + hz), (cx + hx, cy - hy, cz + hz),
+        (cx + hx, cy + hy, cz + hz), (cx - hx, cy + hy, cz + hz),
+    ]
+    faces = [
+        (0, 3, 2, 1), (4, 5, 6, 7),
+        (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7),
+    ]
+    _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel,
+              smooth=smooth, bevel_segments=bevel_segments)
+
+def add_loft(parts, name, mat, stations, bevel=0.0, face_mat_fn=None,
+             smooth=False, bevel_segments=1):
+    """Замкнутая оболочка-лофт по поперечным 8-точечным сечениям.
+    face_mat_fn(centroid_y) -> имя материала для каждой грани (если задан)."""
+    verts = []
+    rings = []
+    for (y, zb, wb, zm, wm, zl, wl, zt, wt) in stations:
+        hb, hm, hl, ht = wb / 2.0, wm / 2.0, wl / 2.0, wt / 2.0
+        section = [
+            (-hb, zb), (hb, zb), (hm, zm), (hl, zl),
+            (ht, zt), (-ht, zt), (-hl, zl), (-hm, zm),
+        ]
+        ring = []
+        for x, z in section:
+            ring.append(len(verts))
+            verts.append((x, y, z))
+        rings.append(ring)
+    n = 8
+    faces = []
+    for i in range(len(rings) - 1):
+        a = rings[i]
+        b = rings[i + 1]
+        for k in range(n):
+            k2 = (k + 1) % n
+            # Кабина (сечения -0.98 -> -0.28): боковая грань «пояс->крыша»
+            # иначе скручена винтом. Режем её по диагонали «пояс спереди —
+            # крыша сзади»: нижний треугольник ложится ровно в плоскость
+            # боковины кабины (одна плоскость со стёклами), верхний —
+            # узкая A-стойка вдоль края лобового.
+            if i == 3 and k == 3:
+                faces.append((a[k], a[k2], b[k2]))
+                faces.append((a[k], b[k2], b[k]))
+            elif i == 3 and k == 5:
+                faces.append((a[k], a[k2], b[k]))
+                faces.append((a[k2], b[k2], b[k]))
+            else:
+                faces.append((a[k], a[k2], b[k2], b[k]))
+    faces.append(tuple(reversed(rings[0])))
+    faces.append(tuple(rings[-1]))
+    face_mats = None
+    if face_mat_fn is not None:
+        face_mats = []
+        for f in faces:
+            cy = sum(verts[i][1] for i in f) / float(len(f))
+            face_mats.append(face_mat_fn(cy))
+    _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel,
+              face_mats=face_mats, smooth=smooth, bevel_segments=bevel_segments)
 
 
-def add_flank_poly(parts, name, mat, side, pts_yz, offset=0.005):
-    """Полигон-накладка на борту с учётом сужения кузова к носу и корме."""
-    def px(y, z):
-        return side * (_half_w_at(y, z) + offset)
+def _newell_orient(pts, normal_hint):
+    nx = ny = nz = 0.0
+    m = len(pts)
+    for i in range(m):
+        x1, y1, z1 = pts[i]
+        x2, y2, z2 = pts[(i + 1) % m]
+        nx += (y1 - y2) * (z1 + z2)
+        ny += (z1 - z2) * (x1 + x2)
+        nz += (x1 - x2) * (y1 + y2)
+    sign = 1.0
+    if nx * normal_hint[0] + ny * normal_hint[1] + nz * normal_hint[2] < 0.0:
+        sign = -1.0
+    return sign
 
-    cy = sum(p[0] for p in pts_yz) / len(pts_yz)
-    cz = sum(p[1] for p in pts_yz) / len(pts_yz)
-    ring = [(px(y, z), y, z) for (y, z) in pts_yz]
-    verts = [(px(cy, cz), cy, cz)] + ring
-    n = len(ring)
-    faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
-    nx = 0.0
-    for f in faces:
-        p0, p1, p2 = verts[f[0]], verts[f[1]], verts[f[2]]
-        e1 = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
-        e2 = (p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2])
-        nx += e1[1] * e2[2] - e1[2] * e2[1]
-    if nx * side < 0.0:
-        faces = [(a, c, b) for (a, b, c) in faces]
-    _add_part(parts, name, mat, verts, faces, closed=False)
 
+def add_flat_quad(parts, name, mat, pts, normal_hint):
+    if _newell_orient(pts, normal_hint) < 0.0:
+        pts = list(reversed(pts))
+    _add_part(parts, name, mat, pts, [tuple(range(len(pts)))], closed=False)
+
+
+def _lerp3(a, b, t):
+    return (a[0] + (b[0] - a[0]) * t,
+            a[1] + (b[1] - a[1]) * t,
+            a[2] + (b[2] - a[2]) * t)
+
+
+def _quad_pt(bl, br, tl, tr, s, t):
+    b = _lerp3(bl, br, s)
+    tp = _lerp3(tl, tr, s)
+    return _lerp3(b, tp, t)
+
+
+def add_glass_on_face(parts, name, mat, bl, br, tl, tr, s0, s1, t0, t1,
+                      normal_hint, offset=0.006):
+    """Плоское стекло-накладка внутри плоской трапециевидной грани кузова:
+    (s,t) — доли вдоль/вверх по грани; сдвиг по нормали на offset."""
+    corner = [
+        _quad_pt(bl, br, tl, tr, s0, t0),
+        _quad_pt(bl, br, tl, tr, s1, t0),
+        _quad_pt(bl, br, tl, tr, s1, t1),
+        _quad_pt(bl, br, tl, tr, s0, t1),
+    ]
+    ax, ay, az = (corner[1][0] - corner[0][0], corner[1][1] - corner[0][1],
+                  corner[1][2] - corner[0][2])
+    bx, by, bz = (corner[3][0] - corner[0][0], corner[3][1] - corner[0][1],
+                  corner[3][2] - corner[0][2])
+    nx, ny, nz = ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
+    nl = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+    nx, ny, nz = nx / nl, ny / nl, nz / nl
+    if nx * normal_hint[0] + ny * normal_hint[1] + nz * normal_hint[2] < 0.0:
+        nx, ny, nz = -nx, -ny, -nz
+    pts = [(p[0] + nx * offset, p[1] + ny * offset, p[2] + nz * offset)
+           for p in corner]
+    add_flat_quad(parts, name, mat, pts, normal_hint)
+
+
+def add_flat_yz_poly(parts, name, mat, side, pts_yz, x_of_z, offset=0.008):
+    """Плоский полигон в плоскости YZ на боковине (side=±1), x по функции z."""
+    pts3 = [(side * (x_of_z(z) + offset), y, z) for (y, z) in pts_yz]
+    add_flat_quad(parts, name, mat, pts3, (side, 0.0, 0.0))
+
+
+BODY_SIDE_KNEE_Z = 0.55      # перегиб боковины: наклон снизу -> вертикаль выше
+
+
+def _clip_poly_z(pts_yz, z_cut, keep_above):
+    """Sutherland-Hodgman: часть полигона с z >= z_cut или z <= z_cut."""
+    out = []
+    m = len(pts_yz)
+    for i in range(m):
+        a = pts_yz[i]
+        b = pts_yz[(i + 1) % m]
+        da = a[1] - z_cut
+        db = b[1] - z_cut
+        ina = da >= -1e-9 if keep_above else da <= 1e-9
+        inb = db >= -1e-9 if keep_above else db <= 1e-9
+        if ina:
+            out.append(a)
+        if ina != inb:
+            t = da / (da - db)
+            out.append((a[0] + (b[0] - a[0]) * t, z_cut))
+    return out
+
+
+def add_body_panel_poly(parts, name, mat, side, pts_yz, offset=0.004):
+    """Накладка на боковине кузова (колёсный колодец): полигон режется по
+    перегибу боковины z=0.55; каждая половина кладётся веером треугольников
+    на x = body_side_x(z) + offset. Плоско, без скрученных n-гонов."""
+    for keep_above in (False, True):
+        poly = _clip_poly_z(pts_yz, BODY_SIDE_KNEE_Z, keep_above)
+        if len(poly) < 3:
+            continue
+        cy = sum(p[0] for p in poly) / len(poly)
+        cz = sum(p[1] for p in poly) / len(poly)
+        ring = [(side * (body_side_x(z) + offset), y, z) for (y, z) in poly]
+        center = (side * (body_side_x(cz) + offset), cy, cz)
+        verts = [center] + ring
+        n = len(ring)
+        faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+        nx = 0.0
+        for f in faces:
+            p0, p1, p2 = verts[f[0]], verts[f[1]], verts[f[2]]
+            e1 = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
+            e2 = (p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2])
+            nx += e1[1] * e2[2] - e1[2] * e2[1]
+        if nx * side < 0.0:
+            faces = [(a, c, b) for (a, b, c) in faces]
+        _add_part(parts, name, mat, verts, faces, closed=False)
+
+
+def _extrude_x_profile(x0, x1, poly_yz, mat, verts, faces, face_mats):
+    """Выдавливает 2D-профиль (y,z) вдоль X: торец-торец + боковины."""
+    n = len(poly_yz)
+    base = len(verts)
+    for x in (x0, x1):
+        for (y, z) in poly_yz:
+            verts.append((x, y, z))
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append((base + i, base + j, base + n + j, base + n + i))
+        face_mats.append(mat)
+    faces.append(tuple(base + i for i in range(n - 1, -1, -1)))
+    face_mats.append(mat)
+    faces.append(tuple(base + n + i for i in range(n)))
+    face_mats.append(mat)
+
+
+def add_police_lightbar(parts, name, cols, cx, cy, z0):
+    """Мигалка на крыше как один цельный объект-меш с деталями:
+    тёмный плинтус-основание + ряд цветных «линз» (скошенные торцы/верх)
+    + тёмные рёбра-разделители между секциями. Всё — грани одного меша,
+    общие стыки без зазоров."""
+    verts, faces, face_mats = [], [], []
+    half_len = 0.53
+    x0, x1 = cx - half_len, cx + half_len
+
+    # плинтус (чуть шире и ниже бруса)
+    base_prof = [
+        (cy - 0.140, z0 - 0.004), (cy + 0.140, z0 - 0.004),
+        (cy + 0.140, z0 + 0.026), (cy + 0.124, z0 + 0.042),
+        (cy - 0.124, z0 + 0.042), (cy - 0.140, z0 + 0.026),
+    ]
+    _extrude_x_profile(x0 - 0.022, x1 + 0.022, base_prof, 'TrimDark',
+                       verts, faces, face_mats)
+
+    # линзы секций: трапециевидный профиль со скосом верха и низа
+    z_lo = z0 + 0.042
+    z_hi = z0 + 0.130
+    y_lo, y_hi = cy - 0.115, cy + 0.115
+    c_top, c_bot = 0.034, 0.012
+    lens_prof = [
+        (y_lo, z_lo + c_bot), (y_lo + c_bot, z_lo),
+        (y_hi - c_bot, z_lo), (y_hi, z_lo + c_bot),
+        (y_hi, z_hi - c_top), (y_hi - c_top, z_hi),
+        (y_lo + c_top, z_hi), (y_lo, z_hi - c_top),
+    ]
+    # ребро-разделитель: уже и ниже линзы, тёмное
+    rib_w = 0.010
+    n = len(cols)
+    mod_w = ((x1 - x0) - rib_w * (n - 1)) / float(n)
+    rib_prof = [
+        (y_lo + 0.016, z_lo), (y_hi - 0.016, z_lo),
+        (y_hi - 0.016, z_lo + 0.078), (y_hi - 0.034, z_lo + 0.094),
+        (y_lo + 0.034, z_lo + 0.094), (y_lo + 0.016, z_lo + 0.078),
+    ]
+    cur = x0
+    for k, m in enumerate(cols):
+        _extrude_x_profile(cur, cur + mod_w, lens_prof, m,
+                           verts, faces, face_mats)
+        cur += mod_w
+        if k < n - 1:
+            _extrude_x_profile(cur, cur + rib_w, rib_prof, 'TrimDark',
+                               verts, faces, face_mats)
+            cur += rib_w
+
+    _add_part(parts, name, cols[0], verts, faces, closed=True, bevel=0.0,
+              face_mats=face_mats)
+
+
+def add_hex_prism_x(parts, name, mat, cx, cy, cz, radius, width):
+    """Шестигранная призма, ось X; плоский верх и низ (углы 0,60,…)."""
+    hw = width / 2.0
+    verts = []
+    for k in range(6):
+        a = math.radians(60.0 * k)
+        y = cy + radius * math.cos(a)
+        z = cz + radius * math.sin(a)
+        verts.append((cx - hw, y, z))
+        verts.append((cx + hw, y, z))
+    faces = [
+        tuple(2 * k for k in range(5, -1, -1)),
+        tuple(2 * k + 1 for k in range(6)),
+    ]
+    for k in range(6):
+        j = (k + 1) % 6
+        faces.append((2 * k, 2 * j, 2 * j + 1, 2 * k + 1))
+    _add_part(parts, name, mat, verts, faces, closed=True)
+
+def add_arch_flare(parts, name, mat, side, axle_y, x_in=0.915, x_out=0.948):
+    """Угловатая накладка-«бровь» колёсной арки: дуга над верхом колеса."""
+    outer = [(-0.430, 0.500), (-0.360, 0.640), (-0.200, 0.740),
+             (0.200, 0.740), (0.360, 0.640), (0.430, 0.500)]
+    inner = [(-0.340, 0.500), (-0.280, 0.610), (-0.150, 0.685),
+             (0.150, 0.685), (0.280, 0.610), (0.340, 0.500)]
+    n = len(outer)
+    xi = side * x_in
+    xo = side * x_out
+    verts = []
+    for (dy, z) in outer:
+        verts.append((xi, axle_y + dy, z))
+        verts.append((xo, axle_y + dy, z))
+    for (dy, z) in inner:
+        verts.append((xi, axle_y + dy, z))
+        verts.append((xo, axle_y + dy, z))
+
+    def O(i, x):
+        return 2 * i + (1 if x else 0)
+
+    def I(i, x):
+        return 2 * n + 2 * i + (1 if x else 0)
+
+    faces = []
+    for i in range(n - 1):
+        faces.append((O(i, 0), O(i + 1, 0), I(i + 1, 0), I(i, 0)))
+        faces.append((O(i, 1), I(i, 1), I(i + 1, 1), O(i + 1, 1)))
+        faces.append((O(i, 0), O(i, 1), O(i + 1, 1), O(i + 1, 0)))
+        faces.append((I(i, 0), I(i + 1, 0), I(i + 1, 1), I(i, 1)))
+    faces.append((O(0, 0), I(0, 0), I(0, 1), O(0, 1)))
+    faces.append((O(n - 1, 0), O(n - 1, 1), I(n - 1, 1), I(n - 1, 0)))
+    _add_part(parts, name, mat, verts, faces, closed=True)
 
 def add_cyl_axis(parts, name, mat, p0, p1, r, n=12, smooth=True):
     """Цилиндр вдоль произвольной оси p0->p1 (n-гранная призма)."""
@@ -217,8 +499,8 @@ def add_cyl_axis(parts, name, mat, p0, p1, r, n=12, smooth=True):
 def add_horn(parts, name, throat, direction, length, r0, r1, n=14,
              outer_mat='HornGray', rim_mat='HornRim', inner_mat='HornInner',
              cap_mat='HornDark'):
-    """Громкоговоритель-рупор: усечённый конус с раструбом, ободком, светлым
-    нутром и тёмным диском-драйвером в глубине раструба."""
+    """Громкоговоритель-рупор: усечённый конус с раструбом, ободком и тёмным
+    нутром (виден изнутри), сферическая заглушка у горловины."""
     dx, dy, dz = direction
     dl = math.sqrt(dx * dx + dy * dy + dz * dz) or 1.0
     dx, dy, dz = dx / dl, dy / dl, dz / dl
@@ -272,537 +554,143 @@ def add_horn(parts, name, throat, direction, length, r0, r1, n=14,
               face_mats=face_mats, smooth=True)
 
 
-def body_side_x(z):
-    """X боковины кузова на высоте z: низ 0.86→0.94 к z=0.50, дальше вертикально."""
-    if z <= BODY_SIDE_KNEE_Z:
-        t = max(0.0, min(1.0, (z - 0.24) / (BODY_SIDE_KNEE_Z - 0.24)))
-        return 0.85 + 0.08 * t
-    return 0.93
-
-
-def flank_x(z):
-    """X наклонной боковины кабины (tumblehome) для боковых стёкол."""
-    return 0.93 - 0.32 * (z - 0.93)
-
-
-def _add_part(parts, name, mat, verts, faces, closed=True, bevel=0.0,
-              face_mats=None, bevel_angle=None, smooth=False,
-              bevel_segments=1):
-    parts.append({
-        'name': name,
-        'mat': face_mats if face_mats is not None else mat,
-        'verts': [tuple(float(c) for c in v) for v in verts],
-        'faces': [tuple(int(i) for i in f) for f in faces],
-        'closed': bool(closed),
-        'bevel': float(bevel),
-        'bevel_angle': bevel_angle,
-        'smooth': bool(smooth),
-        'bevel_segments': max(1, min(2, int(bevel_segments))),
-    })
-
-
-def add_box(parts, name, mat, center, size, bevel=0.0, smooth=False,
-            bevel_segments=1):
-    cx, cy, cz = center
-    hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
-    verts = [
-        (cx - hx, cy - hy, cz - hz), (cx + hx, cy - hy, cz - hz),
-        (cx + hx, cy + hy, cz - hz), (cx - hx, cy + hy, cz - hz),
-        (cx - hx, cy - hy, cz + hz), (cx + hx, cy - hy, cz + hz),
-        (cx + hx, cy + hy, cz + hz), (cx - hx, cy + hy, cz + hz),
-    ]
-    faces = [
-        (0, 3, 2, 1), (4, 5, 6, 7),
-        (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7),
-    ]
-    _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel,
-              smooth=smooth, bevel_segments=bevel_segments)
-
-
-def add_loft(parts, name, mat, stations, bevel=0.0, face_mat_fn=None,
-             smooth=False, bevel_segments=1):
-    """Замкнутая оболочка-лофт по поперечным 8-точечным сечениям.
-    face_mat_fn(i, k, cy, cz) -> имя материала грани:
-    i — секция (между станцией i и i+1; -1 / len-1 — торцы),
-    k — полоса сечения 0..7 (0 днище, 1/7 низ боков, 2/6 борта,
-    3/5 плечи/кабина, 4 верх), cy/cz — центроид грани."""
-    verts = []
-    rings = []
-    for (y, zb, wb, zm, wm, zl, wl, zt, wt) in stations:
-        hb, hm, hl, ht = wb / 2.0, wm / 2.0, wl / 2.0, wt / 2.0
-        section = [
-            (-hb, zb), (hb, zb), (hm, zm), (hl, zl),
-            (ht, zt), (-ht, zt), (-hl, zl), (-hm, zm),
-        ]
-        ring = []
-        for x, z in section:
-            ring.append(len(verts))
-            verts.append((x, y, z))
-        rings.append(ring)
-    n = 8
-    faces = []
-    face_ik = []
-    for i in range(len(rings) - 1):
-        a = rings[i]
-        b = rings[i + 1]
-        for k in range(n):
-            k2 = (k + 1) % n
-            # Секция лобового (станция 4 -> 5): боковая грань «пояс->крыша»
-            # скручена винтом — режем по диагонали «пояс спереди — крыша сзади».
-            if i == 4 and k == 3:
-                faces.append((a[k], a[k2], b[k2]))
-                face_ik.append((i, k))
-                faces.append((a[k], b[k2], b[k]))
-                face_ik.append((i, k))
-            elif i == 4 and k == 5:
-                faces.append((a[k], a[k2], b[k]))
-                face_ik.append((i, k))
-                faces.append((a[k2], b[k2], b[k]))
-                face_ik.append((i, k))
-            else:
-                faces.append((a[k], a[k2], b[k2], b[k]))
-                face_ik.append((i, k))
-    faces.append(tuple(reversed(rings[0])))
-    face_ik.append((-1, -1))
-    faces.append(tuple(rings[-1]))
-    face_ik.append((len(rings) - 1, -1))
-    face_mats = None
-    if face_mat_fn is not None:
-        face_mats = []
-        for f, (fi, fk) in zip(faces, face_ik):
-            cy = sum(verts[j][1] for j in f) / float(len(f))
-            cz = sum(verts[j][2] for j in f) / float(len(f))
-            face_mats.append(face_mat_fn(fi, fk, cy, cz))
-    _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel,
-              face_mats=face_mats, smooth=smooth, bevel_segments=bevel_segments)
-
-
-def _newell_orient(pts, normal_hint):
-    nx = ny = nz = 0.0
-    m = len(pts)
-    for i in range(m):
-        x1, y1, z1 = pts[i]
-        x2, y2, z2 = pts[(i + 1) % m]
-        nx += (y1 - y2) * (z1 + z2)
-        ny += (z1 - z2) * (x1 + x2)
-        nz += (x1 - x2) * (y1 + y2)
-    if nx * normal_hint[0] + ny * normal_hint[1] + nz * normal_hint[2] < 0.0:
-        return -1.0
-    return 1.0
-
-
-def add_flat_quad(parts, name, mat, pts, normal_hint):
-    if _newell_orient(pts, normal_hint) < 0.0:
-        pts = list(reversed(pts))
-    _add_part(parts, name, mat, pts, [tuple(range(len(pts)))], closed=False)
-
-
-def _lerp3(a, b, t):
-    return (a[0] + (b[0] - a[0]) * t,
-            a[1] + (b[1] - a[1]) * t,
-            a[2] + (b[2] - a[2]) * t)
-
-
-def _quad_pt(bl, br, tl, tr, s, t):
-    b = _lerp3(bl, br, s)
-    tp = _lerp3(tl, tr, s)
-    return _lerp3(b, tp, t)
-
-
-def add_glass_on_face(parts, name, mat, bl, br, tl, tr, s0, s1, t0, t1,
-                      normal_hint, offset=0.007):
-    """Плоское стекло-накладка внутри плоской трапециевидной грани кузова:
-    (s,t) — доли вдоль/вверх по грани; сдвиг по нормали на offset."""
-    corner = [
-        _quad_pt(bl, br, tl, tr, s0, t0),
-        _quad_pt(bl, br, tl, tr, s1, t0),
-        _quad_pt(bl, br, tl, tr, s1, t1),
-        _quad_pt(bl, br, tl, tr, s0, t1),
-    ]
-    ax, ay, az = (corner[1][0] - corner[0][0], corner[1][1] - corner[0][1],
-                  corner[1][2] - corner[0][2])
-    bx, by, bz = (corner[3][0] - corner[0][0], corner[3][1] - corner[0][1],
-                  corner[3][2] - corner[0][2])
-    nx, ny, nz = ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
-    nl = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
-    nx, ny, nz = nx / nl, ny / nl, nz / nl
-    if nx * normal_hint[0] + ny * normal_hint[1] + nz * normal_hint[2] < 0.0:
-        nx, ny, nz = -nx, -ny, -nz
-    pts = [(p[0] + nx * offset, p[1] + ny * offset, p[2] + nz * offset)
-           for p in corner]
-    add_flat_quad(parts, name, mat, pts, normal_hint)
-
-
-def _clip_poly_z(pts_yz, z_cut, keep_above):
-    """Sutherland-Hodgman: часть полигона с z >= z_cut или z <= z_cut."""
-    out = []
-    m = len(pts_yz)
-    for i in range(m):
-        a = pts_yz[i]
-        b = pts_yz[(i + 1) % m]
-        da = a[1] - z_cut
-        db = b[1] - z_cut
-        ina = da >= -1e-9 if keep_above else da <= 1e-9
-        inb = db >= -1e-9 if keep_above else db <= 1e-9
-        if ina:
-            out.append(a)
-        if ina != inb:
-            t = da / (da - db)
-            out.append((a[0] + (b[0] - a[0]) * t, z_cut))
-    return out
-
-
-def add_body_panel_poly(parts, name, mat, side, pts_yz, offset=0.004):
-    """Накладка на боковине кузова: полигон режется по перегибу боковины
-    z=BODY_SIDE_KNEE_Z; каждая половина кладётся веером на x=body_side_x(z)."""
-    for keep_above in (False, True):
-        poly = _clip_poly_z(pts_yz, BODY_SIDE_KNEE_Z, keep_above)
-        if len(poly) < 3:
-            continue
-        cy = sum(p[0] for p in poly) / len(poly)
-        cz = sum(p[1] for p in poly) / len(poly)
-        ring = [(side * (body_side_x(z) + offset), y, z) for (y, z) in poly]
-        center = (side * (body_side_x(cz) + offset), cy, cz)
-        verts = [center] + ring
-        n = len(ring)
-        faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
-        nx = 0.0
-        for f in faces:
-            p0, p1, p2 = verts[f[0]], verts[f[1]], verts[f[2]]
-            e1 = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
-            e2 = (p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2])
-            nx += e1[1] * e2[2] - e1[2] * e2[1]
-        if nx * side < 0.0:
-            faces = [(a, c, b) for (a, b, c) in faces]
-        _add_part(parts, name, mat, verts, faces, closed=False)
-
-
-def _extrude_x_profile(x0, x1, poly_yz, mat, verts, faces, face_mats):
-    """Выдавливает 2D-профиль (y,z) вдоль X: торцы + боковины."""
-    n = len(poly_yz)
-    base = len(verts)
-    for x in (x0, x1):
-        for (y, z) in poly_yz:
-            verts.append((x, y, z))
-    for i in range(n):
-        j = (i + 1) % n
-        faces.append((base + i, base + j, base + n + j, base + n + i))
-        face_mats.append(mat)
-    faces.append(tuple(base + i for i in range(n - 1, -1, -1)))
-    face_mats.append(mat)
-    faces.append(tuple(base + n + i for i in range(n)))
-    face_mats.append(mat)
-
-
-def add_police_lightbar(parts, name, cols, cx, cy, z0, weights=None):
-    """Мигалка на крыше одним цельным мешем: тёмный плинтус + цветные линзы
-    со скосами + тёмные рёбра между секциями. Классический длинный бар."""
-    verts, faces, face_mats = [], [], []
-    half_len = 0.600
-    x0, x1 = cx - half_len, cx + half_len
-
-    by = 0.136
-    base_prof = [
-        (cy - by, z0 - 0.004), (cy + by, z0 - 0.004),
-        (cy + by, z0 + 0.024), (cy + by - 0.016, z0 + 0.042),
-        (cy - by + 0.016, z0 + 0.042), (cy - by, z0 + 0.024),
-    ]
-    _extrude_x_profile(x0 - 0.022, x1 + 0.022, base_prof, 'TrimDark',
-                       verts, faces, face_mats)
-
-    z_lo = z0 + 0.042
-    z_hi = z0 + 0.128
-    ly = 0.110
-    y_lo, y_hi = cy - ly, cy + ly
-    c_top, c_bot = 0.032, 0.012
-    lens_prof = [
-        (y_lo, z_lo + c_bot), (y_lo + c_bot, z_lo),
-        (y_hi - c_bot, z_lo), (y_hi, z_lo + c_bot),
-        (y_hi, z_hi - c_top), (y_hi - c_top, z_hi),
-        (y_lo + c_top, z_hi), (y_lo, z_hi - c_top),
-    ]
-    rib_w = 0.010
-    n = len(cols)
-    if weights is None:
-        weights = [1.0] * n
-    total_w = (x1 - x0) - rib_w * (n - 1)
-    rib_prof = [
-        (y_lo + 0.016, z_lo), (y_hi - 0.016, z_lo),
-        (y_hi - 0.016, z_lo + 0.062), (y_hi - 0.034, z_lo + 0.082),
-        (y_lo + 0.034, z_lo + 0.082), (y_lo + 0.016, z_lo + 0.062),
-    ]
-    cur = x0
-    for k, m in enumerate(cols):
-        mod_w = total_w * float(weights[k]) / float(sum(weights))
-        _extrude_x_profile(cur, cur + mod_w, lens_prof, m,
-                           verts, faces, face_mats)
-        cur += mod_w
-        if k < n - 1:
-            _extrude_x_profile(cur, cur + rib_w, rib_prof, 'TrimDark',
-                               verts, faces, face_mats)
-            cur += rib_w
-    _add_part(parts, name, cols[0], verts, faces, closed=True, bevel=0.0,
-              face_mats=face_mats)
-
-
-def add_hex_prism_x(parts, name, mat, cx, cy, cz, radius, width):
-    """Шестигранная призма, ось X; плоский верх и низ (углы 0,60,…)."""
-    hw = width / 2.0
-    verts = []
-    for k in range(6):
-        a = math.radians(60.0 * k)
-        y = cy + radius * math.cos(a)
-        z = cz + radius * math.sin(a)
-        verts.append((cx - hw, y, z))
-        verts.append((cx + hw, y, z))
-    faces = [
-        tuple(2 * k for k in range(5, -1, -1)),
-        tuple(2 * k + 1 for k in range(6)),
-    ]
-    for k in range(6):
-        j = (k + 1) % 6
-        faces.append((2 * k, 2 * j, 2 * j + 1, 2 * k + 1))
-    _add_part(parts, name, mat, verts, faces, closed=True)
-
-
-def add_arch_flare(parts, name, mat, side, axle_y, x_in=0.915, x_out=0.948):
-    """Угловатая накладка-«бровь» колёсной арки: дуга над верхом колеса."""
-    outer = [(-0.430, 0.500), (-0.360, 0.640), (-0.200, 0.740),
-             (0.200, 0.740), (0.360, 0.640), (0.430, 0.500)]
-    inner = [(-0.340, 0.500), (-0.280, 0.610), (-0.150, 0.685),
-             (0.150, 0.685), (0.280, 0.610), (0.340, 0.500)]
-    n = len(outer)
-    xi = side * x_in
-    xo = side * x_out
-    verts = []
-    for (dy, z) in outer:
-        verts.append((xi, axle_y + dy, z))
-        verts.append((xo, axle_y + dy, z))
-    for (dy, z) in inner:
-        verts.append((xi, axle_y + dy, z))
-        verts.append((xo, axle_y + dy, z))
-
-    def O(i, x):
-        return 2 * i + (1 if x else 0)
-
-    def I(i, x):
-        return 2 * n + 2 * i + (1 if x else 0)
-
-    faces = []
-    for i in range(n - 1):
-        faces.append((O(i, 0), O(i + 1, 0), I(i + 1, 0), I(i, 0)))
-        faces.append((O(i, 1), I(i, 1), I(i + 1, 1), O(i + 1, 1)))
-        faces.append((O(i, 0), O(i, 1), O(i + 1, 1), O(i + 1, 0)))
-        faces.append((I(i, 0), I(i + 1, 0), I(i + 1, 1), I(i, 1)))
-    faces.append((O(0, 0), I(0, 0), I(0, 1), O(0, 1)))
-    faces.append((O(n - 1, 0), O(n - 1, 1), I(n - 1, 1), I(n - 1, 0)))
-    _add_part(parts, name, mat, verts, faces, closed=True)
-
-
-def classic_face_mat(i, k, cy, cz):
-    """Раскраска оболочки: чёрный кузов, тёмное днище/низ боков, белая
-    крыша и белые стойки кабины (классическая чёрно-белая ливрея)."""
-    if i in (4, 5, 6) and k in (3, 4, 5):
-        return 'BodyWhite'
-    if k in (0, 1, 7):
-        return 'TrimDark'
-    return 'BodyBlack'
-
-
-def _xform2(pts, cy, cz, s):
-    return [(cy + (p[0] - cy) * s, cz + (p[1] - cz) * s) for p in pts]
-
-
-# ---------------------------------------------------------------------------
-#  Сборка машины
-# ---------------------------------------------------------------------------
-
-
 def build_car_parts():
     parts = []
 
-    # --- единый кузов + кабина: белый, тёмный низ ---
-    add_loft(parts, 'Body', 'BodyWhite', BODY_STATIONS, bevel=0.016,
-             face_mat_fn=vk_face_mat, smooth=True, bevel_segments=2)
+    # --- единая оболочка кузов + кабина; узкие фаски (1.4 см) — грани чёткие.
+    #     Полиция: концы (капот/корма, y<-0.98 и y>1.00) чёрные, середина белая ---
+    def body_mat(cy):
+        return 'BodyBlack' if (cy < -0.98 or cy > 1.00) else 'BodyWhite'
 
-    # --- стёкла ---
+    add_loft(parts, 'Body', 'BodyWhite', BODY_STATIONS, bevel=0.016,
+             face_mat_fn=body_mat, smooth=True, bevel_segments=2)
+
+    # --- стёкла: плоские накладки ровно на гранях, с рамкой кузова вокруг ---
     add_glass_on_face(parts, 'Windshield', 'GlassWindshield',
-                      (-0.86, -0.85, 0.955), (0.86, -0.85, 0.955),
-                      (-0.76, -0.14, 1.36), (0.76, -0.14, 1.36),
-                      0.07, 0.93, 0.06, 0.95, (0.0, -0.42, 0.86))
+                      WS_BL, WS_BR, WS_TL, WS_TR,
+                      0.028, 0.972, 0.065, 0.945, (0.0, -0.59, 0.81))
     add_glass_on_face(parts, 'RearGlass', 'GlassRear',
-                      (-0.86, 1.60, 0.97), (0.86, 1.60, 0.97),
-                      (-0.76, 0.96, 1.36), (0.76, 0.96, 1.36),
-                      0.10, 0.90, 0.07, 0.93, (0.0, 0.52, 0.80))
+                      RG_BL, RG_BR, RG_TL, RG_TR,
+                      0.09, 0.91, 0.075, 0.93, (0.0, 0.49, 0.87))
+
+    # --- боковые стёкла: две панели на плоскости боковины кабины, стойка B ---
     for side, sname in ((1.0, 'L'), (-1.0, 'R')):
-        hint = (side * 0.9517, 0.0, 0.3070)
+        hint = (side * 0.9615, 0.0, 0.2747)
         for pname, quad in (('Front', SIDE_GLASS_FRONT), ('Rear', SIDE_GLASS_REAR)):
-            pts = [(side * (flank_x(z) + 0.0065), y, z + 0.002) for (y, z) in quad]
+            pts = []
+            for (y, z) in quad:
+                pts.append((side * (flank_x(z) + 0.0065), y, z + 0.0018))
             add_flat_quad(parts, 'SideGlass_%s_%s' % (sname, pname), 'GlassSide',
                           pts, hint)
 
-    # --- тёмное жабо под лобовым ---
-    add_box(parts, 'CowlVent', 'TrimDark', (0.0, -0.888, 0.957),
-            (1.30, 0.05, 0.014), bevel=0.004)
+    # --- тёмное жабо (накладка) под лобовым на капоте ---
+    add_box(parts, 'CowlVent', 'TrimDark', (0.0, -1.03, 0.930),
+            (0.98, 0.05, 0.016), bevel=0.004)
 
-    # --- синяя полоса Victoria Police по бортам + звезда на двери ---
-    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        for n, (ya, yb) in enumerate(STRIPE_SEGMENTS):
-            poly = [(ya, STRIPE_Z0), (yb, STRIPE_Z0),
-                    (yb, STRIPE_Z1), (ya, STRIPE_Z1)]
-            add_flank_poly(parts, 'Stripe_%d_%s' % (n, tag), 'BodyBlue',
-                           side, poly, offset=STRIPE_OFFSET + 0.002)
-        star = _star_yz(-0.16, 0.808, 0.082, 0.032, 5)
-        add_body_panel_poly(parts, 'Star_' + tag, 'BodyBlue', side, star,
-                            offset=0.0065)
-
-    # --- перед: раздельная решётка (две половины, хром-перемычка, эмблема),
-    #     сдвоенные квадратные фары, чёрный бампер с хром-полосой и номером ---
-    FACE_Y = -2.56
+    # --- перед: плоские накладки на самой грани кузова (y=-2.21), как стёкла:
+    #     решётка трапецией, фары с зазорами сверху/снизу, на внешнем конце
+    #     фары — янтарный сектор заподлицо, продолжение на углу кузова ---
+    FACE_Y = -2.21
 
     def front_panel(name, mat, pts_xz, offset=0.006):
         pts = [(x, FACE_Y - offset, z) for (x, z) in pts_xz]
         add_flat_quad(parts, name, mat, pts, (0.0, -1.0, 0.0))
 
-    # рамка решётки
-    front_panel('GrilleFrame', 'ChromeTrim', [
-        (-0.360, 0.560), (0.360, 0.560), (0.360, 0.790), (-0.360, 0.790),
-    ], offset=0.006)
-    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        x0, x1 = 0.045 * side, 0.336 * side
-        front_panel('Grille_' + tag, 'TrimDark', [
-            (x0, 0.582), (x1, 0.582), (x1, 0.768), (x0, 0.768),
-        ], offset=0.008)
-        for k, bz in enumerate((0.606, 0.640, 0.674, 0.708, 0.742)):
-            front_panel('GrilleBar_%s_%d' % (tag, k), 'ChromeTrim', [
-                (x0 + 0.008 * side, bz - 0.007),
-                (x1 - 0.008 * side, bz - 0.007),
-                (x1 - 0.008 * side, bz + 0.007),
-                (x0 + 0.008 * side, bz + 0.007),
-            ], offset=0.010)
-    # вертикальная перемычка-разделитель по центру
-    front_panel('GrilleSplit', 'ChromeTrim', [
-        (-0.042, 0.560), (0.042, 0.560), (0.042, 0.790), (-0.042, 0.790),
-    ], offset=0.013)
-    # эмблема Holden (красно-хромовый овал) на перемычке
-    front_panel('HoldenBadgeBase', 'ChromeTrim',
-                _ellipse_xz(0.0, 0.676, 0.040, 0.052, 16), offset=0.015)
-    front_panel('HoldenBadge', 'HoldenRed',
-                _ellipse_xz(0.0, 0.676, 0.028, 0.038, 16), offset=0.017)
+    Z0, Z1 = 0.454, 0.722           # решётка: низ за бампером, верх у капота
+    GX0, GX1 = 0.40, 0.46           # решётка: полужение внизу / вверху
 
-    # сдвоенные квадратные фары (внутренняя + наружная на сторону)
+    def grille_x(z):
+        return GX0 + (GX1 - GX0) * (z - Z0) / (Z1 - Z0)
+
+    front_panel('Grille', 'TrimDark', [
+        (-GX0, Z0), (GX0, Z0), (GX1, Z1), (-GX1, Z1),
+    ])
+    front_panel('GrilleTopTrim', 'ChromeTrim', [
+        (-GX1 - 0.004, Z1 - 0.024), (GX1 + 0.004, Z1 - 0.024),
+        (GX1 + 0.004, Z1 - 0.006), (-GX1 - 0.004, Z1 - 0.006),
+    ], offset=0.009)
+    front_panel('GrilleDivider', 'ChromeTrim', [
+        (-0.017, Z0 + 0.012), (0.017, Z0 + 0.012),
+        (0.017, Z1 - 0.030), (-0.017, Z1 - 0.030),
+    ], offset=0.009)
+    # фары: с зазорами кузова сверху и снизу, скошены к решётке и к углу;
+    # цельная кремовая накладка от решётки до самого угла — без янтаря
+    HL_B, HL_B_OUT, HL_T_IN, HL_T_OUT = 0.494, 0.502, 0.672, 0.705
+    HL_X_OUT_B, HL_X_OUT_T = 0.814, 0.782
+    gx_b, gx_t = grille_x(HL_B), grille_x(HL_T_IN)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        for htag, xa, xb in (('In', 0.384, 0.548), ('Out', 0.570, 0.800)):
-            front_panel('HeadlightFrame_%s_%s' % (htag, tag), 'ChromeTrim', [
-                (side * xa, 0.566), (side * xb, 0.566),
-                (side * xb, 0.784), (side * xa, 0.784),
-            ], offset=0.006)
-            ix0, ix1 = xa + 0.014, xb - 0.014
-            front_panel('Headlight_%s_%s' % (htag, tag), 'HeadlightCream', [
-                (side * ix0, 0.580), (side * ix1, 0.580),
-                (side * ix1, 0.770), (side * ix0, 0.770),
-            ], offset=0.008)
-            # горизонтальная рифлёная полоска в фаре
-            front_panel('HeadlightRib_%s_%s' % (htag, tag), 'ChromeTrim', [
-                (side * ix0, 0.669), (side * ix1, 0.669),
-                (side * ix1, 0.681), (side * ix0, 0.681),
-            ], offset=0.010)
-        # янтарный поворотник на углу крыла
-        add_box(parts, 'CornerLamp_' + tag, 'Amber',
-                (side * 0.862, -2.485, 0.690), (0.030, 0.075, 0.105),
-                bevel=0.004)
+        front_panel('Headlight_' + tag, 'HeadlightCream', [
+            (side * gx_b, HL_B), (side * HL_X_OUT_B, HL_B_OUT),
+            (side * HL_X_OUT_T, HL_T_OUT), (side * gx_t, HL_T_IN),
+        ])
         add_box(parts, 'SideMarker_' + tag, 'Amber',
-                (side * 0.922, -2.24, 0.640), (0.024, 0.075, 0.032),
-                bevel=0.005)
+                (side * 0.930, -0.82, 0.740), (0.028, 0.075, 0.038), bevel=0.005)
 
-    # чёрный пластиковый передний бампер + хром-полоса + номер
-    add_box(parts, 'FrontBumper', 'BumperPlastic', (0.0, -2.585, 0.420),
-            (1.90, 0.160, 0.155), bevel=0.045, smooth=True, bevel_segments=2)
-    add_box(parts, 'FrontBumperStrip', 'ChromeTrim', (0.0, -2.672, 0.474),
-            (1.84, 0.018, 0.028), bevel=0.006, smooth=True, bevel_segments=2)
-    add_box(parts, 'FrontPlateFrame', 'TrimDark', (0.0, -2.676, 0.420),
-            (0.385, 0.016, 0.135), bevel=0.004)
-    add_box(parts, 'FrontPlate', 'PlateWhite', (0.0, -2.686, 0.420),
-            (0.355, 0.010, 0.112), bevel=0.003)
-
-    # --- ручки дверей, зеркала ---
-    mir_y, mir_z = -0.78, 0.985
-    mir_x = flank_x(mir_z) + 0.065
-    for side, sname in ((1.0, 'L'), (-1.0, 'R')):
-        add_box(parts, 'DoorHandle_' + sname, 'BumperPlastic',
-                (side * 0.942, 0.02, 0.845), (0.018, 0.115, 0.025),
-                bevel=0.006, smooth=True, bevel_segments=2)
-        add_box(parts, 'Mirror_' + sname, 'BumperPlastic',
-                (side * mir_x, mir_y, mir_z), (0.105, 0.068, 0.070),
-                bevel=0.016, smooth=True, bevel_segments=2)
-        add_box(parts, 'MirrorGlass_' + sname, 'MirrorGlass',
-                (side * mir_x, mir_y + 0.0355, mir_z), (0.082, 0.008, 0.048),
-                bevel=0.004)
-
-    # --- зад: обёрнутые красно-янтарные фонари, тёмная панель с номером,
-    #     хром-полоса, чёрный бампер ---
-    add_box(parts, 'TailPanel', 'TrimDark', (0.0, 2.362, 0.720),
-            (0.520, 0.020, 0.150), bevel=0.006)
+    # --- зад: красные фонари, ниша и рамка номера ---
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'Taillight_' + tag, 'TailRed',
-                (side * 0.665, 2.363, 0.715), (0.370, 0.030, 0.130),
-                bevel=0.012, smooth=True, bevel_segments=2)
-        add_box(parts, 'TailAmber_' + tag, 'Amber',
-                (side * 0.468, 2.363, 0.715), (0.050, 0.030, 0.130),
-                bevel=0.008, smooth=True, bevel_segments=2)
-        # обёрнутая боковая часть фонаря на крыле
-        add_box(parts, 'TailWrap_' + tag, 'TailRed',
-                (side * 0.884, 2.292, 0.715), (0.026, 0.115, 0.125),
-                bevel=0.010, smooth=True, bevel_segments=2)
-        add_box(parts, 'TailWrapAmber_' + tag, 'Amber',
-                (side * 0.886, 2.226, 0.680), (0.026, 0.045, 0.055),
-                bevel=0.008, smooth=True, bevel_segments=2)
-    add_box(parts, 'TailTrim', 'ChromeTrim', (0.0, 2.366, 0.794),
-            (1.560, 0.012, 0.016), bevel=0.004)
+                (side * 0.58, 2.215, 0.70), (0.38, 0.05, 0.095), bevel=0.012)
+    add_box(parts, 'PlateRecess', 'TrimDark', (0.0, 2.218, 0.62),
+            (0.40, 0.02, 0.13), bevel=0.006)
+    add_box(parts, 'Plate', 'BumperGray', (0.0, 2.229, 0.62),
+            (0.33, 0.014, 0.09), bevel=0.004)
 
-    def rear_panel(name, mat, pts_xz, offset=0.006):
-        pts = [(x, 2.360 + offset, z) for (x, z) in pts_xz]
-        add_flat_quad(parts, name, mat, pts, (0.0, 1.0, 0.0))
+    # --- зеркала: один блок у основания стойки + светлая грань зеркала ---
+    mir_y, mir_z = -0.925, 0.945
+    mir_x = flank_x(mir_z) + 0.058
+    for side, sname in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'Mirror_' + sname, 'BodyBlack',
+                (side * mir_x, mir_y, mir_z), (0.112, 0.075, 0.080), bevel=0.012)
+        add_box(parts, 'MirrorGlass_' + sname, 'MirrorGlass',
+                (side * mir_x, mir_y + 0.0385, mir_z), (0.090, 0.008, 0.058),
+                bevel=0.004)
 
-    rear_panel('RearBadgeBase', 'ChromeTrim',
-               _ellipse_xz(0.0, 0.836, 0.062, 0.026, 16), offset=0.008)
-    rear_panel('RearBadge', 'HoldenRed',
-               _ellipse_xz(0.0, 0.836, 0.046, 0.016, 16), offset=0.010)
-
-    add_box(parts, 'RearBumper', 'BumperPlastic', (0.0, 2.400, 0.420),
-            (1.90, 0.160, 0.155), bevel=0.045, smooth=True, bevel_segments=2)
-    add_box(parts, 'RearBumperStrip', 'ChromeTrim', (0.0, 2.487, 0.474),
-            (1.84, 0.018, 0.028), bevel=0.006, smooth=True, bevel_segments=2)
-    add_box(parts, 'RearPlateFrame', 'TrimDark', (0.0, 2.372, 0.720),
-            (0.385, 0.012, 0.135), bevel=0.004)
-    add_box(parts, 'RearPlate', 'PlateWhite', (0.0, 2.379, 0.720),
-            (0.355, 0.008, 0.112), bevel=0.003)
-
-    # --- антенна на багажнике + выхлопная труба ---
-    add_box(parts, 'AntennaBase', 'TrimDark', (-0.68, 1.76, 0.992),
-            (0.05, 0.05, 0.03), bevel=0.006)
-    add_box(parts, 'Antenna', 'TrimDark', (-0.68, 1.76, 1.22),
-            (0.014, 0.014, 0.44), bevel=0.002)
-    add_box(parts, 'Exhaust', 'ChromeDark', (-0.52, 2.42, 0.275),
-            (0.060, 0.140, 0.050), bevel=0.012, smooth=True, bevel_segments=2)
-
-    # --- арки: тёмный колодец + белая «бровь» сверху ---
-    well_rel = [(-0.375, -0.068), (-0.375, 0.117), (-0.340, 0.204),
-                (-0.272, 0.298), (-0.146, 0.371), (0.146, 0.371),
-                (0.272, 0.298), (0.340, 0.204), (0.375, 0.117),
-                (0.375, -0.068)]
+    # --- бамперы-брусья со скошенными углами + тёмная нижняя губа;
+    #     на переднем бампере — плоские янтарные поворотники по краям ---
+    add_box(parts, 'FrontBumper', 'BodyBlack', (0.0, -2.200, 0.357),
+            (1.90, 0.160, 0.200), bevel=0.032, smooth=True, bevel_segments=2)
+    add_box(parts, 'FrontLip', 'TrimDark', (0.0, -2.215, 0.235),
+            (1.50, 0.100, 0.055), bevel=0.010)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_arch_flare(parts, 'ArchFront_' + tag, 'BodyWhite', side,
-                       AXLE_FRONT_Y, x_in=0.905, x_out=0.938)
-        add_arch_flare(parts, 'ArchRear_' + tag, 'BodyWhite', side,
-                       AXLE_REAR_Y, x_in=0.905, x_out=0.938)
+        add_box(parts, 'FrontIndicator_' + tag, 'Amber',
+                (side * 0.785, -2.281, 0.325), (0.150, 0.012, 0.052),
+                bevel=0.004)
+    add_box(parts, 'RearBumper', 'BodyBlack', (0.0, 2.20, 0.375),
+            (1.82, 0.16, 0.16), bevel=0.028, smooth=True, bevel_segments=2)
+    add_box(parts, 'RearLip', 'TrimDark', (0.0, 2.24, 0.283),
+            (1.06, 0.06, 0.05), bevel=0.010)
+
+    # --- кромка крышки багажника (чёткая светлая линия у основания стекла) ---
+    add_box(parts, 'TrunkLip', 'BodyBlack', (0.0, 1.705, 0.955),
+            (1.58, 0.05, 0.022), bevel=0.006, smooth=True, bevel_segments=2)
+
+    # --- мигалка на крыше: один цельный меш — тёмный плинтус, 5 цветных
+    #     линз со скосами (красный–синий–белый–синий–красный) и тёмные
+    #     рёбра только на стыках разных цветов ---
+    add_police_lightbar(
+        parts, 'Lightbar',
+        ['LightRed', 'LightBlue', 'LightWhite', 'LightBlue', 'LightRed'],
+        0.0, -0.10, 1.438)
+
+    # --- арки: тёмный колодец по форме боковины + белая «бровь» сверху ---
+    # Проём арки: верх идёт ровно по внутренней дуге белой «брови»,
+    # низ уходит к порогу; плоскость — на 3 мм наружу боковины, но
+    # глубже наружной грани шины (0.940), чтобы шина всегда была впереди.
+    well_rel = [(-0.385, -0.070), (-0.385, 0.120), (-0.350, 0.210),
+                (-0.280, 0.307), (-0.150, 0.382), (0.150, 0.382),
+                (0.280, 0.307), (0.350, 0.210), (0.385, 0.120),
+                (0.385, -0.070)]
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_arch_flare(parts, 'ArchFront_' + tag, 'BodyBlack', side,
+                       AXLE_FRONT_Y)
+        add_arch_flare(parts, 'ArchRear_' + tag, 'BodyBlack', side,
+                       AXLE_REAR_Y)
         for axle_y, atag in ((AXLE_FRONT_Y, 'F'), (AXLE_REAR_Y, 'R')):
             pts = [(axle_y + dy, WHEEL_Z + dz) for (dy, dz) in well_rel]
             add_body_panel_poly(parts, 'WheelWell_%s_%s' % (atag, tag),
                                 'WheelWell', side, pts, offset=0.004)
 
-    # --- колёса: 6-гранные шины, серебристый штампованный диск, тёмное кольцо,
-    #     хром-колпак ---
+    # --- колёса: 6-гранные призмы + 6-гранные ступицы; низ шин на Z=0 ---
     wheels = [
         ('FL', 1.0, AXLE_FRONT_Y),
         ('FR', -1.0, AXLE_FRONT_Y),
@@ -813,33 +701,32 @@ def build_car_parts():
         add_hex_prism_x(parts, 'Wheel_' + tag + '_Tire', 'TireBlack',
                         side * WHEEL_X, y, WHEEL_Z, WHEEL_R, TIRE_WIDTH)
         add_hex_prism_x(parts, 'Wheel_' + tag + '_Rim', 'RimSilver',
-                        side * HUB_X, y, WHEEL_Z, HUB_R, HUB_WIDTH)
+                        side * HUB_X, y, WHEEL_Z, HUB_R, 0.024)
         add_hex_prism_x(parts, 'Wheel_' + tag + '_RimRing', 'RimDark',
-                        side * (HUB_X + 0.004), y, WHEEL_Z, 0.145, HUB_WIDTH)
+                        side * (HUB_X + 0.004), y, WHEEL_Z, 0.145, 0.024)
         add_hex_prism_x(parts, 'Wheel_' + tag + '_Cap', 'ChromeTrim',
-                        side * (HUB_X + 0.008), y, WHEEL_Z, 0.090, HUB_WIDTH)
+                        side * (HUB_X + 0.008), y, WHEEL_Z, 0.090, 0.024)
 
-    # --- багажник на крыше: продольные рейлинги, 3 поперечины, ножки ---
-    rail_z = 1.435
+    # --- багажник на крыше + громкоговоритель-рупор (как на фото) ---
+    rail_z = 1.500
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'RackRail_' + tag, 'RackDark',
-                (side * 0.540, 0.44, rail_z), (0.035, 1.05, 0.035),
+                (side * 0.550, 0.58, rail_z), (0.035, 0.70, 0.035),
                 bevel=0.010, smooth=True, bevel_segments=2)
-        for k, fy in enumerate((-0.02, 0.90)):
+        for k, fy in enumerate((0.29, 0.87)):
             add_box(parts, 'RackFoot_%d_%s' % (k, tag), 'RackDark',
-                    (side * 0.540, fy, 1.404), (0.065, 0.085, 0.055),
+                    (side * 0.550, fy, 1.462), (0.065, 0.085, 0.055),
                     bevel=0.010, smooth=True, bevel_segments=2)
-    for k, by in enumerate((-0.03, 0.44, 0.90)):
+    for k, by in enumerate((0.26, 0.58, 0.90)):
         add_box(parts, 'RackBar_%d' % k, 'RackDark',
                 (0.0, by, rail_z), (1.15, 0.032, 0.032),
                 bevel=0.010, smooth=True, bevel_segments=2)
 
-    # --- громкоговоритель-рупор на кронштейне (как на фото) ---
-    HORN_THROAT = (0.0, 0.64, 1.595)
-    HORN_DIR = (-0.24, -0.90, 0.36)
-    HORN_LEN = 0.76
+    HORN_THROAT = (0.0, 0.82, 1.630)
+    HORN_DIR = (-0.22, -0.92, 0.33)
+    HORN_LEN = 0.78
     add_horn(parts, 'LoudspeakerHorn', HORN_THROAT, HORN_DIR, HORN_LEN,
-             0.082, 0.290, n=14)
+             0.085, 0.300, n=14)
     dl = math.sqrt(sum(c * c for c in HORN_DIR))
     d = tuple(c / dl for c in HORN_DIR)
     p_drv0 = tuple(HORN_THROAT[i] - d[i] * 0.30 for i in range(3))
@@ -849,54 +736,36 @@ def build_car_parts():
     add_cyl_axis(parts, 'LoudspeakerDriverCap', 'HornDark',
                  tuple(p_drv0[i] - d[i] * 0.02 for i in range(3)), p_drv0,
                  0.084, n=12)
-    add_box(parts, 'HornBracket', 'RackDark', (0.03, 0.74, 1.500),
+    add_box(parts, 'HornBracket', 'RackDark', (0.03, 0.88, 1.515),
             (0.085, 0.180, 0.190), bevel=0.022, smooth=True, bevel_segments=2)
-    add_box(parts, 'HornBracketBase', 'RackDark', (0.03, 0.74, 1.440),
+    add_box(parts, 'HornBracketBase', 'RackDark', (0.03, 0.88, 1.480),
             (0.170, 0.240, 0.045), bevel=0.012, smooth=True, bevel_segments=2)
-    add_box(parts, 'AmpBox', 'RackDark', (0.0, 0.935, 1.490),
+    add_box(parts, 'AmpBox', 'RackDark', (0.0, 0.42, 1.552),
             (0.440, 0.130, 0.095), bevel=0.020, smooth=True, bevel_segments=2)
 
-    # --- пара маячков на передней поперечине багажника ---
-    for side, tag, mat in ((-1.0, 'Red', 'BeaconRed'), (1.0, 'Blue', 'BeaconBlue')):
-        add_box(parts, 'BeaconBase_' + tag, 'RackDark',
-                (side * 0.31, -0.03, 1.485), (0.105, 0.105, 0.050),
-                bevel=0.012, smooth=True, bevel_segments=2)
-        add_box(parts, 'BeaconLens_' + tag, mat,
-                (side * 0.31, -0.03, 1.550), (0.082, 0.082, 0.078),
-                bevel=0.024, smooth=True, bevel_segments=2)
+    # --- антенна на багажнике ---
+    add_box(parts, 'AntennaBase', 'TrimDark', (-0.66, 1.86, 0.955),
+            (0.05, 0.05, 0.03), bevel=0.006)
+    add_box(parts, 'Antenna', 'TrimDark', (-0.66, 1.86, 1.19),
+            (0.014, 0.014, 0.44), bevel=0.002)
 
     return parts
 
 
 PARTS = build_car_parts()
 
-# Надписи ливреи (Victoria Police):
+# Надписи ливреи на боковине (как у полицейского SUV v7):
 # (имя, текст, материал, x-плоскость, y-центр, z-низ, ширина, высота, наклон,
-#  межбуквенный интервал, жирность).
+#  межбуквенный интервал, жирность). Белая середина кузова: y -0.98..1.00 —
+# там чёрные POLICE и INTERCEPTOR; на чёрной задней четверти — белая 911.
 LIVERY_TEXT = [
-    ('Text_Police_Door', 'POLICE', 'LetterWhite', 0.941, -0.16, 0.535,
-     0.560, 0.132, 0.0, 0.96, 0.030),
-    ('Text_Victoria_Rear', 'VICTORIA POLICE', 'LetterBlue', 0.941, 1.88,
-     0.758, 0.640, 0.092, 0.0, 0.78, 0.024),
+    ('Text_Police', 'POLICE', 'BodyBlack', 0.938, -0.02, 0.645, 1.55, 0.175, 0.22,
+     0.84, 0.036),
+    ('Text_Interceptor', 'INTERCEPTOR', 'BodyBlack', 0.938, -0.02, 0.560,
+     0.78, 0.060, 0.18, 0.94, 0.030),
+    ('Text_911', '911', 'LetterWhite', 0.938, 1.80, 0.620, 0.20, 0.085, 0.18,
+     0.90, 0.030),
 ]
-
-# Номер спереди: (заголовок, основной текст, центры/ширины)
-PLATE_HEADER = ('VICTORIA', 0.443, 0.190, 0.014)
-PLATE_MAIN = ('VIC 421', 0.372, 0.235, 0.048)
-
-
-def _add_plate_text(materials, parent=None):
-    objs = []
-    htxt, hz, hw, hh = PLATE_HEADER
-    mtxt, mz, mw, mh = PLATE_MAIN
-    y_face = -2.692
-    objs.append(_make_front_text_mesh(
-        'PlateText_Header', htxt, 'PlateInk', materials,
-        y_face, 0.0, hz, hw, hh, space=1.05, parent=parent))
-    objs.append(_make_front_text_mesh(
-        'PlateText_Main', mtxt, 'PlateInk', materials,
-        y_face, 0.0, mz, mw, mh, space=1.02, parent=parent))
-    return objs
 
 
 def count_triangles(parts):
@@ -1092,7 +961,6 @@ def _mesh_object(name, verts, faces, materials, mat_key, flat=True,
     bpy.context.scene.collection.objects.link(obj)
     return obj
 
-
 def _flat_poly_object(name, pts, materials, mat_key):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(pts, [], [tuple(range(len(pts)))])
@@ -1189,72 +1057,6 @@ def _add_livery(materials, parent=None):
                 x_plane, yc, zb, tw, th, shear=sh, fatten=ft, space=sp,
                 parent=parent))
     return objs
-
-
-def _make_front_text_mesh(name, text, mat_key, materials, y_plane,
-                          x_center, z_center, target_w, target_h,
-                          shear=0.0, fatten=0.012, space=1.0, parent=None):
-    """Надпись на передней плоскости (лицом к -Y): строка читается слева
-    направо при взгляде спереди (направление строки = +X)."""
-    cu = bpy.data.curves.new(name, 'FONT')
-    cu.body = text
-    cu.size = 1.0
-    cu.shear = shear
-    cu.offset = fatten
-    cu.space_character = space
-    cu.extrude = 0.0
-    cu.align_x = 'LEFT'
-    cu.align_y = 'BOTTOM_BASELINE'
-    try:
-        cu.resolution_u = 4
-    except Exception:
-        pass
-    obj = bpy.data.objects.new(name, cu)
-    bpy.context.scene.collection.objects.link(obj)
-
-    for o in list(bpy.context.selected_objects):
-        o.select_set(False)
-    bpy.context.view_layer.objects.active = obj
-    obj.select_set(True)
-    bpy.ops.object.convert(target='MESH')
-    obj = bpy.context.view_layer.objects.active
-
-    vs = obj.data.vertices
-    min_x = min(v.co.x for v in vs)
-    max_x = max(v.co.x for v in vs)
-    min_y = min(v.co.y for v in vs)
-    max_y = max(v.co.y for v in vs)
-    sx = target_w / max(1e-6, (max_x - min_x))
-    sy = target_h / max(1e-6, (max_y - min_y))
-    mx = (min_x + max_x) / 2.0
-
-    ex = (1.0, 0.0, 0.0)
-    ey = (0.0, 0.0, 1.0)
-    ez = (0.0, -1.0, 0.0)
-    origin = (x_center, y_plane, z_center - target_h / 2.0)
-    m = mathutils.Matrix((
-        (ex[0], ey[0], ez[0], origin[0]),
-        (ex[1], ey[1], ez[1], origin[1]),
-        (ex[2], ey[2], ez[2], origin[2]),
-        (0.0, 0.0, 0.0, 1.0),
-    ))
-    local = mathutils.Matrix.Translation((-mx, -min_y, 0.0))
-    scale = mathutils.Matrix.Diagonal((sx, sy, 1.0, 1.0))
-    obj.matrix_world = m @ scale @ local
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-
-    obj.data.materials.append(materials[mat_key])
-    for poly in obj.data.polygons:
-        poly.use_smooth = False
-    try:
-        obj.visible_shadow = False
-    except Exception:
-        pass
-    if parent is not None:
-        obj.parent = parent
-    return obj
 
 
 def _setup_world(scene):
@@ -1393,15 +1195,13 @@ def build_scene():
 
     for part in PARTS:
         _mesh_object(part['name'], part['verts'], part['faces'], materials,
-                     part['mat'], flat=not part.get('smooth', False),
-                     closed=part['closed'],
+                     part['mat'], flat=True, closed=part['closed'],
                      bevel=part.get('bevel', 0.0),
                      bevel_angle=part.get('bevel_angle'),
                      smooth=part.get('smooth', False),
                      bevel_segments=part.get('bevel_segments', 1))
 
     _add_livery(materials)
-    _add_plate_text(materials)
 
     _setup_sun(scene, target)
     _setup_camera(scene, target, ortho, to_cam)
