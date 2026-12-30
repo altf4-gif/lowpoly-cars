@@ -39,6 +39,7 @@
 | Бронированный полицейский грузовик SWAT v2 (версия 2) v35 | `lowpoly_swat_truck_v35.py` | `render_v35.png` | `export_swat_truck_v35.py` → `swat_truck_v35.*` | кабина и короб соединены единой крышей-козырьком: крыша короба продолжается вперёд над кабиной и лобовым стеклом во всю ширину, на переднем крае козырька — красно-бело-синяя световая балка, лобовое стекло выше в защитной решётке, янтарные габариты на торце козырька; остальное как в v28 (капот с решёткой и отбойником, бампер с жёлто-чёрными полосами, короб с дверью и жалюзи, SWAT / POLICE на бортах, капоте и корме, 6-гранные колёса) |
 | Бронированный полицейский грузовик SWAT v3 (версия 3) v36 | `lowpoly_swat_truck_v36.py` | `render_v36.png` | `export_swat_truck_v36.py` → `swat_truck_v36.*` | полностью по референсу, узел «кабина — короб»: крыша кабины поднята и влита в козырёк короба (единая крыша без зазора), козырёк во всю ширину нависает над стеклом с балкой на переднем крае и тремя янтарными габаритами; лобовое стекло в рамной решётке-клетке; угловые бронестойки на стыке кабины и короба; расширенные арки передних колёс; табличка-знак на двери кабины; выше окно кабины; остальное как в v28/v35 |
 | Полицейский мотоцикл NYPD (Police Motorcycle, touring) v37 | `lowpoly_police_motorcycle_v37.py` | `render_v37.png` | `export_police_motorcycle_v37.py` → `police_motorcycle_v37.*` | белый touring-мотоцикл в стиле NYPD: белый обтекатель-«батвинг» с тёмной надписью POLICE и тёмным ветровиком, хромавая фара с синим (справа) и красным (слева) проблесковыми огнями и янтарными поворотниками, белый бак с золотым щитом-печатью NYPD, белое переднее крыло, чёрные жёсткие кофры с белой надписью POLICE и хромовыми дугами, чёрный задний кофр на багажнике с синим/красным фонарями, чёрное седло, хромовый V-twin (цилиндры с рёбрами, круглые крышки воздухоочистителя и первичной передачи), двойной хромовый выхлоп, хромовые вилки и руль с зеркалами, 6-гранные колёса серии |
+| Полицейский катер NYPD (Harbor Patrol, POLICE / MARINE 1) v39 | `lowpoly_police_boat_v39.py` | `render_v39.png` | `export_police_boat_v39.py` → `police_boat_v39.*` | тёмно-синий катер: серебристо-белая полоса по борту с чёрной надписью POLICE, белая MARINE 1 на тёмно-синей кормовой части борта, серебристая каюта с тёмными окнами и щитом-эмблемой NYPD на борту, белая крыша с козырьком, носовые и кормовые леера, белый радиолокатор и световая балка (красный/белый/синий) на крыше, прожектор, мачта с флагом США и антеннами, два подвесных мотора на транце, люки на палубе, кнехты, ходовые огни |
 
 ## Сборка
 
@@ -99,16 +100,20 @@ blender -b --factory-startup -P lowpoly_swat_truck_v36.py    # рендер rend
 blender -b --factory-startup -P export_swat_truck_v36.py     # swat_truck_v36.blend / .glb / .fbx
 blender -b --factory-startup -P lowpoly_police_motorcycle_v37.py  # рендер render_v37.png
 blender -b --factory-startup -P export_police_motorcycle_v37.py   # police_motorcycle_v37.blend / .glb / .fbx
+blender -b --factory-startup -P lowpoly_police_boat_v39.py      # рендер render_v39.png
+blender -b --factory-startup -P export_police_boat_v39.py       # police_boat_v39.blend / .glb / .fbx
 ```
 
 Экспортные скрипты собирают иерархию для движка: корень (`PoliceCrownVic` / `PolicePickup` /
-`PoliceSUV` / `PoliceSUVHorn` / `Solaris` / `PoliceCorvette` / `PoliceSmart` / `PrisonBus` / `TaxiPoliceCrownVic` / `PoliceAventador` / `PoliceCybertruck` / `PoliceTwizy` / `PoliceCrownVicClassic` / `PolicePatrolVintage` / `PoliceChevyVintage` / `SheriffMonsterTruck` / `VictoriaPoliceFalconXF` / `VictoriaPoliceSolarisHorn` / `NypdPoliceTruck` / `VintagePoliceSedan` / `VintagePoliceSedanHorn` / `PolicePickupHorn` / `PoliceCrownVicHorn` / `SheriffCrownVicHorn` / `PoliceMotorcycle`) → `Chassis` (кузов и детали) + `Steer_FL/FR` → `Wheel_FL/FR`
+`PoliceSUV` / `PoliceSUVHorn` / `Solaris` / `PoliceCorvette` / `PoliceSmart` / `PrisonBus` / `TaxiPoliceCrownVic` / `PoliceAventador` / `PoliceCybertruck` / `PoliceTwizy` / `PoliceCrownVicClassic` / `PolicePatrolVintage` / `PoliceChevyVintage` / `SheriffMonsterTruck` / `VictoriaPoliceFalconXF` / `VictoriaPoliceSolarisHorn` / `NypdPoliceTruck` / `VintagePoliceSedan` / `VintagePoliceSedanHorn` / `PolicePickupHorn` / `PoliceCrownVicHorn` / `SheriffCrownVicHorn` / `PoliceMotorcycle` / `NypdBoat`) → `Chassis` (кузов и детали) + `Steer_FL/FR` → `Wheel_FL/FR`
 (пивоты колёс в центре оси) + `Wheel_RL/RR`; анимация `WheelsSpin` (NLA-дорожка,
 24 кадра, 24 fps, вращение вокруг X).
 
 Вертолёт v13: корень `PoliceHeli` → `Chassis` + `RotorMain` (пivot на оси несущего винта,
 вращение вокруг Z) + `RotorTail` (pivot втулки рулевого винта, вращение вокруг X);
 NLA-дорожки `RotorSpin` / `TailRotorSpin`, 24 кадра, 24 fps.
+
+Катер v39: корень `NypdBoat` → `Hull` (корпус, каюта, крыша, леера, моторы, палуба и надписи ливреи; без анимации).
 
 ## Стиль (кратко)
 
