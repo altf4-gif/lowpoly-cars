@@ -489,7 +489,7 @@ def cyber_face_mat(i, k, cy, cz):
         return 'BodyWhite'                # белая дверь
     if i == 2:
         if k == 4:
-            return 'GlassRoof'            # стеклянная крыша
+            return 'TrimDark'             # чёрная окантовка стекла крыши
         if k in (3, 5):
             return 'TrimDark'             # чёрная рамка/стойки стёкол
         return 'BodyWhite'                # белая дверь
@@ -526,6 +526,13 @@ def build_car_parts():
                       WS_BL, WS_BR, WS_TL, WS_TR,
                       0.045, 0.955, 0.035, 0.965, (0.0, -0.6, 1.0),
                       offset=0.008)
+
+    # --- стеклянная крыша: накладка в чёрной окантовке (рамка по периметру) ---
+    add_glass_on_face(parts, 'RoofGlass', 'GlassRoof',
+                      (-0.69, -0.40, 1.81), (0.69, -0.40, 1.81),
+                      (-0.735, 0.62, 1.62), (0.735, 0.62, 1.62),
+                      0.06, 0.94, 0.06, 0.94, (0.0, 0.19, 1.0),
+                      offset=0.007)
 
     # --- боковые стёкла: переднее и заднее в чёрной рамке, B-стойка;
     #     пик/угол стёкол смещён к переду ---
@@ -609,17 +616,38 @@ def build_car_parts():
     add_box(parts, 'TailgateTrim', 'TrimDark', (0.0, 2.487, 1.070),
             (1.30, 0.014, 0.030), bevel=0.004)
 
-    # --- крыша: мигалка синий–белый–синий на рейлинге, блок и антенны ---
+    # --- крыша: мигалка на кронштейнах-ножках с поперечной балкой и
+    #     болтами, кабель по стеклу к блоку на опорной плите, антенны ---
     add_police_lightbar(
         parts, 'Lightbar', ['LightBlue', 'LightWhite', 'LightBlue'],
-        0.0, -0.25, 1.815, weights=[0.36, 0.28, 0.36])
-    add_box(parts, 'LightbarRail', 'TrimDark', (0.0, -0.25, 1.775),
-            (1.12, 0.28, 0.075), bevel=0.008)
-    add_box(parts, 'RoofUnit', 'TrimDark', (0.0, 0.30, 1.675),
-            (0.42, 0.16, 0.10), bevel=0.010)
+        0.0, -0.22, 1.860, weights=[0.36, 0.28, 0.36])
+    add_box(parts, 'LightbarRail', 'TrimDark', (0.0, -0.22, 1.842),
+            (1.10, 0.20, 0.030), bevel=0.006)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'LightbarFoot_' + tag, 'PushBarGray',
+                (side * 0.40, -0.22, 1.790), (0.14, 0.22, 0.075), bevel=0.012)
+        add_box(parts, 'LightbarBolt_' + tag, 'ChromeTrim',
+                (side * 0.40, -0.323, 1.842), (0.035, 0.012, 0.035),
+                bevel=0.003)
+
+    def roof_z_at(y):
+        return 1.81 - (0.19 / 1.02) * (y + 0.40)
+
+    add_flat_quad(parts, 'RoofCable', 'TrimDark', [
+        (0.20, -0.12, roof_z_at(-0.12) + 0.020),
+        (0.25, -0.12, roof_z_at(-0.12) + 0.020),
+        (0.25, 0.20, roof_z_at(0.20) + 0.020),
+        (0.20, 0.20, roof_z_at(0.20) + 0.020),
+    ], (0.0, 0.19, 1.0))
+    add_box(parts, 'RoofUnitBase', 'PushBarGray', (0.0, 0.30, 1.676),
+            (0.50, 0.22, 0.035), bevel=0.005)
+    add_box(parts, 'RoofUnit', 'TrimDark', (0.0, 0.30, 1.735),
+            (0.40, 0.15, 0.095), bevel=0.010)
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'AntennaBase_' + tag, 'PushBarGray',
+                (side * 0.33, 0.37, 1.675), (0.045, 0.045, 0.030), bevel=0.005)
         add_box(parts, 'Antenna_' + tag, 'TrimDark',
-                (side * 0.33, 0.37, 1.88), (0.014, 0.014, 0.42), bevel=0.002)
+                (side * 0.33, 0.37, 1.90), (0.014, 0.014, 0.42), bevel=0.002)
         add_box(parts, 'RearSideMarker_' + tag, 'TailRed',
                 (side * 0.990, 2.33, 0.74), (0.030, 0.10, 0.040), bevel=0.004)
 
