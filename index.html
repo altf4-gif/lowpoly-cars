@@ -165,7 +165,7 @@ section.cat[hidden]{display:none}
 
 <main id="top">
   <div class="hero">
-    <p><strong>Коллекция моделей</strong> в стиле chamfered low-poly для RimWorld (Blender). Рендеры 1200×800, EEVEE, фон #5C8249. Нажмите на картинку — откроется просмотр с перелистыванием (← →, свайпы, Home/End, Esc), фильтр по категориям — в шапке.</p>
+    <p><strong>Коллекция моделей</strong> в стиле chamfered low-poly для RimWorld (Blender). Рендеры 1200×800, EEVEE, фон #5C8249. Нажмите на картинку — откроется просмотр с перелистыванием (← →, свайпы, Home/End, Esc), фильтр по категориям — в шапке. Кнопка <b>3D ↻</b> (в карточке и в просмотре) открывает объёмную модель: тяните мышью, чтобы вращать, колесо или щипок — приблизить.</p>
   </div>
 
   <section class="cat" id="cat-sedan" data-cat="sedan">
@@ -553,6 +553,8 @@ section.cat[hidden]{display:none}
 
 <button class="totop" id="totop" type="button" aria-label="Наверх">&#8593;</button>
 
+<script src="models_data.js"></script>
+<script src="glb-viewer.js"></script>
 <script>
 (function(){
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -640,6 +642,13 @@ section.cat[hidden]{display:none}
       var n = document.createElement('a'); n.className = 'lnk dl'; n.href = a.href; n.textContent = a.textContent;
       lbLinks.appendChild(n);
     });
+    var glb = c.querySelector('.links a[href$=".glb"]');
+    if (glb && window.Car3D){
+      var b3 = document.createElement('button'); b3.type = 'button';
+      b3.className = 'lnk v3d'; b3.setAttribute('data-view3d', glb.getAttribute('href'));
+      b3.textContent = '3D ↻'; b3.title = 'Открыть 3D-модель: вращение и приближение';
+      lbLinks.appendChild(b3);
+    }
     preload(idx + 1); preload(idx - 1);
   }
   function openLb(card){
