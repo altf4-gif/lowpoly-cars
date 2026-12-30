@@ -89,10 +89,12 @@ BODY_STATIONS = [
 ]
 
 WHEEL_R = 0.355
-WHEEL_N = 16
-WHEEL_Z = WHEEL_R * math.cos(math.pi / WHEEL_N)   # плоский низ шины на Z=0
+WHEEL_Z = WHEEL_R * math.sin(math.radians(60.0))  # плоский низ 6-гранника на Z=0
 WHEEL_X = 0.830
 TIRE_WIDTH = 0.240
+HUB_R = 0.215
+HUB_WIDTH = 0.020
+HUB_X = 0.953
 AXLE_FRONT_Y = -1.50
 AXLE_REAR_Y = 1.42
 
@@ -435,6 +437,26 @@ def _star_pts(cy, cz, r, n=5, inner=0.42):
     return pts
 
 
+def add_hex_prism_x(parts, name, mat, cx, cy, cz, radius, width):
+    """Шестигранная призма, ось X; плоский верх и низ (углы 0,60,…)."""
+    hw = width / 2.0
+    verts = []
+    for k in range(6):
+        a = math.radians(60.0 * k)
+        y = cy + radius * math.cos(a)
+        z = cz + radius * math.sin(a)
+        verts.append((cx - hw, y, z))
+        verts.append((cx + hw, y, z))
+    faces = [
+        tuple(2 * k for k in range(5, -1, -1)),
+        tuple(2 * k + 1 for k in range(6)),
+    ]
+    for k in range(6):
+        j = (k + 1) % 6
+        faces.append((2 * k, 2 * j, 2 * j + 1, 2 * k + 1))
+    _add_part(parts, name, mat, verts, faces, closed=True)
+
+
 def build_car_parts():
     parts = []
 
@@ -676,23 +698,15 @@ def build_car_parts():
         ('RL', 1.0, AXLE_REAR_Y),
         ('RR', -1.0, AXLE_REAR_Y),
     ]
-    outer = WHEEL_X + TIRE_WIDTH / 2.0
     for tag, side, y in wheels:
-        add_prism_x(parts, 'Wheel_' + tag + '_Tire', 'TireBlack',
-                    side * WHEEL_X, y, WHEEL_Z, WHEEL_R, TIRE_WIDTH,
-                    n=WHEEL_N, flat_bottom=True)
-        add_prism_x(parts, 'Wheel_' + tag + '_Rim', 'RimBlack',
-                    side * (outer + 0.006), y, WHEEL_Z, 0.225, 0.014,
-                    n=WHEEL_N, flat_bottom=True)
-        add_prism_x(parts, 'Wheel_' + tag + '_Hub', 'ChromeTrim',
-                    side * (outer + 0.020), y, WHEEL_Z, 0.142, 0.028,
-                    n=WHEEL_N, flat_bottom=True)
-        add_prism_x(parts, 'Wheel_' + tag + '_HubCap', 'ChromeTrim',
-                    side * (outer + 0.040), y, WHEEL_Z, 0.095, 0.022,
-                    n=WHEEL_N, flat_bottom=True)
-        add_prism_x(parts, 'Wheel_' + tag + '_HubTip', 'ChromeTrim',
-                    side * (outer + 0.054), y, WHEEL_Z, 0.046, 0.012,
-                    n=WHEEL_N, flat_bottom=True)
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_Tire', 'TireBlack',
+                        side * WHEEL_X, y, WHEEL_Z, WHEEL_R, TIRE_WIDTH)
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_Rim', 'RimBlack',
+                        side * HUB_X, y, WHEEL_Z, HUB_R, HUB_WIDTH)
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_RimRing', 'ChromeTrim',
+                        side * (HUB_X + 0.005), y, WHEEL_Z, 0.168, HUB_WIDTH)
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_Cap', 'ChromeTrim',
+                        side * (HUB_X + 0.009), y, WHEEL_Z, 0.100, HUB_WIDTH)
 
     return parts
 
