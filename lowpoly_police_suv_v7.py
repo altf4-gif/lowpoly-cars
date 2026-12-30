@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """
 Low-poly Ford Police Interceptor Utility (чёрный полицейский SUV) — v7.
 Стиль тот же, что v6: пастель/фаски, реальный свет (Sun + холодный World),
@@ -47,6 +47,11 @@ MATERIALS = {
     'TailRed':        ('#B3302A', 0.75, 0.0),
     'Amber':          ('#DE8A2E', 0.75, 0.0),
     'MirrorGlass':    ('#9FB2C6', 0.35, 0.0),
+    'RackDark':       ('#23262C', 0.80, 0.10),
+    'HornGray':       ('#9BA1A8', 0.60, 0.10),
+    'HornRim':        ('#B4BAC1', 0.55, 0.10),
+    'HornInner':      ('#7D858E', 0.72, 0.0),
+    'HornDark':       ('#3A4048', 0.82, 0.0),
 }
 
 GROUND_HEX = '#5C8249'
@@ -125,7 +130,8 @@ def flank_x(z):
 
 
 def _add_part(parts, name, mat, verts, faces, closed=True, bevel=0.0,
-              face_mats=None):
+              face_mats=None, bevel_angle=None, smooth=False,
+              bevel_segments=1):
     parts.append({
         'name': name,
         'mat': face_mats if face_mats is not None else mat,
@@ -133,10 +139,14 @@ def _add_part(parts, name, mat, verts, faces, closed=True, bevel=0.0,
         'faces': [tuple(int(i) for i in f) for f in faces],
         'closed': bool(closed),
         'bevel': float(bevel),
+        'bevel_angle': bevel_angle,
+        'smooth': bool(smooth),
+        'bevel_segments': max(1, min(2, int(bevel_segments))),
     })
 
 
-def add_box(parts, name, mat, center, size, bevel=0.0):
+def add_box(parts, name, mat, center, size, bevel=0.0, smooth=False,
+            bevel_segments=1):
     cx, cy, cz = center
     hx, hy, hz = size[0] / 2.0, size[1] / 2.0, size[2] / 2.0
     verts = [
@@ -149,10 +159,11 @@ def add_box(parts, name, mat, center, size, bevel=0.0):
         (0, 3, 2, 1), (4, 5, 6, 7),
         (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7),
     ]
-    _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel)
+    _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel,
+              smooth=smooth, bevel_segments=bevel_segments)
 
 
-def add_loft(parts, name, mat, stations, bevel=0.0, face_mat_fn=None):
+def add_loft(parts, name, mat, stations, bevel=0.0, face_mat_fn=None, smooth=False, bevel_segments=1):
     """Замкнутая оболочка-лофт по поперечным 8-точечным сечениям."""
     verts = []
     rings = []
@@ -194,7 +205,7 @@ def add_loft(parts, name, mat, stations, bevel=0.0, face_mat_fn=None):
             cy = sum(verts[i][1] for i in f) / float(len(f))
             face_mats.append(face_mat_fn(cy))
     _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel,
-              face_mats=face_mats)
+              face_mats=face_mats, smooth=smooth, bevel_segments=bevel_segments)
 
 
 def _newell_orient(pts, normal_hint):
@@ -364,7 +375,7 @@ def add_police_lightbar(parts, name, cols, cx, cy, z0, half_len=0.53,
 
 
 def add_hex_prism_x(parts, name, mat, cx, cy, cz, radius, width):
-    """Шестигранная призма, ось X; плоский верх и низ."""
+    """Шестигранная призма, ось X; плоский верх и низ (углы 0,60,…)."""
     hw = width / 2.0
     verts = []
     for k in range(6):
@@ -433,11 +444,98 @@ LIVERY_TEXT = [
 ]
 
 
+def add_cyl_axis(parts, name, mat, p0, p1, r, n=12, smooth=True):
+    """Цилиндр вдоль произвольной оси p0->p1 (n-гранная призма)."""
+    dx, dy, dz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+    dl = math.sqrt(dx * dx + dy * dy + dz * dz) or 1.0
+    dx, dy, dz = dx / dl, dy / dl, dz / dl
+    ux, uy, uz = 0.0, 0.0, 1.0
+    cx_, cy_, cz_ = dy * uz - dz * uy, dz * ux - dx * uz, dx * uy - dy * ux
+    cl = math.sqrt(cx_ * cx_ + cy_ * cy_ + cz_ * cz_) or 1.0
+    u = (cx_ / cl, cy_ / cl, cz_ / cl)
+    v = (dy * u[2] - dz * u[1], dz * u[0] - dx * u[2], dx * u[1] - dy * u[0])
+    verts = []
+    rings = []
+    for p in (p0, p1):
+        ring = []
+        for k in range(n):
+            a = 2.0 * math.pi * k / n
+            ca, sa = math.cos(a) * r, math.sin(a) * r
+            ring.append(len(verts))
+            verts.append((p[0] + u[0] * ca + v[0] * sa,
+                          p[1] + u[1] * ca + v[1] * sa,
+                          p[2] + u[2] * ca + v[2] * sa))
+        rings.append(ring)
+    faces = [tuple(reversed(rings[0])), tuple(rings[1])]
+    for k in range(n):
+        j = (k + 1) % n
+        faces.append((rings[0][k], rings[0][j], rings[1][j], rings[1][k]))
+    _add_part(parts, name, mat, verts, faces, closed=True, smooth=smooth)
+
+
+def add_horn(parts, name, throat, direction, length, r0, r1, n=14,
+             outer_mat='HornGray', rim_mat='HornRim', inner_mat='HornInner',
+             cap_mat='HornDark'):
+    """Громкоговоритель-рупор: усечённый конус с раструбом, ободком и тёмным
+    нутром (виден изнутри), сферическая заглушка у горловины."""
+    dx, dy, dz = direction
+    dl = math.sqrt(dx * dx + dy * dy + dz * dz) or 1.0
+    dx, dy, dz = dx / dl, dy / dl, dz / dl
+    ux, uy, uz = 0.0, 0.0, 1.0
+    cx_, cy_, cz_ = dy * uz - dz * uy, dz * ux - dx * uz, dx * uy - dy * ux
+    cl = math.sqrt(cx_ * cx_ + cy_ * cy_ + cz_ * cz_) or 1.0
+    u = (cx_ / cl, cy_ / cl, cz_ / cl)
+    v = (dy * u[2] - dz * u[1], dz * u[0] - dx * u[2], dx * u[1] - dy * u[0])
+    tx, ty, tz = throat
+    inner_m = r1 - 0.026
+    rings_spec = [
+        (0.00, r0),
+        (0.32, r0 + (r1 - r0) * 0.32),
+        (0.68, r0 + (r1 - r0) * 0.68),
+        (1.00, r1),
+        (1.00, inner_m),
+        (0.80, inner_m * 0.66),
+        (0.68, inner_m * 0.30),
+        (0.60, 0.080),
+    ]
+    verts = []
+    rings = []
+    for (t, r) in rings_spec:
+        cxp = tx + dx * length * t
+        cyp = ty + dy * length * t
+        czp = tz + dz * length * t
+        ring = []
+        for k in range(n):
+            a = 2.0 * math.pi * k / n
+            ca, sa = math.cos(a) * r, math.sin(a) * r
+            ring.append(len(verts))
+            verts.append((cxp + u[0] * ca + v[0] * sa,
+                          cyp + u[1] * ca + v[1] * sa,
+                          czp + u[2] * ca + v[2] * sa))
+        rings.append(ring)
+    band_mats = [outer_mat, outer_mat, outer_mat, rim_mat,
+                 inner_mat, inner_mat, cap_mat]
+    faces = []
+    face_mats = []
+    for i, m in enumerate(band_mats):
+        a, b = rings[i], rings[i + 1]
+        for k in range(n):
+            j = (k + 1) % n
+            faces.append((a[k], a[j], b[j], b[k]))
+            face_mats.append(m)
+    faces.append(tuple(reversed(rings[0])))
+    face_mats.append(cap_mat)
+    faces.append(tuple(rings[-1]))
+    face_mats.append(cap_mat)
+    _add_part(parts, name, outer_mat, verts, faces, closed=True,
+              face_mats=face_mats, smooth=True)
+
+
 def build_car_parts():
     parts = []
 
     # --- единая оболочка кузов + кабина, целиком чёрная; фаски 1.6 см ---
-    add_loft(parts, 'Body', 'BodyBlack', BODY_STATIONS, bevel=0.016)
+    add_loft(parts, 'Body', 'BodyBlack', BODY_STATIONS, bevel=0.016, smooth=True, bevel_segments=2)
 
     # --- стёкла: плоские накладки ровно на гранях ---
     add_glass_on_face(parts, 'Windshield', 'GlassWindshield',
@@ -530,7 +628,7 @@ def build_car_parts():
 
     # --- бамперы, губы, противотуманки ---
     add_box(parts, 'FrontBumper', 'BodyBlack', (0.0, -2.40, 0.44),
-            (1.94, 0.20, 0.26), bevel=0.034)
+            (1.94, 0.20, 0.26), bevel=0.034, smooth=True, bevel_segments=2)
     add_box(parts, 'FrontLip', 'TrimDark', (0.0, -2.44, 0.31),
             (1.56, 0.16, 0.06), bevel=0.010)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
@@ -538,7 +636,7 @@ def build_car_parts():
                 (side * 0.74, -2.504, 0.44), (0.17, 0.012, 0.075),
                 bevel=0.004)
     add_box(parts, 'RearBumper', 'BodyBlack', (0.0, 2.41, 0.44),
-            (1.92, 0.20, 0.24), bevel=0.030)
+            (1.92, 0.20, 0.24), bevel=0.030, smooth=True, bevel_segments=2)
     add_box(parts, 'RearLip', 'TrimDark', (0.0, 2.46, 0.30),
             (1.50, 0.12, 0.06), bevel=0.010)
 
@@ -601,8 +699,50 @@ def build_car_parts():
                         side * WHEEL_X, y, WHEEL_Z, WHEEL_R, TIRE_WIDTH)
         add_hex_prism_x(parts, 'Wheel_' + tag + '_Rim', 'RimDark',
                         side * RIM_X, y, WHEEL_Z, RIM_R, RIM_W)
-        add_hex_prism_x(parts, 'Wheel_' + tag + '_Hub', 'ChromeTrim',
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_RimRing', 'HubDark',
+                        side * (RIM_X + 0.006), y, WHEEL_Z, 0.150, 0.020)
+        add_hex_prism_x(parts, 'Wheel_' + tag + '_Cap', 'ChromeTrim',
                         side * CAP_X, y, WHEEL_Z, CAP_R, CAP_W)
+
+    # --- багажник на крыше + громкоговоритель-рупор ---
+    rail_z = 1.895
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'RackRail_' + tag, 'RackDark',
+                (side * 0.58, 1.22, rail_z), (0.035, 1.46, 0.035),
+                bevel=0.010, smooth=True, bevel_segments=2)
+        for k, fy in enumerate((0.6, 1.84)):
+            add_box(parts, 'RackFoot_%d_%s' % (k, tag), 'RackDark',
+                    (side * 0.58, fy, 1.857), (0.065, 0.085, 0.055),
+                    bevel=0.010, smooth=True, bevel_segments=2)
+    for k, by in enumerate((0.54, 1.22, 1.9)):
+        add_box(parts, 'RackBar_%d' % k, 'RackDark',
+                (0.0, by, rail_z), (1.22, 0.032, 0.032),
+                bevel=0.010, smooth=True, bevel_segments=2)
+
+    HORN_THROAT = (0.0, 1.58, 2.05)
+    HORN_DIR = (-0.24, -0.9, 0.34)
+    HORN_LEN = 0.78
+    add_horn(parts, 'LoudspeakerHorn', HORN_THROAT, HORN_DIR, HORN_LEN,
+             0.085, 0.300, n=14)
+    dl = math.sqrt(sum(c * c for c in HORN_DIR))
+    dd = tuple(c / dl for c in HORN_DIR)
+    p_drv0 = tuple(HORN_THROAT[i] - dd[i] * 0.30 for i in range(3))
+    p_drv1 = tuple(HORN_THROAT[i] + dd[i] * 0.03 for i in range(3))
+    add_cyl_axis(parts, 'LoudspeakerDriver', 'HornGray', p_drv0, p_drv1,
+                 0.105, n=12)
+    add_cyl_axis(parts, 'LoudspeakerDriverCap', 'HornDark',
+                 tuple(p_drv0[i] - dd[i] * 0.02 for i in range(3)), p_drv0,
+                 0.084, n=12)
+    add_box(parts, 'HornBracket', 'RackDark', (0.03, 1.64, 1.935),
+            (0.085, 0.180, 0.190), bevel=0.022, smooth=True, bevel_segments=2)
+    add_box(parts, 'HornBracketBase', 'RackDark', (0.03, 1.64, 1.9),
+            (0.170, 0.240, 0.045), bevel=0.012, smooth=True, bevel_segments=2)
+    add_box(parts, 'AmpBox', 'RackDark', (0.0, 1.22, 1.947),
+            (0.440, 0.130, 0.095), bevel=0.020, smooth=True, bevel_segments=2)
+    add_box(parts, 'AntennaBase', 'TrimDark', (-0.68, 1.97, 1.795),
+            (0.05, 0.05, 0.03), bevel=0.006)
+    add_box(parts, 'Antenna', 'TrimDark', (-0.68, 1.97, 2.02),
+            (0.014, 0.014, 0.44), bevel=0.002)
 
     return parts
 
@@ -735,7 +875,8 @@ def _make_material(name, hex_color, roughness=0.88, metallic=0.0):
 
 
 def _mesh_object(name, verts, faces, materials, mat_key, flat=True,
-                 closed=True, bevel=0.0):
+                 closed=True, bevel=0.0, bevel_angle=None,
+                 smooth=False, bevel_segments=1):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
     mesh.validate(verbose=False)
@@ -759,9 +900,19 @@ def _mesh_object(name, verts, faces, materials, mat_key, flat=True,
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     if bevel > 0.0:
         try:
+            if bevel_angle is not None:
+                # только рёбра с изломом (внешние углы), стыки секций — мимо
+                edges = [
+                    e for e in bm.edges
+                    if len(e.link_faces) == 2
+                    and e.calc_face_angle(0.0) >= float(bevel_angle)
+                ]
+            else:
+                edges = list(bm.edges)
+            segs = max(1, min(2, int(bevel_segments)))
             bmesh.ops.bevel(
-                bm, geom=list(bm.edges), offset=float(bevel) * 0.55,
-                offset_type='OFFSET', segments=1, profile=0.5,
+                bm, geom=edges, offset=float(bevel) * 0.55,
+                offset_type='OFFSET', segments=segs, profile=0.5,
                 affect='EDGES', clamp_overlap=True, loop_slide=True,
                 material=-1,
             )
@@ -769,12 +920,19 @@ def _mesh_object(name, verts, faces, materials, mat_key, flat=True,
                 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         except Exception:
             pass
+    if smooth:
+        sharp_angle = math.radians(42.0)
+        for e in bm.edges:
+            if len(e.link_faces) == 2:
+                e.smooth = e.calc_face_angle(0.0) < sharp_angle
+            else:
+                e.smooth = True
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
 
     for poly in mesh.polygons:
-        poly.use_smooth = False
+        poly.use_smooth = bool(smooth)
 
     obj = bpy.data.objects.new(name, mesh)
     if not per_face:
@@ -1011,9 +1169,12 @@ def build_scene():
     _build_background(materials, target, ortho)
 
     for part in PARTS:
-        _mesh_object(part['name'], part['verts'], part['faces'], materials,
+                _mesh_object(part['name'], part['verts'], part['faces'], materials,
                      part['mat'], flat=True, closed=part['closed'],
-                     bevel=part.get('bevel', 0.0))
+                     bevel=part.get('bevel', 0.0),
+                     bevel_angle=part.get('bevel_angle'),
+                     smooth=part.get('smooth', False),
+                     bevel_segments=part.get('bevel_segments', 1))
 
     _add_livery(materials)
 
