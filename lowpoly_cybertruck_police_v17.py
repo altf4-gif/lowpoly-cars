@@ -568,6 +568,27 @@ def build_car_parts():
             faces = [tuple(reversed(f)) for f in faces]
         _add_part(parts, name, mat, verts, faces, closed=False)
 
+    def add_side_badge_poly(name, side, pts_yz, offset=0.020,
+                            mat='BadgeGold', z_knee=0.980):
+        """Эмблема-наклейка на борту: полигон режется по перегибу борта
+        z=0.980 и каждая половина кладётся веером на свою плоскость, иначе
+        веер через перегиб проваливается под белую панель двери."""
+        for keep_above in (False, True):
+            poly = _clip_poly_z(pts_yz, z_knee, keep_above)
+            if len(poly) < 3:
+                continue
+            ring = [(side * (side_slant_x(y, z) + offset), y, z)
+                    for (y, z) in poly]
+            cy = sum(p[1] for p in ring) / len(ring)
+            cz = sum(p[2] for p in ring) / len(ring)
+            center = (side * (side_slant_x(cy, cz) + offset), cy, cz)
+            verts = [center] + ring
+            n = len(ring)
+            faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+            if _newell_orient(verts, (side, 0.0, 0.0)) < 0.0:
+                faces = [(a, c, b) for (a, b, c) in faces]
+            _add_part(parts, name, mat, verts, faces, closed=False)
+
     side_windows = [
         ('SideGlass_Front', [(-0.98, 1.19), (-0.46, 1.19),
                              (-0.46, 1.70), (-0.76, 1.44)]),
@@ -576,7 +597,7 @@ def build_car_parts():
     ]
     # --- белая верхняя часть двери (поднимает дверь до стекла) ---
     def add_slant_panel(name, side, y0, y1, z0, z1, offset=0.012,
-                        mat='BodyWhite', ny=10, nz=2):
+                        mat='BodyWhite', ny=24, nz=4):
         verts = []
         for iy in range(ny + 1):
             y = y0 + (y1 - y0) * iy / float(ny)
@@ -599,7 +620,7 @@ def build_car_parts():
 
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_slant_panel('DoorUpperWhite_' + tag, side, -1.06, 0.58,
-                        0.968, 1.158, offset=0.012)
+                        0.980, 1.158, offset=0.012)
         for wname, wpoly in side_windows:
             add_side_glass_poly(wname + '_' + tag, side, wpoly,
                                 offset=0.028)
@@ -711,15 +732,15 @@ def build_car_parts():
                 (-0.30, 0.50), (0.30, 0.50), (0.42, 0.30),
                 (0.48, 0.12), (0.48, -0.08)]
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_side_glass_poly('DoorSealOuter_' + tag, side,
-                            _circle_pts(seal_cy, seal_cz, 0.150, 20),
-                            offset=0.016, mat='BadgeGold')
-        add_side_glass_poly('DoorSealInner_' + tag, side,
-                            _circle_pts(seal_cy, seal_cz, 0.125, 20),
-                            offset=0.018, mat='BadgeNavy')
-        add_side_glass_poly('DoorSealStar_' + tag, side,
-                            _star_pts(seal_cy, seal_cz, 0.102),
-                            offset=0.020, mat='BadgeGold')
+        add_side_badge_poly('DoorSealOuter_' + tag, side,
+                             _circle_pts(seal_cy, seal_cz, 0.150, 20),
+                             offset=0.020, mat='BadgeGold')
+        add_side_badge_poly('DoorSealInner_' + tag, side,
+                             _circle_pts(seal_cy, seal_cz, 0.125, 20),
+                             offset=0.025, mat='BadgeNavy')
+        add_side_badge_poly('DoorSealStar_' + tag, side,
+                             _star_pts(seal_cy, seal_cz, 0.102),
+                             offset=0.030, mat='BadgeGold')
         for axle_y, atag in ((AXLE_FRONT_Y, 'F'), (AXLE_REAR_Y, 'R')):
             add_body_panel_poly(
                 parts, 'Flare_%s_%s' % (atag, tag), 'PushBarGray', side,
