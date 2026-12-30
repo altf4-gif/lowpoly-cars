@@ -6,8 +6,9 @@ Low-poly полицейский седан 1930-х–40-х (чёрно-белы�
 высокая узкая хромированная решётка с ламелями, круглые фары в обтекаемых
 обтекателях на крыльях, округлые крылья с подножками, «78» и «PCT.» на передней
 двери, «POLICE» на задней двери, два красных маячка на передке крыши,
-хром-бампер с вертикальными клыками, большие хром-колпаки. На крыше —
-багажник с крупным серым рупором-громкоговорителем.
+хром-бампер с вертикальными клыками, большие хром-колпаки.
+Обычная (базовая) версия без громкоговорителя; кастомная версия с рупором —
+lowpoly_vintage_police_horn_v30.py (v30).
 Blender 4.x / 3.6 compatible (проверено на 5.3.1).
 """
 import math
@@ -793,48 +794,6 @@ def build_car_parts():
         add_cyl_axis(parts, 'BeaconLens_' + tag, 'BeaconRed',
                      (side * 0.40, -0.22, 1.730), (side * 0.40, -0.22, 1.860),
                      0.050, n=10)
-
-    # --- багажник на крыше + громкоговоритель-рупор (как на фото) ---
-    rail_z = 1.760
-    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_box(parts, 'RackRail_' + tag, 'RackDark',
-                (side * 0.500, 0.45, rail_z), (0.035, 0.62, 0.035),
-                bevel=0.010, smooth=True, bevel_segments=2)
-        for k, fy in enumerate((0.21, 0.69)):
-            add_box(parts, 'RackFoot_%d_%s' % (k, tag), 'RackDark',
-                    (side * 0.500, fy, 1.722), (0.065, 0.085, 0.055),
-                    bevel=0.010, smooth=True, bevel_segments=2)
-    for k, by in enumerate((0.18, 0.45, 0.72)):
-        add_box(parts, 'RackBar_%d' % k, 'RackDark',
-                (0.0, by, rail_z), (1.06, 0.032, 0.032),
-                bevel=0.010, smooth=True, bevel_segments=2)
-
-    HORN_THROAT = (0.0, 0.68, 1.890)
-    HORN_DIR = (-0.22, -0.92, 0.33)
-    HORN_LEN = 0.78
-    add_horn(parts, 'LoudspeakerHorn', HORN_THROAT, HORN_DIR, HORN_LEN,
-             0.085, 0.300, n=14)
-    dl = math.sqrt(sum(c * c for c in HORN_DIR))
-    d = tuple(c / dl for c in HORN_DIR)
-    p_drv0 = tuple(HORN_THROAT[i] - d[i] * 0.30 for i in range(3))
-    p_drv1 = tuple(HORN_THROAT[i] + d[i] * 0.03 for i in range(3))
-    add_cyl_axis(parts, 'LoudspeakerDriver', 'HornGray', p_drv0, p_drv1,
-                 0.105, n=12)
-    add_cyl_axis(parts, 'LoudspeakerDriverCap', 'HornDark',
-                 tuple(p_drv0[i] - d[i] * 0.02 for i in range(3)), p_drv0,
-                 0.084, n=12)
-    add_box(parts, 'HornBracket', 'RackDark', (0.03, 0.68, 1.775),
-            (0.085, 0.180, 0.190), bevel=0.022, smooth=True, bevel_segments=2)
-    add_box(parts, 'HornBracketBase', 'RackDark', (0.03, 0.68, 1.740),
-            (0.170, 0.200, 0.045), bevel=0.012, smooth=True, bevel_segments=2)
-    add_box(parts, 'AmpBox', 'RackDark', (0.0, 0.32, 1.812),
-            (0.440, 0.130, 0.095), bevel=0.020, smooth=True, bevel_segments=2)
-
-    # --- антенна на багажнике ---
-    add_box(parts, 'AntennaBase', 'TrimDark', (-0.56, 1.86, 1.040),
-            (0.05, 0.05, 0.03), bevel=0.006)
-    add_box(parts, 'Antenna', 'TrimDark', (-0.56, 1.86, 1.280),
-            (0.014, 0.014, 0.44), bevel=0.002)
 
     return parts
 
