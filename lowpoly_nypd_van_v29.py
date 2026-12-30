@@ -652,9 +652,6 @@ def build_car_parts():
     add_flat_quad(parts, 'Windshield', 'GlassWindshield',
                   [_ws_pt(-0.84, 0.11, 0.013), _ws_pt(0.84, 0.11, 0.013),
                    _ws_pt(0.84, 0.89, 0.013), _ws_pt(-0.84, 0.89, 0.013)], ws_n)
-    add_flat_quad(parts, 'WindshieldDivider', 'TrimDark',
-                  [_ws_pt(-0.022, 0.11, 0.016), _ws_pt(0.022, 0.11, 0.016),
-                   _ws_pt(0.022, 0.89, 0.016), _ws_pt(-0.022, 0.89, 0.016)], ws_n)
 
     # ---------------------------------------------------------------- рама/ходовая
     add_box(parts, 'Chassis', 'WheelWell', (0.0, 0.10, 0.34),
