@@ -135,8 +135,8 @@ WS_BL, WS_BR = (-1.17, -5.40, 1.56), (1.17, -5.40, 1.56)
 WS_TL, WS_TR = (-1.23, -5.02, 3.02), (1.23, -5.02, 3.02)
 WS_NY, WS_NZ = -0.9677, 0.2519         # нормаль лобового (вперёд-вверх)
 
-# --- боковые окна: ряд крупных зарешеченных окон по борту (первое место
-#     за аркой переднего колеса занимает входная дверь) + узкое заднее окно ---
+# --- боковые окна: ряд крупных зарешеченных окон по борту (на борту с дверью
+#     в переднем углу — дверь, на противоположном — окно) + узкое заднее окно ---
 WINDOWS = [(-3.56, 1.12), (-2.34, 1.12), (-1.12, 1.12), (0.10, 1.12),
            (1.32, 1.12), (2.54, 1.12), (3.76, 1.12), (4.80, 0.46)]
 WINDOW_ZC, WINDOW_H = 2.20, 0.58
@@ -617,6 +617,11 @@ def build_car_parts():
         for k, (yc, w) in enumerate(WINDOWS):
             add_barred_window(parts, 'Window_%s%d' % (tag, k), side, yc,
                               WINDOW_ZC, w, WINDOW_H, nv=2, nh=5)
+        if side != DOOR_SIDE:
+            # на стороне без входной двери — зарешеченное окно в переднем углу
+            # (на месте двери противоположного борта), иначе там пусто
+            add_barred_window(parts, 'Window_%sCorner' % tag, side,
+                              DOOR_YC, WINDOW_ZC, 0.64, WINDOW_H, nv=2, nh=5)
         for axle_y, atag in ((AXLE_FRONT_Y, 'F'), (AXLE_REAR_Y, 'R')):
             pts = [(axle_y + dy, WHEEL_Z + dz) for (dy, dz) in well_rel]
             add_body_panel_poly(parts, 'WheelWell_%s_%s' % (atag, tag),
