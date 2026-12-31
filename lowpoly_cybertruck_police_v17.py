@@ -34,10 +34,10 @@ MATERIALS = {
     'LightBlue':      ('#2B57E8', 0.35, 0.0),
     'LightRed':       ('#D02B2B', 0.35, 0.0),
     'LightWhite':     ('#E9EEF4', 0.35, 0.0),
-    'GlassSide':      ('#1B2B48', 0.78, 0.0),
+    'GlassSide':      ('#24395E', 0.78, 0.0),
     'GlassRear':      ('#16233E', 0.80, 0.0),
-    'GlassWindshield': ('#1D2C4A', 0.70, 0.0),
-    'GlassRoof':      ('#182742', 0.70, 0.0),
+    'GlassWindshield': ('#263D66', 0.70, 0.0),
+    'GlassRoof':      ('#1E3153', 0.70, 0.0),
     'TireBlack':      ('#14131A', 0.90, 0.0),
     'HubPale':        ('#D9CBC4', 0.85, 0.0),
     'HubDark':        ('#8E8A8F', 0.85, 0.0),
@@ -476,28 +476,18 @@ def add_side_glass_quad(parts, name, mat, bl, br, tl, tr, s0, s1, t0, t1,
 
 
 def cyber_face_mat(i, k, cy, cz):
-    """Раскраска Cybertruck: белый кузов по кругу (как на фото),
-    тёмные рамки/тональ на верху, чёрное днище."""
+    """Полицейская раскраска: чёрный кузов, белые боковые двери."""
     if k == 0:
         return 'TrimDark'                 # днище
-    if i == -1:
-        return 'BodyWhite'                # белая передняя панель (нос)
-    if i >= 5:
-        return 'BodyWhite'                # белая корма
-    if i == 0:
-        return 'BodyWhite'                # белый нос/капот/крылья
-    if i == 1:
+    if i == -1 or i >= 5:
+        return 'BodyBlack'
+    if i in (1, 2):
         if k == 4:
-            return 'TrimDark'             # тёмная рамка лобового
-        return 'BodyWhite'
-    if i == 2:
-        if k == 4:
-            return 'TrimDark'             # тёмная окантовка стекла крыши
-        return 'BodyWhite'
-    # i == 3, 4: задняя часть: белые борта, чёрный тональ сверху
-    if k == 4:
-        return 'TrimDark'                 # чёрный тональ
-    return 'BodyWhite'
+            return 'TrimDark'             # тёмная рамка лобового/крыши
+        if k in (1, 2, 6, 7):
+            return 'BodyWhite'            # белые двери
+        return 'BodyBlack'                # чёрные стойки/рамки стёкол
+    return 'BodyBlack'                    # чёрные нос, капот, крылья, кузов
 
 
 def _circle_pts(cy, cz, r, n=18):
@@ -586,40 +576,66 @@ def build_car_parts():
 
     def add_side_glass_poly(name, side, pts_yz, offset=0.032,
                             mat='GlassSide'):
-        # веер с запасом по X, чтобы не проваливаться в непланарные грани
-        ys = []
-        pieces = [list(pts_yz)]
-        for yc in ys:
-            nxt = []
-            for pc in pieces:
-                lo = _clip_poly_y(pc, yc - 1e-4, True)
-                hi = _clip_poly_y(pc, yc + 1e-4, False)
-                for piece in (lo, hi):
-                    if len(piece) >= 3:
-                        # remove degenerate
-                        area = 0.0
-                        for k in range(len(piece)):
-                            x1, y1 = piece[k]
-                            x2, y2 = piece[(k + 1) % len(piece)]
-                            area += x1 * y2 - x2 * y1
-                        if abs(area) > 1e-5 and (piece not in nxt):
-                            nxt.append(piece)
-            pieces = nxt
-        idx = 0
-        for piece in pieces:
-            ring = [(side * (side_slant_x(y, z) + offset), y, z)
-                    for (y, z) in piece]
-            cy = sum(p[1] for p in ring) / len(ring)
-            cz = sum(p[2] for p in ring) / len(ring)
-            center = (side * (side_slant_x(cy, cz) + offset), cy, cz)
-            verts = [center] + ring
-            n = len(ring)
-            faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
-            if _newell_orient(verts, (side, 0.0, 0.0)) < 0.0:
-                faces = [tuple(reversed(f)) for f in faces]
-            _add_part(parts, '%s_%d' % (name, idx), mat, verts, faces,
-                      closed=False)
-            idx += 1
+        # плоская панель стекла: подгоняем плоскость x=a*y+b*z+c по точкам
+        # борта, приподнимаем наружу, чтобы она нигде не резалась кузовом
+        base = [side_slant_x(y, z) for (y, z) in pts_yz]
+        n = len(pts_yz)
+        # МНК по 3 коэффициентам
+        S = [[0.0] * 3 for _ in range(3)]
+        R = [0.0] * 3
+        for (y, z), xb in zip(pts_yz, base):
+            row = (y, z, 1.0)
+            for a in range(3):
+                R[a] += row[a] * xb
+                for b in range(3):
+                    S[a][b] += row[a] * row[b]
+        # решение 3x3 методом Гаусса
+        M = [S[i][:] + [R[i]] for i in range(3)]
+        for col in range(3):
+            piv = max(range(col, 3), key=lambda r: abs(M[r][col]))
+            M[col], M[piv] = M[piv], M[col]
+            pv = M[col][col] if abs(M[col][col]) > 1e-12 else 1e-12
+            for j in range(col, 4):
+                M[col][j] /= pv
+            for r in range(3):
+                if r != col:
+                    f = M[r][col]
+                    for j in range(col, 4):
+                        M[r][j] -= f * M[col][j]
+        a, b, c = M[0][3], M[1][3], M[2][3]
+        ymin = min(y for y, _ in pts_yz); ymax = max(y for y, _ in pts_yz)
+        zmin = min(z for _, z in pts_yz); zmax = max(z for _, z in pts_yz)
+
+        def inside(y, z):
+            ins = False
+            j = n - 1
+            for i2 in range(n):
+                yi, zi = pts_yz[i2]; yj, zj = pts_yz[j]
+                if ((zi > z) != (zj > z)) and (y < (yj - yi) * (z - zi) / (zj - zi) + yi):
+                    ins = not ins
+                j = i2
+            return ins
+
+        need = 0.0
+        ny = max(2, int((ymax - ymin) / 0.03) + 1)
+        nz = max(2, int((zmax - zmin) / 0.03) + 1)
+        for iy in range(ny):
+            y = ymin + (ymax - ymin) * iy / (ny - 1)
+            for iz in range(nz):
+                z = zmin + (zmax - zmin) * iz / (nz - 1)
+                if inside(y, z):
+                    xb = side_slant_x(y, z)
+                    need = max(need, xb - (a * y + b * z + c))
+        c += max(0.0, need) + 0.014
+        ring = [(side * (a * y + b * z + c), y, z) for (y, z) in pts_yz]
+        cy = sum(pt[1] for pt in ring) / n
+        cz = sum(pt[2] for pt in ring) / n
+        center = (side * (a * cy + b * cz + c), cy, cz)
+        verts = [center] + ring
+        faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+        if _newell_orient(verts, (side, 0.0, 0.0)) < 0.0:
+            faces = [tuple(reversed(f)) for f in faces]
+        _add_part(parts, name, mat, verts, faces, closed=False)
 
     def add_side_badge_poly(name, side, pts_yz, offset=0.020,
                             mat='BadgeGold', z_knee=0.980):
@@ -845,15 +861,15 @@ PARTS = build_car_parts()
 # на задней четверти, «116» — чёрный номер у стойки A, перед гербом на двери.
 LIVERY_TEXT = [
     # чёрное переднее крыло: белая надпись «Partners with the Community»
-    ('Text_Partners', 'Partners with the Community', 'TrimDark', 1.020,
-     0.66, 0.870, 0.54, 0.040, 0.04, 0.94, 0.008),
+    ('Text_Partners', 'Partners with the Community', 'LetterWhite', 1.024,
+     -1.74, 0.915, 0.72, 0.046, 0.04, 0.94, 0.010),
     # белая дверь: Metropolitan Police Department + крупное POLICE
     ('Text_Metro', 'METROPOLITAN POLICE DEPARTMENT', 'TrimDark', 1.018,
      -0.48, 1.002, 0.80, 0.040, 0.04, 0.94, 0.008),
     ('Text_Police', 'POLICE', 'TrimDark', 1.020,
      -0.50, 0.770, 0.84, 0.190, 0.08, 0.96, 0.045),
     # чёрный задний борт: белая надпись LVMPD
-    ('Text_LVMPD', 'LVMPD', 'TrimDark', 1.020,
+    ('Text_LVMPD', 'LVMPD', 'LetterWhite', 1.024,
      1.20, 0.840, 0.33, 0.075, 0.10, 0.96, 0.018),
 ]
 
