@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """Low-poly полицейский мотоцикл (Harley-Davidson Road King–типа, v37).
 
 Белый touring-мотоцикл в стиле NYPD: белый обтекатель-«батвинг» с тёмной
@@ -412,6 +412,34 @@ def add_flat_quad(parts, name, mat, pts, normal_hint):
     _add_part(parts, name, mat, pts, [tuple(range(len(pts)))], closed=False)
 
 
+def add_slab_quad(parts, name, mat, pts, normal_hint, thickness=0.028,
+                  bevel=0.010):
+    """Объёмное стекло-плита: плоский многоугольник pts, выдавленный
+    внутрь (против normal_hint) на толщину thickness; лицевая грань остаётся
+    на исходной плоскости, кромки скруглены фаской для блика."""
+    if _newell_orient(pts, normal_hint) < 0.0:
+        pts = list(reversed(pts))
+    m = len(pts)
+    nx = ny = nz = 0.0
+    for i in range(m):
+        x1, y1, z1 = pts[i]
+        x2, y2, z2 = pts[(i + 1) % m]
+        nx += (y1 - y2) * (z1 + z2)
+        ny += (z1 - z2) * (x1 + x2)
+        nz += (x1 - x2) * (y1 + y2)
+    nl = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+    nx, ny, nz = nx / nl, ny / nl, nz / nl
+    front = [tuple(p) for p in pts]
+    back = [(q[0] - nx * thickness, q[1] - ny * thickness,
+             q[2] - nz * thickness) for q in pts]
+    verts = front + back
+    faces = [tuple(range(m)), tuple(range(2 * m - 1, m - 1, -1))]
+    for i in range(m):
+        j = (i + 1) % m
+        faces.append((i, j, j + m, i + m))
+    _add_part(parts, name, mat, verts, faces, closed=True, bevel=bevel)
+
+
 def _lerp3(a, b, t):
     return (a[0] + (b[0] - a[0]) * t,
             a[1] + (b[1] - a[1]) * t,
@@ -793,10 +821,10 @@ def build_car_parts():
 
     # ---------------------------------------------------------------- обтекатель и ветровик
     add_loft(parts, 'Fairing', 'BodyWhite', FAIRING_STATIONS, bevel=0.03)
-    add_flat_quad(parts, 'Windshield', 'GlassWindshield',
+    add_slab_quad(parts, 'Windshield', 'GlassWindshield',
                   [(-0.26, -0.675, 1.215), (0.26, -0.675, 1.215),
                    (0.20, -0.49, 1.47), (-0.20, -0.49, 1.47)],
-                  (0.0, -0.6, 0.8))
+                  (0.0, -0.6, 0.8), thickness=0.028, bevel=0.012)
 
     # фара и проблесковые/поворотники
     add_prism_y(parts, 'HeadlightBezel', 'ChromeTrim',
