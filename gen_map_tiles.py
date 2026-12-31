@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Low-poly surface tiles generator (Blender bpy).
 
-Current stage: concrete — plain gray fill tile + volumetric curb (8 pieces: 4 sides + 4 corners).
-Covering = plain solid color (no cracks/stains/seams/chips). Curb is real 3D geometry
+Current stage: concrete — plain gray fill tile + volumetric curb (8 pieces: 4 sides + 4 corners)
++ compound 3x3 tile (single seamless mesh: slab 3x3 with continuous curb frame, no seams/notches
+at bends). Covering = plain solid color (no cracks/stains/seams/chips). Curb is real 3D geometry
 raised above Z=0 (up to +0.06).
 
 Run:
@@ -13,9 +14,11 @@ Outputs (next to this script):
     tiles.json
     glb/tile_concrete__full__v01.glb
     glb/tile_concrete__curb__{n,e,s,w,nw,ne,se,sw}.glb
+    glb/tile_concrete__compound__3x3.glb
     renders/concrete_preview_top.png      (3x3 ring, center empty, top view)
     renders/concrete_preview_angle.png    (3x3 ring, center empty, angled)
     renders/concrete_assembly_angle.png   (3x3 assembled with fill center, no gaps)
+    renders/tile_concrete__compound__3x3.png  (compound tile preview)
     renders/tile_concrete__*.png          (per-tile previews)
 
 Style: flat shading, flat colors only, no textures / UV, 1 tile = 1x1 unit,
@@ -38,11 +41,13 @@ SLAB_BOTTOM = -0.10
 MAX_TRI = 150
 RELIEF_MAX = 0.06
 
-# Curb geometry: width 0.10, height 0.055, top bevel 0.02, outer corner chamfer 0.07
+# Curb geometry: width 0.10, height 0.055, top bevel 0.02.
+# Curb ends and outer corners are flush (no end bevels, no corner chamfer)
+# so pieces / frame bends have no notches or extra edges.
 CURB_W = 0.10
 CURB_H = 0.055
 CURB_BEVEL = 0.02
-CURB_END_BEVEL = 0.015
+COMPOUND_HALF = 1.5  # 3x3 units: slab + continuous curb frame
 
 
 # ---------------------------------------------------------------------------
@@ -156,8 +161,8 @@ def triangulate_ccw(pts):
     return tris
 
 
-def _clamp_half(v):
-    return max(-HALF, min(HALF, v))
+def _clamp_half(v, lim=HALF):
+    return max(-lim, min(lim, v))
 
 
 def rot_pts(pts, deg):
@@ -170,15 +175,16 @@ def rot_pts(pts, deg):
 # Tile mesh builder
 # ---------------------------------------------------------------------------
 class TileBuilder:
-    def __init__(self, palette):
+    def __init__(self, palette, clamp=HALF):
         self.palette = palette
+        self.clamp = clamp
         self.verts = []
         self._vmap = {}
         self.tris = []  # (i0, i1, i2, mat_key)
 
     def v(self, x, y, z):
-        x = _clamp_half(round(float(x), 5))
-        y = _clamp_half(round(float(y), 5))
+        x = _clamp_half(round(float(x), 5), self.clamp)
+        y = _clamp_half(round(float(y), 5), self.clamp)
         z = round(float(z), 5)
         key = (x, y, z)
         i = self._vmap.get(key)
@@ -226,8 +232,8 @@ class TileBuilder:
             self.face(b0, t1, t0, mat)
         self.add_top_poly(top_pts, z1, mat)
 
-    def add_base_slab(self, mat="base"):
-        h = HALF
+    def add_base_slab(self, mat="base", half=None):
+        h = self.clamp if half is None else half
         b = SLAB_BOTTOM
         # top (+Z)
         self.add_top_poly([(-h, -h), (h, -h), (h, h), (-h, h)], 0.0, mat)
@@ -288,27 +294,26 @@ class TileBuilder:
 # Curb footprints (North edge and NW corner; others by rotation)
 # ---------------------------------------------------------------------------
 # base at Z=0 (footprint on slab top), top at Z=CURB_H
-N_BASE = [(-0.5, 0.40), (0.5, 0.40), (0.5, 0.50), (-0.5, 0.50)]
-N_TOP = [(-0.485, 0.42), (0.485, 0.42), (0.485, 0.48), (-0.485, 0.48)]
+# Flush ends (full width to +-0.5): no end bevel, pieces meet seamlessly.
+N_BASE = [(-0.50, 0.40), (0.50, 0.40), (0.50, 0.50), (-0.50, 0.50)]
+N_TOP = [(-0.50, 0.42), (0.50, 0.42), (0.50, 0.48), (-0.50, 0.48)]
 
-# NW corner: L-shaped band along north (+Y) and west (-X) outer edges,
-# outer corner chamfered 0.07 at base, top inset by bevel.
+# NW corner: L-shaped band along north (+Y) and west (-X) outer edges.
+# Square outer corner (no chamfer), full length to boundaries (no notches).
 NW_BASE = [
     (0.50, 0.40),       # inner north end (east boundary)
     (0.50, 0.50),       # outer north end (east boundary)
-    (-0.43, 0.50),      # outer north before chamfer
-    (-0.50, 0.43),      # outer west after chamfer
+    (-0.50, 0.50),      # outer NW corner (square)
     (-0.50, -0.50),     # outer west end (south boundary)
     (-0.40, -0.50),     # inner west end (south boundary)
     (-0.40, 0.40),      # inner concave corner
 ]
 NW_TOP = [
-    (0.485, 0.42),
-    (0.485, 0.48),
-    (-0.41, 0.48),
-    (-0.48, 0.41),
-    (-0.48, -0.485),
-    (-0.42, -0.485),
+    (0.50, 0.42),
+    (0.50, 0.48),
+    (-0.48, 0.48),
+    (-0.48, -0.50),
+    (-0.42, -0.50),
     (-0.42, 0.42),
 ]
 
@@ -359,10 +364,50 @@ def make_curb(palette, kind):
     return b
 
 
+def make_compound(palette):
+    """Single seamless 3x3 tile: slab 3x3 + continuous curb frame around perimeter."""
+    b = TileBuilder(palette, clamp=COMPOUND_HALF)
+    b.add_base_slab("base")
+    h = COMPOUND_HALF
+    w = CURB_W
+    bv = CURB_BEVEL
+    z0, z1 = 0.0, CURB_H
+    # CCW corner loops
+    corners_b = [(-h, -h), (h, -h), (h, h), (-h, h)]
+    corners_t = [(-h + bv, -h + bv), (h - bv, -h + bv), (h - bv, h - bv), (-h + bv, h - bv)]
+    inner_b = [(-h + w, -h + w), (h - w, -h + w), (h - w, h - w), (-h + w, h - w)]
+    inner_t = [(-h + w - bv, -h + w - bv), (h - w + bv, -h + w - bv),
+               (h - w + bv, h - w + bv), (-h + w - bv, h - w + bv)]
+    for i in range(4):
+        j = (i + 1) % 4
+        ob0, ob1 = corners_b[i], corners_b[j]
+        ot0, ot1 = corners_t[i], corners_t[j]
+        ib0, ib1 = inner_b[i], inner_b[j]
+        it0, it1 = inner_t[i], inner_t[j]
+        # outer slope (outward + up)
+        b0 = b.v(ob0[0], ob0[1], z0)
+        b1 = b.v(ob1[0], ob1[1], z0)
+        t1 = b.v(ot1[0], ot1[1], z1)
+        t0 = b.v(ot0[0], ot0[1], z1)
+        b.face(b0, b1, t1, "curb")
+        b.face(b0, t1, t0, "curb")
+        # inner slope (toward center, i.e. into the slab + up)
+        ib0i = b.v(ib0[0], ib0[1], z0)
+        ib1i = b.v(ib1[0], ib1[1], z0)
+        it1i = b.v(it1[0], it1[1], z1)
+        it0i = b.v(it0[0], it0[1], z1)
+        b.face(ib1i, ib0i, it0i, "curb")
+        b.face(ib1i, it0i, it1i, "curb")
+        # flat top of the curb frame (+Z)
+        b.face(t0, t1, it1i, "curb")
+        b.face(t0, it1i, it0i, "curb")
+    return b
+
+
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
-def validate_object(obj, palette, expect_mats, expect_max_z):
+def validate_object(obj, palette, expect_mats, expect_max_z, half=HALF):
     me = obj.data
     tris = len(me.polygons)
     assert tris <= MAX_TRI, f"{obj.name}: too many tris {tris} > {MAX_TRI}"
@@ -371,16 +416,16 @@ def validate_object(obj, palette, expect_mats, expect_max_z):
     ys = [v.co.y for v in me.vertices]
     zs = [v.co.z for v in me.vertices]
     eps = 1e-5
-    assert min(xs) >= -HALF - eps and max(xs) <= HALF + eps, f"{obj.name}: X bounds {min(xs)}..{max(xs)}"
-    assert min(ys) >= -HALF - eps and max(ys) <= HALF + eps, f"{obj.name}: Y bounds {min(ys)}..{max(ys)}"
+    assert min(xs) >= -half - eps and max(xs) <= half + eps, f"{obj.name}: X bounds {min(xs)}..{max(xs)}"
+    assert min(ys) >= -half - eps and max(ys) <= half + eps, f"{obj.name}: Y bounds {min(ys)}..{max(ys)}"
     assert min(zs) >= SLAB_BOTTOM - eps, f"{obj.name}: Z min {min(zs)}"
     assert max(zs) <= RELIEF_MAX + eps, f"{obj.name}: Z max {max(zs)}"
     assert abs(min(zs) - SLAB_BOTTOM) < eps, f"{obj.name}: slab bottom not {SLAB_BOTTOM}"
     assert abs(max(zs) - expect_max_z) < 1e-4, f"{obj.name}: expected max Z {expect_max_z}, got {max(zs)}"
-    # base slab corners at +-0.5 on top surface Z=0
+    # base slab corners at +-half on top surface Z=0
     verts = [(round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4)) for v in me.vertices]
-    for cx in (-HALF, HALF):
-        for cy in (-HALF, HALF):
+    for cx in (-half, half):
+        for cy in (-half, half):
             assert (cx, cy, 0.0) in verts, f"{obj.name}: missing corner {(cx, cy)} at Z=0"
     # normals / winding
     for p in me.polygons:
@@ -449,7 +494,7 @@ def export_glb(obj, path):
     )
 
 
-def check_glb(path, expect_material_count):
+def check_glb(path, expect_material_count, half=HALF):
     with open(path, "rb") as f:
         data = f.read()
     magic, version, length = struct.unpack_from("<III", data, 0)
@@ -481,9 +526,9 @@ def check_glb(path, expect_material_count):
             mx[k] = max(mx[k], pa["max"][k])
     # glTF is Y-up: x in [-.5,.5], y in [-.10,.06], z in [-.5,.5]
     eps = 1e-4
-    assert mn[0] >= -HALF - eps and mx[0] <= HALF + eps, f"GLB X out of bounds {mn[0]}..{mx[0]}"
+    assert mn[0] >= -half - eps and mx[0] <= half + eps, f"GLB X out of bounds {mn[0]}..{mx[0]}"
     assert mn[1] >= SLAB_BOTTOM - eps and mx[1] <= RELIEF_MAX + eps, f"GLB Y(up) out of bounds {mn[1]}..{mx[1]}"
-    assert mn[2] >= -HALF - eps and mx[2] <= HALF + eps, f"GLB Z out of bounds {mn[2]}..{mx[2]}"
+    assert mn[2] >= -half - eps and mx[2] <= half + eps, f"GLB Z out of bounds {mn[2]}..{mx[2]}"
     return {
         "glb_tris": tris,
         "glb_meshes": len(js["meshes"]),
@@ -573,7 +618,7 @@ def setup_render(scene, w, h, samples=32):
         pass
 
 
-def render_previews(fill_obj, curb_objs):
+def render_previews(fill_obj, curb_objs, compound_obj):
     scene = bpy.context.scene
     setup_world(scene)
     make_ground()
@@ -588,10 +633,12 @@ def render_previews(fill_obj, curb_objs):
     ring = {"nw": (-1, 1), "n": (0, 1), "ne": (1, 1),
             "w": (-1, 0), "e": (1, 0),
             "sw": (-1, -1), "s": (0, -1), "se": (1, -1)}
+    all_objs = [fill_obj] + list(curb_objs.values()) + [compound_obj]
 
     def place_ring(gap, with_fill=False):
         step = 1.0 + gap
         fill_obj.hide_render = not with_fill
+        compound_obj.hide_render = True
         for code, obj in curb_objs.items():
             col, row = ring[code]
             obj.hide_render = False
@@ -601,7 +648,7 @@ def render_previews(fill_obj, curb_objs):
         fill_obj.location.y = 0.0
 
     def place_single(obj):
-        for o in [fill_obj] + list(curb_objs.values()):
+        for o in all_objs:
             o.hide_render = (o is not obj)
             o.location.x = 0.0
             o.location.y = 0.0
@@ -643,7 +690,14 @@ def render_previews(fill_obj, curb_objs):
         scene.render.filepath = os.path.join(RENDER_DIR, f"tile_concrete__curb__{code}.png")
         bpy.ops.render.render(write_still=True)
 
-    for o in [fill_obj] + list(curb_objs.values()):
+    # --- compound 3x3 tile preview (single seamless mesh) ---
+    setup_render(scene, 1200, 900, 32)
+    place_single(compound_obj)
+    aim_camera(cam, (0.0, 0.0, -0.03), cam_dir, 8.0, 5.0)
+    scene.render.filepath = os.path.join(RENDER_DIR, "tile_concrete__compound__3x3.png")
+    bpy.ops.render.render(write_still=True)
+
+    for o in all_objs:
         o.hide_render = False
 
 
@@ -662,12 +716,12 @@ def main():
     tiles_meta = []
     print("\n=== Generating concrete tiles: plain fill + volumetric curb ===")
 
-    def register(name, meta, builder, expect_max_z, obj):
-        info = validate_object(obj, cpal, builder.used_palette().keys(), expect_max_z)
+    def register(name, meta, builder, expect_max_z, obj, half=HALF):
+        info = validate_object(obj, cpal, builder.used_palette().keys(), expect_max_z, half=half)
         glb_rel = f"glb/{name}.glb"
         glb_path = os.path.join(HERE, glb_rel)
         export_glb(obj, glb_path)
-        glb_info = check_glb(glb_path, len(builder.used_palette()))
+        glb_info = check_glb(glb_path, len(builder.used_palette()), half=half)
         assert glb_info["glb_tris"] == info["tri_count"], "GLB tri count mismatch"
         meta.update({
             "id": meta["id"],
@@ -715,11 +769,27 @@ def main():
         }, b, CURB_H, obj)
         curb_objs[code] = obj
 
+    # 3) compound 3x3 tile: single seamless mesh (slab + continuous curb frame)
+    b_comp = make_compound(cpal)
+    name = "tile_concrete__compound__3x3"
+    obj_comp = b_comp.build_object(name, mats)
+    register(name, {
+        "id": "concrete__compound__3x3",
+        "base": "concrete",
+        "neighbor": None,
+        "mask": None,
+        "variant": "3x3",
+        "slug": "compound_3x3",
+        "category": "compound",
+        "size": "3x3",
+        "notes": "Единый бетонный тайл 3x3: плита #9AA0A6 + сплошной бордюр #6F747A без швов и вырезов на изгибах",
+    }, b_comp, CURB_H, obj_comp, half=COMPOUND_HALF)
+
     with open(os.path.join(HERE, "tiles.json"), "w", encoding="utf-8") as f:
         json.dump(tiles_meta, f, ensure_ascii=False, indent=2)
 
-    render_previews(obj_fill, curb_objs)
-    print("=== Done: plain concrete fill + 8 volumetric curb tiles, GLB + tiles.json + previews ===")
+    render_previews(obj_fill, curb_objs, obj_comp)
+    print("=== Done: plain concrete fill + 8 volumetric curb tiles + compound 3x3, GLB + tiles.json + previews ===")
 
 
 if __name__ == "__main__":
