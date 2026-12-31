@@ -1,7 +1,7 @@
 {
   "scheme": "flat colors only, no textures, no UV; covering = plain solid color",
   "grass": {
-    "base": "#5EC340"
+    "base": "#4F7B3A"
   },
   "asphalt": {
     "base": "#34373D",
@@ -19,5 +19,11 @@
     "alt": "#B7A586",
     "joint": "#8E826C",
     "chip": "#A39174"
+  },
+  "path": {
+    "base": "#A98F68"
+  },
+  "earth": {
+    "base": "#7A6144"
   }
 }

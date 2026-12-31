@@ -237,11 +237,12 @@ class TileBuilder:
             self.face(b0, t1, t0, mat)
         self.add_top_poly(top_pts, z1, mat)
 
-    def add_base_slab(self, mat="base", half=None):
+    def add_base_slab(self, mat="base", half=None, top=True):
         h = self.clamp if half is None else half
         b = SLAB_BOTTOM
         # top (+Z)
-        self.add_top_poly([(-h, -h), (h, -h), (h, h), (-h, h)], 0.0, mat)
+        if top:
+            self.add_top_poly([(-h, -h), (h, -h), (h, h), (-h, h)], 0.0, mat)
         # bottom (-Z)
         a = self.v(-h, -h, b)
         c = self.v(h, -h, b)
@@ -411,6 +412,20 @@ def make_compound(palette):
 
 def make_grass(palette, half):
     """Plain solid green slab, no details/tufts (like concrete fill)."""
+    b = TileBuilder(palette, clamp=half)
+    b.add_base_slab("base")
+    return b
+
+
+def make_path(palette, half=HALF):
+    """Plain solid-color dirt footpath slab (same square cube as grass/concrete)."""
+    b = TileBuilder(palette, clamp=half)
+    b.add_base_slab("base")
+    return b
+
+
+def make_earth(palette, half=HALF):
+    """Plain solid-color trampled earth slab (same square cube as grass/concrete)."""
     b = TileBuilder(palette, clamp=half)
     b.add_base_slab("base")
     return b
@@ -737,6 +752,30 @@ def render_grass_previews(other_objs, grass_full, grass_comp):
 
     shot(grass_full, "tile_grass__full__v01.png", 800, 600, 1.55)
     shot(grass_comp, "tile_grass__compound__3x3.png", 1200, 900, 5.0)
+
+
+def render_extra_previews(hide_objs, items):
+    """Per-tile previews for extra 1x1 coverings (list of (obj, filename))."""
+    scene = bpy.context.scene
+    cam = bpy.data.objects.get("PreviewCam") or make_camera()
+    cam_dir = Vector((math.sin(math.radians(-45)) * math.cos(math.radians(36)),
+                      -math.cos(math.radians(-45)) * math.cos(math.radians(36)),
+                      math.sin(math.radians(36))))
+    for obj, filename in items:
+        for o in hide_objs:
+            o.hide_render = True
+        for o2, _fn in items:
+            o2.hide_render = (o2 is not obj)
+        obj.location.x = 0.0
+        obj.location.y = 0.0
+        setup_render(scene, 800, 600, 32)
+        aim_camera(cam, (0.0, 0.0, -0.03), cam_dir, 8.0, 1.55)
+        scene.render.filepath = os.path.join(RENDER_DIR, filename)
+        bpy.ops.render.render(write_still=True)
+    for o in list(hide_objs) + [o2 for o2, _fn in items]:
+        o.hide_render = False
+
+
 # ---------------------------------------------------------------------------
 def main():
     os.makedirs(GLB_DIR, exist_ok=True)
@@ -750,6 +789,12 @@ def main():
     gmats = {
         "base": make_material("grass.base", gpal["base"]),
     }
+    ppal = palette_all["path"]
+    ppal_full = {"base": ppal["base"]}
+    pmats = {k: make_material("path." + k, hx) for k, hx in ppal_full.items()}
+    epal = palette_all["earth"]
+    epal_full = {"base": epal["base"]}
+    emats = {k: make_material("earth." + k, hx) for k, hx in epal_full.items()}
 
     tiles_meta = []
     print("\n=== Generating concrete + grass tiles ===")
@@ -838,7 +883,7 @@ def main():
         "slug": "plain_green",
         "category": "full",
         "edge_style": "organic",
-        "notes": "Трава: однотонная зелёная плита #5EC340, без деталей и без бордюра",
+        "notes": "Трава: однотонная зелёная плита #%s, без деталей и без бордюра" % gpal["base"].lstrip("#"),
     }, b_gfull, 0.0, obj_gfull, pal=gpal)
 
     b_gcomp = make_grass(gpal, COMPOUND_HALF)
@@ -854,18 +899,57 @@ def main():
         "category": "compound",
         "size": "3x3",
         "edge_style": "organic",
-        "notes": "Единый травяной тайл 3x3: однотонная зелёная плита #5EC340, без деталей",
+        "notes": "Единый травяной тайл 3x3: однотонная зелёная плита #%s, без деталей" % gpal["base"].lstrip("#"),
     }, b_gcomp, 0.0, obj_gcomp, half=COMPOUND_HALF, pal=gpal)
+
+    # 5) path (dirt footpath over grass) and trampled earth tiles
+    b_path = make_path(ppal_full, HALF)
+    name = "tile_path__full__v01"
+    obj_path = b_path.build_object(name, pmats)
+    register(name, {
+        "id": "path__full__v01",
+        "base": "path",
+        "neighbor": None,
+        "mask": None,
+        "variant": "v01",
+        "slug": "plain_path",
+        "category": "full",
+        "edge_style": "organic",
+        "notes": "Тропинка: однотонная светлая грунтовая плита #%s, без деталей" % ppal["base"].lstrip("#"),
+    }, b_path, 0.0, obj_path, pal=ppal_full)
+
+    b_earth = make_earth(epal_full, HALF)
+    name = "tile_earth__full__v01"
+    obj_earth = b_earth.build_object(name, emats)
+    register(name, {
+        "id": "earth__full__v01",
+        "base": "earth",
+        "neighbor": None,
+        "mask": None,
+        "variant": "v01",
+        "slug": "trampled_earth",
+        "category": "full",
+        "edge_style": "organic",
+        "notes": "Вытоптанная земля: однотонная коричневая плита #%s, без деталей" % epal["base"].lstrip("#"),
+    }, b_earth, 0.0, obj_earth, pal=epal_full)
 
     with open(os.path.join(HERE, "tiles.json"), "w", encoding="utf-8") as f:
         json.dump(tiles_meta, f, ensure_ascii=False, indent=2)
 
     obj_gfull.hide_render = True
     obj_gcomp.hide_render = True
+    obj_path.hide_render = True
+    obj_earth.hide_render = True
     render_previews(obj_fill, curb_objs, obj_comp)
     other = [obj_fill, obj_comp] + list(curb_objs.values())
     render_grass_previews(other, obj_gfull, obj_gcomp)
-    print("=== Done: concrete fill + 8 curbs + compound 3x3, grass full + compound 3x3; GLB + tiles.json + previews ===")
+    extra_hide = other + [obj_gfull, obj_gcomp]
+    render_extra_previews(extra_hide, [
+        (obj_path, "tile_path__full__v01.png"),
+        (obj_earth, "tile_earth__full__v01.png"),
+    ])
+    print("=== Done: concrete fill + 8 curbs + compound 3x3, grass full + compound 3x3, "
+          "path + trampled earth; GLB + tiles.json + previews ===")
 
 
 if __name__ == "__main__":

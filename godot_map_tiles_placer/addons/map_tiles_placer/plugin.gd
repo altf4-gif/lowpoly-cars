@@ -181,6 +181,11 @@ func _rotate_active() -> void:
 			_dock.set_active_info(_active_tile, _rotation_step)
 			_dock.set_status("Бордюр бетона подстраивается сам по соседям")
 		return
+	if str(_active_tile.get("kind", "")) == "earth":
+		if _dock != null:
+			_dock.set_active_info(_active_tile, _rotation_step)
+			_dock.set_status("Земля: квадратный тайл, поворот не меняет вид")
+		return
 	_rotation_step = (_rotation_step + 1) % 4
 	if _zone_active:
 		_rebuild_zone_preview()
@@ -650,6 +655,10 @@ func _tile_kind_of(node: Node) -> String:
 			return "grass"
 		if sp.contains("concrete"):
 			return "concrete"
+		if sp.contains("path"):
+			return "path"
+		if sp.contains("earth"):
+			return "earth"
 	return ""
 
 

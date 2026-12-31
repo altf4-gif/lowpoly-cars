@@ -12,6 +12,19 @@ const SNAP_EPS := 0.0001
 var _snapping := false
 
 
+func get_tile_kind() -> String:
+	var sp := scene_file_path
+	if sp.contains("grass"):
+		return "grass"
+	if sp.contains("concrete"):
+		return "concrete"
+	if sp.contains("path"):
+		return "path"
+	if sp.contains("earth"):
+		return "earth"
+	return ""
+
+
 func _enter_tree() -> void:
 	set_notify_transform(true)
 	set_notify_local_transform(true)

@@ -32,6 +32,13 @@ func _initialize() -> void:
 			_add_tile(tiles, root, "GrassTile1x1_%d_%d" % [x, z], "tile_grass__full__v01.tscn", Vector3(x, 0, z))
 	for x in range(-1, 2):
 		_add_tile(tiles, root, "GrassTile1x1_%d_2" % x, "tile_grass__full__v01.tscn", Vector3(x, 0, 2))
+	# Вытоптанная земля 2×2 (x=5..6, z=-1..0).
+	for x in range(5, 7):
+		for z in range(-1, 1):
+			_add_tile(tiles, root, "EarthTile1x1_%d_%d" % [x, z], "tile_earth__full__v01.tscn", Vector3(x, 0, z))
+	# Полоса тропинки (x=2..4, z=2), повёрнута на 90° — колея идёт вдоль X.
+	for x in range(2, 5):
+		_add_tile(tiles, root, "PathTile1x1_%d_2" % x, "tile_path__full__v01.tscn", Vector3(x, 0, 2), -1, PI * 0.5)
 
 	var grid := Node3D.new()
 	grid.name = "GridFloor"
@@ -83,7 +90,7 @@ func _initialize() -> void:
 	quit(0 if err == OK else 1)
 
 
-func _add_tile(parent: Node3D, root: Node3D, node_name: String, scene_file: String, pos: Vector3, mask: int = -1) -> void:
+func _add_tile(parent: Node3D, root: Node3D, node_name: String, scene_file: String, pos: Vector3, mask: int = -1, rot_y: float = 0.0) -> void:
 	var packed := load(TILES_DIR + scene_file) as PackedScene
 	if packed == null:
 		push_error("cannot load " + scene_file)
@@ -91,6 +98,8 @@ func _add_tile(parent: Node3D, root: Node3D, node_name: String, scene_file: Stri
 	var inst := packed.instantiate() as Node3D
 	inst.name = node_name
 	inst.position = pos
+	if rot_y != 0.0:
+		inst.rotation = Vector3(0.0, rot_y, 0.0)
 	if mask >= 0 and inst.get("mask") != null:
 		inst.set("mask", mask)
 	parent.add_child(inst)
