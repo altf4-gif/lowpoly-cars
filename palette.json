@@ -14,6 +14,21 @@
     "base": "#9AA0A6",
     "curb": "#6F747A"
   },
+  "concrete_pink": {
+    "base": "#D9A3A3"
+  },
+  "concrete_white": {
+    "base": "#E6E6E1"
+  },
+  "concrete_black": {
+    "base": "#3C3D40"
+  },
+  "concrete_yellow": {
+    "base": "#D9C35E"
+  },
+  "concrete_blue": {
+    "base": "#6F9CC6"
+  },
   "paving": {
     "base": "#C9B99C",
     "alt": "#B7A586",

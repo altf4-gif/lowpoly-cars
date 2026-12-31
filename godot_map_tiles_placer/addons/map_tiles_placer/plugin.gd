@@ -641,7 +641,9 @@ func _get_tiles_container(scene_root: Node3D) -> Node3D:
 
 
 func _is_concrete_tile(tile: Dictionary) -> bool:
-	return str(tile.get("kind", "")) == "concrete" or str(tile.get("id", "")).contains("concrete")
+	# Только серый бетон с авто-бордюром (kind == "concrete");
+	# цветные бетоны (kind == "concrete_pink" и т.п.) — простые плиты без бордюра.
+	return str(tile.get("kind", "")) == "concrete"
 
 
 func _tile_kind_of(node: Node) -> String:
@@ -651,6 +653,9 @@ func _tile_kind_of(node: Node) -> String:
 		return str(node.call("get_tile_kind"))
 	if node is Node3D:
 		var sp: String = (node as Node3D).scene_file_path
+		for ck in ["pink", "white", "black", "yellow", "blue"]:
+			if sp.contains("concrete_" + ck):
+				return "concrete_" + ck
 		if sp.contains("grass"):
 			return "grass"
 		if sp.contains("concrete"):

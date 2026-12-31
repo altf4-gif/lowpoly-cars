@@ -958,6 +958,36 @@ def main():
         "notes": "Песок: однотонная песочно-жёлтая плита #%s, без деталей" % spal["base"].lstrip("#"),
     }, b_sand, 0.0, obj_sand, pal=spal_full)
 
+    # 6) colored concrete subtypes: plain solid-color square slabs 1x1
+    COLORED_CONCRETE = [
+        ("pink", "Розовый бетон", "розовая"),
+        ("white", "Белый бетон", "белая"),
+        ("black", "Чёрный бетон", "чёрная"),
+        ("yellow", "Жёлтый бетон", "жёлтая"),
+        ("blue", "Синий бетон", "синяя"),
+    ]
+    colored_objs = []
+    for ckey, ctitle, cword in COLORED_CONCRETE:
+        cp = palette_all["concrete_" + ckey]
+        cp_full = {"base": cp["base"]}
+        cmats = {k: make_material("concrete_%s.%s" % (ckey, k), hx) for k, hx in cp_full.items()}
+        b_col = make_sand(cp_full, HALF)
+        name = "tile_concrete_%s__full__v01" % ckey
+        obj_col = b_col.build_object(name, cmats)
+        register(name, {
+            "id": "concrete_%s__full__v01" % ckey,
+            "base": "concrete_" + ckey,
+            "neighbor": None,
+            "mask": None,
+            "variant": "v01",
+            "slug": "plain_" + ckey,
+            "category": "full",
+            "edge_style": "organic",
+            "notes": "%s: однотонная %s плита #%s, без деталей и бордюра" % (
+                ctitle, cword, cp["base"].lstrip("#")),
+        }, b_col, 0.0, obj_col, pal=cp_full)
+        colored_objs.append((obj_col, name + ".png"))
+
     with open(os.path.join(HERE, "tiles.json"), "w", encoding="utf-8") as f:
         json.dump(tiles_meta, f, ensure_ascii=False, indent=2)
 
@@ -966,6 +996,8 @@ def main():
     obj_path.hide_render = True
     obj_earth.hide_render = True
     obj_sand.hide_render = True
+    for o, _fn in colored_objs:
+        o.hide_render = True
     render_previews(obj_fill, curb_objs, obj_comp)
     other = [obj_fill, obj_comp] + list(curb_objs.values())
     render_grass_previews(other, obj_gfull, obj_gcomp)
@@ -974,7 +1006,7 @@ def main():
         (obj_path, "tile_path__full__v01.png"),
         (obj_earth, "tile_earth__full__v01.png"),
         (obj_sand, "tile_sand__full__v01.png"),
-    ])
+    ] + colored_objs)
     print("=== Done: concrete fill + 8 curbs + compound 3x3, grass full + compound 3x3, "
           "path + trampled earth; GLB + tiles.json + previews ===")
 

@@ -153,6 +153,9 @@ func _kind_of(node: Node) -> String:
 		return str(node.call("get_tile_kind"))
 	if node is Node3D:
 		var sp: String = (node as Node3D).scene_file_path
+		for ck in ["pink", "white", "black", "yellow", "blue"]:
+			if sp.contains("concrete_" + ck):
+				return "concrete_" + ck
 		if sp.contains("grass"):
 			return "grass"
 		if sp.contains("concrete"):

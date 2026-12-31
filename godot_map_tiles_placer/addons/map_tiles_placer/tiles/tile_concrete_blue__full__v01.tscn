@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://addons/map_tiles_placer/glb/tile_concrete_blue__full__v01.glb" id="1_glb"]
+[ext_resource type="Script" path="res://addons/map_tiles_placer/tile_snap.gd" id="2_snap"]
+
+[node name="BlueConcreteTile1x1" type="Node3D"]
+script = ExtResource("2_snap")
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]

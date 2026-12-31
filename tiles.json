@@ -259,6 +259,86 @@
     }
   },
   {
+    "id": "concrete_pink__full__v01",
+    "base": "concrete_pink",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v01",
+    "slug": "plain_pink",
+    "category": "full",
+    "edge_style": "organic",
+    "notes": "Розовый бетон: однотонная розовая плита #D9A3A3, без деталей и бордюра",
+    "file": "glb/tile_concrete_pink__full__v01.glb",
+    "tri_count": 12,
+    "palette": {
+      "base": "#D9A3A3"
+    }
+  },
+  {
+    "id": "concrete_white__full__v01",
+    "base": "concrete_white",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v01",
+    "slug": "plain_white",
+    "category": "full",
+    "edge_style": "organic",
+    "notes": "Белый бетон: однотонная белая плита #E6E6E1, без деталей и бордюра",
+    "file": "glb/tile_concrete_white__full__v01.glb",
+    "tri_count": 12,
+    "palette": {
+      "base": "#E6E6E1"
+    }
+  },
+  {
+    "id": "concrete_black__full__v01",
+    "base": "concrete_black",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v01",
+    "slug": "plain_black",
+    "category": "full",
+    "edge_style": "organic",
+    "notes": "Чёрный бетон: однотонная чёрная плита #3C3D40, без деталей и бордюра",
+    "file": "glb/tile_concrete_black__full__v01.glb",
+    "tri_count": 12,
+    "palette": {
+      "base": "#3C3D40"
+    }
+  },
+  {
+    "id": "concrete_yellow__full__v01",
+    "base": "concrete_yellow",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v01",
+    "slug": "plain_yellow",
+    "category": "full",
+    "edge_style": "organic",
+    "notes": "Жёлтый бетон: однотонная жёлтая плита #D9C35E, без деталей и бордюра",
+    "file": "glb/tile_concrete_yellow__full__v01.glb",
+    "tri_count": 12,
+    "palette": {
+      "base": "#D9C35E"
+    }
+  },
+  {
+    "id": "concrete_blue__full__v01",
+    "base": "concrete_blue",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v01",
+    "slug": "plain_blue",
+    "category": "full",
+    "edge_style": "organic",
+    "notes": "Синий бетон: однотонная синяя плита #6F9CC6, без деталей и бордюра",
+    "file": "glb/tile_concrete_blue__full__v01.glb",
+    "tri_count": 12,
+    "palette": {
+      "base": "#6F9CC6"
+    }
+  },
+  {
     "id": "concrete__curb__ns",
     "base": "concrete",
     "neighbor": null,

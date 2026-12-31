@@ -11,9 +11,14 @@ const SNAP_EPS := 0.0001
 
 var _snapping := false
 
+const COLORED_CONCRETE := ["pink", "white", "black", "yellow", "blue"]
+
 
 func get_tile_kind() -> String:
 	var sp := scene_file_path
+	for ck in COLORED_CONCRETE:
+		if sp.contains("concrete_" + ck):
+			return "concrete_" + ck
 	if sp.contains("grass"):
 		return "grass"
 	if sp.contains("concrete"):

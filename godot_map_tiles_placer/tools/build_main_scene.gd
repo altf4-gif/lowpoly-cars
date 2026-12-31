@@ -43,6 +43,22 @@ func _initialize() -> void:
 	for x in range(7, 9):
 		for z in range(-1, 1):
 			_add_tile(tiles, root, "SandTile1x1_%d_%d" % [x, z], "tile_sand__full__v01.tscn", Vector3(x, 0, z))
+	# Цветные бетоны 2×2 (x=10..11 и 12..13, z=-1..0 и 1..2).
+	var colored := [
+		["pink", 10, -1, "PinkConcreteTile1x1"],
+		["white", 12, -1, "WhiteConcreteTile1x1"],
+		["black", 10, 1, "BlackConcreteTile1x1"],
+		["yellow", 12, 1, "YellowConcreteTile1x1"],
+		["blue", 14, 0, "BlueConcreteTile1x1"],
+	]
+	for item in colored:
+		var ckey: String = item[0]
+		var x0: int = item[1]
+		var z0: int = item[2]
+		for dx in range(2):
+			for dz in range(2):
+				_add_tile(tiles, root, "%s_%d_%d" % [item[3], x0 + dx - 1, z0 + dz - 1],
+					"tile_concrete_%s__full__v01.tscn" % ckey, Vector3(x0 + dx, 0, z0 + dz))
 
 	var grid := Node3D.new()
 	grid.name = "GridFloor"
