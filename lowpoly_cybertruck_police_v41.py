@@ -639,10 +639,10 @@ def build_car_parts():
 
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_slant_panel('DoorUpperWhite_' + tag, side, -0.98, 0.82,
-                        0.980, 1.160, offset=0.012)
+                        0.980, 1.160, offset=0.006)
         for wname, wpoly in side_windows:
             add_side_glass_poly(wname + '_' + tag, side, wpoly,
-                                offset=0.028)
+                                offset=0.008)
 
     # --- жабо под лобовым ---
     add_box(parts, 'CowlVent', 'TrimDark', (0.0, -1.10, 1.155),
@@ -755,13 +755,13 @@ def build_car_parts():
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_side_badge_poly('DoorSealOuter_' + tag, side,
                              _circle_pts(seal_cy, seal_cz, 0.150, 20),
-                             offset=0.020, mat='BadgeGold')
+                             offset=0.008, mat='BadgeGold')
         add_side_badge_poly('DoorSealInner_' + tag, side,
                              _circle_pts(seal_cy, seal_cz, 0.125, 20),
-                             offset=0.025, mat='BadgeNavy')
+                             offset=0.010, mat='BadgeNavy')
         add_side_badge_poly('DoorSealStar_' + tag, side,
                              _star_pts(seal_cy, seal_cz, 0.102),
-                             offset=0.030, mat='BadgeGold')
+                             offset=0.012, mat='BadgeGold')
         for axle_y, atag in ((AXLE_FRONT_Y, 'F'), (AXLE_REAR_Y, 'R')):
             add_body_panel_poly(
                 parts, 'Flare_%s_%s' % (atag, tag), 'PushBarGray', side,

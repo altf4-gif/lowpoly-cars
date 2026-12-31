@@ -90,13 +90,13 @@ BODY_STATIONS = [
 ]
 ROOF_PEAK_Y = -0.15
 
-WHEEL_R = 0.420                        # крупные внедорожные колёса (D = 0.84 м)
+WHEEL_R = 0.460                        # крупные внедорожные колёса (D = 0.92 м)
 WHEEL_Z = WHEEL_R * math.sin(math.radians(60.0))  # плоский низ ровно на Z=0
-WHEEL_X = 0.900                        # наружная грань шины 1.070
-TIRE_WIDTH = 0.340
-HUB_R = 0.230
+WHEEL_X = 0.900                        # наружная грань шины 1.080
+TIRE_WIDTH = 0.360
+HUB_R = 0.250
 HUB_WIDTH = 0.030
-HUB_X = 1.078
+HUB_X = 1.088
 AXLE_FRONT_Y = -1.50
 AXLE_REAR_Y = 1.62
 
@@ -476,32 +476,28 @@ def add_side_glass_quad(parts, name, mat, bl, br, tl, tr, s0, s1, t0, t1,
 
 
 def cyber_face_mat(i, k, cy, cz):
-    """Раскраска Cybertruck: белый нос/капот/двери, чёрные передние крылья,
-    чёрная рамка стёкол и стоек, тёмное стекло крыши, чёрный зад."""
+    """Раскраска Cybertruck: белый кузов по кругу (как на фото),
+    тёмные рамки/тональ на верху, чёрное днище."""
     if k == 0:
         return 'TrimDark'                 # днище
     if i == -1:
         return 'BodyWhite'                # белая передняя панель (нос)
     if i >= 5:
-        return 'BodyBlack'                # чёрная корма
+        return 'BodyWhite'                # белая корма
     if i == 0:
-        if k == 4:
-            return 'BodyWhite'            # капот (верх)
-        return 'BodyBlack'                # чёрные боковины передних крыльев
+        return 'BodyWhite'                # белый нос/капот/крылья
     if i == 1:
-        if k in (3, 4, 5):
-            return 'TrimDark'             # чёрная рамка лобового и стоек
-        return 'BodyWhite'                # белая дверь
+        if k == 4:
+            return 'TrimDark'             # тёмная рамка лобового
+        return 'BodyWhite'
     if i == 2:
         if k == 4:
-            return 'TrimDark'             # чёрная окантовка стекла крыши
-        if k in (3, 5):
-            return 'TrimDark'             # чёрная рамка/стойки стёкол
-        return 'BodyWhite'                # белая дверь
-    # i == 3, 4: задняя часть (паруса, борта, кузов) чёрная
+            return 'TrimDark'             # тёмная окантовка стекла крыши
+        return 'BodyWhite'
+    # i == 3, 4: задняя часть: белые борта, чёрный тональ сверху
     if k == 4:
         return 'TrimDark'                 # чёрный тональ
-    return 'BodyBlack'
+    return 'BodyWhite'
 
 
 def _circle_pts(cy, cz, r, n=18):
@@ -571,19 +567,59 @@ def build_car_parts():
         u = (z - zl) / (zt - zl) if zt > zl else 1.0
         return wl + (wt - wl) * min(1.0, max(0.0, u))
 
-    def add_side_glass_poly(name, side, pts_yz, offset=0.028,
+    def _clip_poly_y(pts, y_cut, keep_below):
+        out = []
+        n = len(pts)
+        for i in range(n):
+            a = pts[i]
+            b = pts[(i + 1) % n]
+            ina = (a[0] <= y_cut) if keep_below else (a[0] >= y_cut)
+            inb = (b[0] <= y_cut) if keep_below else (b[0] >= y_cut)
+            if ina:
+                out.append(a)
+            if ina != inb:
+                den = (b[0] - a[0])
+                if abs(den) > 1e-9:
+                    u = (y_cut - a[0]) / den
+                    out.append((y_cut, a[1] + (b[1] - a[1]) * u))
+        return out
+
+    def add_side_glass_poly(name, side, pts_yz, offset=0.032,
                             mat='GlassSide'):
-        ring = [(side * (side_slant_x(y, z) + offset), y, z)
-                for (y, z) in pts_yz]
-        cy = sum(p[1] for p in ring) / len(ring)
-        cz = sum(p[2] for p in ring) / len(ring)
-        center = (side * (side_slant_x(cy, cz) + offset), cy, cz)
-        verts = [center] + ring
-        n = len(ring)
-        faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
-        if _newell_orient(verts, (side, 0.0, 0.0)) < 0.0:
-            faces = [tuple(reversed(f)) for f in faces]
-        _add_part(parts, name, mat, verts, faces, closed=False)
+        # веер с запасом по X, чтобы не проваливаться в непланарные грани
+        ys = []
+        pieces = [list(pts_yz)]
+        for yc in ys:
+            nxt = []
+            for pc in pieces:
+                lo = _clip_poly_y(pc, yc - 1e-4, True)
+                hi = _clip_poly_y(pc, yc + 1e-4, False)
+                for piece in (lo, hi):
+                    if len(piece) >= 3:
+                        # remove degenerate
+                        area = 0.0
+                        for k in range(len(piece)):
+                            x1, y1 = piece[k]
+                            x2, y2 = piece[(k + 1) % len(piece)]
+                            area += x1 * y2 - x2 * y1
+                        if abs(area) > 1e-5 and (piece not in nxt):
+                            nxt.append(piece)
+            pieces = nxt
+        idx = 0
+        for piece in pieces:
+            ring = [(side * (side_slant_x(y, z) + offset), y, z)
+                    for (y, z) in piece]
+            cy = sum(p[1] for p in ring) / len(ring)
+            cz = sum(p[2] for p in ring) / len(ring)
+            center = (side * (side_slant_x(cy, cz) + offset), cy, cz)
+            verts = [center] + ring
+            n = len(ring)
+            faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+            if _newell_orient(verts, (side, 0.0, 0.0)) < 0.0:
+                faces = [tuple(reversed(f)) for f in faces]
+            _add_part(parts, '%s_%d' % (name, idx), mat, verts, faces,
+                      closed=False)
+            idx += 1
 
     def add_side_badge_poly(name, side, pts_yz, offset=0.020,
                             mat='BadgeGold', z_knee=0.980):
@@ -607,10 +643,10 @@ def build_car_parts():
             _add_part(parts, name, mat, verts, faces, closed=False)
 
     side_windows = [
-        ('SideGlass_Front', [(-1.00, 1.08), (0.08, 1.08),
-                             (0.08, 1.68)]),
-        ('SideGlass_Rear', [(0.14, 1.08), (1.20, 1.08),
-                            (1.20, 1.40), (0.14, 1.68)]),
+        ('SideGlass_Front', [(-1.12, 1.06), (0.10, 1.06),
+                             (0.10, 1.66)]),
+        ('SideGlass_Rear', [(0.16, 1.06), (1.04, 1.06),
+                            (1.04, 1.44), (0.16, 1.66)]),
     ]
     # --- белая верхняя часть двери (поднимает дверь до стекла) ---
     def add_slant_panel(name, side, y0, y1, z0, z1, offset=0.012,
@@ -636,11 +672,11 @@ def build_car_parts():
         _add_part(parts, name, mat, verts, faces, closed=False)
 
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_slant_panel('DoorUpperWhite_' + tag, side, -0.98, 0.80,
-                        0.980, 1.060, offset=0.012)
+        add_slant_panel('DoorUpperWhite_' + tag, side, -1.02, 0.82,
+                        0.980, 1.050, offset=0.006)
         for wname, wpoly in side_windows:
             add_side_glass_poly(wname + '_' + tag, side, wpoly,
-                                offset=0.028)
+                                offset=0.008)
 
     # --- жабо под лобовым ---
     add_box(parts, 'CowlVent', 'TrimDark', (0.0, -0.99, 1.432),
@@ -746,22 +782,23 @@ def build_car_parts():
 
     # --- печать LVMPD на двери + серые пластиковые расширители арок ---
     seal_cy, seal_cz = 0.24, 0.900
-    flare_rel = [(-0.60, 0.06), (-0.60, 0.14), (-0.56, 0.27),
-                 (-0.46, 0.43), (-0.34, 0.53), (0.34, 0.53),
-                 (0.46, 0.43), (0.56, 0.27), (0.60, 0.14), (0.60, 0.06)]
-    well_rel = [(-0.48, -0.08), (-0.48, 0.12), (-0.42, 0.30),
-                (-0.30, 0.50), (0.30, 0.50), (0.42, 0.30),
-                (0.48, 0.12), (0.48, -0.08)]
+    # трапециевидные чёрные расширители арок как на фото Cybertruck
+    flare_rel = [(-0.60, -0.10), (-0.58, 0.06), (-0.44, 0.44),
+                 (-0.34, 0.56), (0.34, 0.56), (0.44, 0.44),
+                 (0.58, 0.06), (0.60, -0.10)]
+    well_rel = [(-0.48, -0.10), (-0.46, 0.05), (-0.36, 0.38),
+                (-0.27, 0.47), (0.27, 0.47), (0.36, 0.38),
+                (0.46, 0.05), (0.48, -0.10)]
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_side_badge_poly('DoorSealOuter_' + tag, side,
                              _circle_pts(seal_cy, seal_cz, 0.150, 20),
-                             offset=0.020, mat='BadgeGold')
+                             offset=0.008, mat='BadgeGold')
         add_side_badge_poly('DoorSealInner_' + tag, side,
                              _circle_pts(seal_cy, seal_cz, 0.125, 20),
-                             offset=0.025, mat='BadgeNavy')
+                             offset=0.010, mat='BadgeNavy')
         add_side_badge_poly('DoorSealStar_' + tag, side,
                              _star_pts(seal_cy, seal_cz, 0.102),
-                             offset=0.030, mat='BadgeGold')
+                             offset=0.012, mat='BadgeGold')
         for axle_y, atag in ((AXLE_FRONT_Y, 'F'), (AXLE_REAR_Y, 'R')):
             add_body_panel_poly(
                 parts, 'Flare_%s_%s' % (atag, tag), 'PushBarGray', side,
@@ -772,7 +809,15 @@ def build_car_parts():
                 [(axle_y + dy, WHEEL_Z + dz) for (dy, dz) in well_rel],
                 offset=0.008)
         add_box(parts, 'SideStep_' + tag, 'BodyBlack',
-                (side * 1.01, 0.06, 0.455), (0.10, 1.86, 0.065), bevel=0.010)
+                (side * 1.01, 0.06, 0.455), (0.10, 2.04, 0.065), bevel=0.010)
+        # тонкие швы дверей/борта как на фото
+        for sy in (-1.00, -0.08, 0.88):
+            add_body_panel_poly(
+                parts, 'DoorSeam_%s_%s' % (str(sy).replace('.', 'p').replace('-', 'm'), tag),
+                'TrimDark', side,
+                [(sy - 0.008, 0.48), (sy + 0.008, 0.48),
+                 (sy + 0.008, 0.98), (sy - 0.008, 0.98)],
+                offset=0.004)
 
     # --- колёса: 6-гранные внедорожные шины + чёрные диски с колпаком ---
     wheels = [
@@ -800,15 +845,15 @@ PARTS = build_car_parts()
 # на задней четверти, «116» — чёрный номер у стойки A, перед гербом на двери.
 LIVERY_TEXT = [
     # чёрное переднее крыло: белая надпись «Partners with the Community»
-    ('Text_Partners', 'Partners with the Community', 'LetterWhite', 1.024,
-     -1.74, 0.915, 0.72, 0.046, 0.04, 0.94, 0.010),
+    ('Text_Partners', 'Partners with the Community', 'TrimDark', 1.020,
+     0.66, 0.870, 0.54, 0.040, 0.04, 0.94, 0.008),
     # белая дверь: Metropolitan Police Department + крупное POLICE
     ('Text_Metro', 'METROPOLITAN POLICE DEPARTMENT', 'TrimDark', 1.018,
      -0.48, 1.002, 0.80, 0.040, 0.04, 0.94, 0.008),
     ('Text_Police', 'POLICE', 'TrimDark', 1.020,
      -0.50, 0.770, 0.84, 0.190, 0.08, 0.96, 0.045),
     # чёрный задний борт: белая надпись LVMPD
-    ('Text_LVMPD', 'LVMPD', 'LetterWhite', 1.024,
+    ('Text_LVMPD', 'LVMPD', 'TrimDark', 1.020,
      1.20, 0.840, 0.33, 0.075, 0.10, 0.96, 0.018),
 ]
 
