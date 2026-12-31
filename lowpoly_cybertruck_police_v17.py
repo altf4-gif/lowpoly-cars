@@ -574,68 +574,111 @@ def build_car_parts():
                     out.append((y_cut, a[1] + (b[1] - a[1]) * u))
         return out
 
-    def add_side_glass_poly(name, side, pts_yz, offset=0.032,
+    def add_side_glass_poly(name, side, pts_yz, offset=0.005,
                             mat='GlassSide'):
-        # плоская панель стекла: подгоняем плоскость x=a*y+b*z+c по точкам
-        # борта, приподнимаем наружу, чтобы она нигде не резалась кузовом
-        base = [side_slant_x(y, z) for (y, z) in pts_yz]
-        n = len(pts_yz)
-        # МНК по 3 коэффициентам
-        S = [[0.0] * 3 for _ in range(3)]
-        R = [0.0] * 3
-        for (y, z), xb in zip(pts_yz, base):
-            row = (y, z, 1.0)
-            for a in range(3):
-                R[a] += row[a] * xb
-                for b in range(3):
-                    S[a][b] += row[a] * row[b]
-        # решение 3x3 методом Гаусса
-        M = [S[i][:] + [R[i]] for i in range(3)]
-        for col in range(3):
-            piv = max(range(col, 3), key=lambda r: abs(M[r][col]))
-            M[col], M[piv] = M[piv], M[col]
-            pv = M[col][col] if abs(M[col][col]) > 1e-12 else 1e-12
-            for j in range(col, 4):
-                M[col][j] /= pv
-            for r in range(3):
-                if r != col:
-                    f = M[r][col]
-                    for j in range(col, 4):
-                        M[r][j] -= f * M[col][j]
-        a, b, c = M[0][3], M[1][3], M[2][3]
-        ymin = min(y for y, _ in pts_yz); ymax = max(y for y, _ in pts_yz)
-        zmin = min(z for _, z in pts_yz); zmax = max(z for _, z in pts_yz)
+        # стекло режется по тем же треугольникам, что и боковой скат
+        # кузова, и кладётся параллельно им на 5 мм наружу: лежит вплотную,
+        # без провалов и без отрыва.
+        def tri_area(poly):
+            a = 0.0
+            for k in range(len(poly)):
+                x1, y1 = poly[k]
+                x2, y2 = poly[(k + 1) % len(poly)]
+                a += x1 * y2 - x2 * y1
+            return a * 0.5
 
-        def inside(y, z):
-            ins = False
-            j = n - 1
-            for i2 in range(n):
-                yi, zi = pts_yz[i2]; yj, zj = pts_yz[j]
-                if ((zi > z) != (zj > z)) and (y < (yj - yi) * (z - zi) / (zj - zi) + yi):
-                    ins = not ins
-                j = i2
-            return ins
+        def clip_by_edge(subj, e0, e1):
+            # оставляем точки слева от направленного ребра e0->e1
+            if not subj:
+                return []
+            ex, ey = e1[0] - e0[0], e1[1] - e0[1]
 
-        need = 0.0
-        ny = max(2, int((ymax - ymin) / 0.03) + 1)
-        nz = max(2, int((zmax - zmin) / 0.03) + 1)
-        for iy in range(ny):
-            y = ymin + (ymax - ymin) * iy / (ny - 1)
-            for iz in range(nz):
-                z = zmin + (zmax - zmin) * iz / (nz - 1)
-                if inside(y, z):
-                    xb = side_slant_x(y, z)
-                    need = max(need, xb - (a * y + b * z + c))
-        c += max(0.0, need) + 0.014
-        ring = [(side * (a * y + b * z + c), y, z) for (y, z) in pts_yz]
-        cy = sum(pt[1] for pt in ring) / n
-        cz = sum(pt[2] for pt in ring) / n
-        center = (side * (a * cy + b * cz + c), cy, cz)
-        verts = [center] + ring
-        faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
-        if _newell_orient(verts, (side, 0.0, 0.0)) < 0.0:
-            faces = [tuple(reversed(f)) for f in faces]
-        _add_part(parts, name, mat, verts, faces, closed=False)
+            def side_val(pt):
+                return ex * (pt[1] - e0[1]) - ey * (pt[0] - e0[0])
+
+            out = []
+            n = len(subj)
+            for i in range(n):
+                a = subj[i]
+                b = subj[(i + 1) % n]
+                sa = side_val(a)
+                sb = side_val(b)
+                ina = sa >= -1e-9
+                inb = sb >= -1e-9
+                if ina:
+                    out.append(a)
+                if ina != inb:
+                    den = sa - sb
+                    if abs(den) > 1e-12:
+                        u = sa / den
+                        out.append((a[0] + (b[0] - a[0]) * u,
+                                    a[1] + (b[1] - a[1]) * u))
+            return out
+
+        st = BODY_STATIONS
+        idx = 0
+        # треугольники бокового ската (как в add_loft, k=3/5)
+        for i in range(len(st) - 1):
+            s0, s1 = st[i], st[i + 1]
+            hl0, ht0 = s0[6] / 2.0, s0[8] / 2.0
+            hl1, ht1 = s1[6] / 2.0, s1[8] / 2.0
+            zl0, zt0 = s0[5], s0[7]
+            zl1, zt1 = s1[5], s1[7]
+            y0, y1 = s0[0], s1[0]
+            tris = [
+                ([(y0, zl0), (y0, zt0), (y1, zt1)],
+                 [(side * hl0, y0, zl0), (side * ht0, y0, zt0),
+                  (side * ht1, y1, zt1)]),
+                ([(y0, zl0), (y1, zt1), (y1, zl1)],
+                 [(side * hl0, y0, zl0), (side * ht1, y1, zt1),
+                  (side * hl1, y1, zl1)]),
+            ]
+            for tri2d, tri3d in tris:
+                clip = tri2d
+                if tri_area(clip) < 0.0:
+                    clip = list(reversed(clip))
+                piece = list(pts_yz)
+                for q in range(3):
+                    piece = clip_by_edge(piece, clip[q], clip[(q + 1) % 3])
+                    if len(piece) < 3:
+                        break
+                if len(piece) < 3:
+                    continue
+                # убираем дубли подряд
+                clean = []
+                for pt in piece:
+                    if not clean or abs(pt[0] - clean[-1][0]) > 1e-7 or abs(pt[1] - clean[-1][1]) > 1e-7:
+                        clean.append(pt)
+                if len(clean) > 1 and abs(clean[0][0] - clean[-1][0]) < 1e-7 and abs(clean[0][1] - clean[-1][1]) < 1e-7:
+                    clean.pop()
+                if len(clean) < 3 or abs(tri_area(clean)) < 1e-6:
+                    continue
+                # 3D-плоскость исходного треугольника кузова
+                p0, p1, p2 = tri3d
+                ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+                vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
+                nx = uy * vz - uz * vy
+                ny = uz * vx - ux * vz
+                nz = ux * vy - uy * vx
+                nl = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+                nx, ny, nz = nx / nl, ny / nl, nz / nl
+                if nx * side < 0.0:
+                    nx, ny, nz = -nx, -ny, -nz
+                verts = []
+                for (yy, zz) in clean:
+                    if abs(nx) < 1e-9:
+                        xx = p0[0]
+                    else:
+                        xx = p0[0] - (ny * (yy - p0[1]) + nz * (zz - p0[2])) / nx
+                    verts.append((xx + nx * offset, yy + ny * offset,
+                                  zz + nz * offset))
+                n = len(verts)
+                faces = [(0, i2, i2 + 1) for i2 in range(1, n - 1)]
+                if _newell_orient(verts, (side, 0.0, 0.0)) < 0.0:
+                    faces = [tuple(reversed(f)) for f in faces]
+                _add_part(parts, '%s_%d' % (name, idx), mat, verts, faces,
+                          closed=False)
+                idx += 1
 
     def add_side_badge_poly(name, side, pts_yz, offset=0.020,
                             mat='BadgeGold', z_knee=0.980):
@@ -659,7 +702,7 @@ def build_car_parts():
             _add_part(parts, name, mat, verts, faces, closed=False)
 
     side_windows = [
-        ('SideGlass_Front', [(-1.12, 1.06), (0.10, 1.06),
+        ('SideGlass_Front', [(-0.86, 1.06), (0.10, 1.06),
                              (0.10, 1.66)]),
         ('SideGlass_Rear', [(0.16, 1.06), (1.04, 1.06),
                             (1.04, 1.44), (0.16, 1.66)]),
