@@ -499,11 +499,16 @@ def build_boat_parts():
                          pts[i], pts[i + 1], 0.028, n=8)
         add_cyl_axis(parts, 'BowRail_Tip_' + tag, 'RailSilver',
                      pts[-1], bow_tip, 0.028, n=8)
-        # ходовые огни на носу (красный левый / зелёный правый)
+        # ходовые огни на носу (красный левый / зелёный правый) на планшире
+        nav_y = -4.30
+        nav_x, nav_z = sheer_x(nav_y), sheer_z(nav_y)
+        add_box(parts, 'NavLight_Base_' + tag, 'TrimDark',
+                (side * (nav_x - 0.010), nav_y, nav_z + 0.012),
+                (0.070, 0.125, 0.030), bevel=0.006)
         add_box(parts, 'NavLight_' + tag,
                 'NavRed' if side > 0 else 'NavGreen',
-                (side * 0.48, -4.30, sheer_z(-4.30) + 0.10),
-                (0.06, 0.10, 0.075), bevel=0.012)
+                (side * (nav_x - 0.010), nav_y, nav_z + 0.052),
+                (0.055, 0.100, 0.070), bevel=0.012)
     add_cyl_axis(parts, 'BowRail_Post_Tip', 'RailSilver',
                  (0.0, -4.70, sheer_z(-4.70)), bow_tip, 0.024, n=8)
 
