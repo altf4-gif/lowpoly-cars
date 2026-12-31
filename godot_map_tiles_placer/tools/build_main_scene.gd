@@ -1,0 +1,97 @@
+extends SceneTree
+## Собирает стартовую сцену res://main.tscn (запускать headless: godot --headless --path . --script res://tools/build_main_scene.gd).
+
+const TILES_DIR := "res://addons/map_tiles_placer/tiles/"
+
+
+func _initialize() -> void:
+	var root := Node3D.new()
+	root.name = "Main"
+
+	var tiles := Node3D.new()
+	tiles.name = "Tiles"
+	root.add_child(tiles)
+	tiles.owner = root
+
+	# Бетон 3×3 (тайлы 1×1, бордюр включается автоматически по границам).
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			var mask := 0
+			if z == -1:
+				mask |= 1 # N
+			if x == 1:
+				mask |= 2 # E
+			if z == 1:
+				mask |= 4 # S
+			if x == -1:
+				mask |= 8 # W
+			_add_tile(tiles, root, "ConcreteTile1x1_%d_%d" % [x, z], "auto_concrete.tscn", Vector3(x, 0, z), mask)
+	# Трава 3×3 рядом (x=2..4, z=-1..1) и полоса под бетоном (x=-1..1, z=2).
+	for x in range(2, 5):
+		for z in range(-1, 2):
+			_add_tile(tiles, root, "GrassTile1x1_%d_%d" % [x, z], "tile_grass__full__v01.tscn", Vector3(x, 0, z))
+	for x in range(-1, 2):
+		_add_tile(tiles, root, "GrassTile1x1_%d_2" % x, "tile_grass__full__v01.tscn", Vector3(x, 0, 2))
+
+	var grid := Node3D.new()
+	grid.name = "GridFloor"
+	grid.set_script(load("res://scripts/grid_floor.gd"))
+	root.add_child(grid)
+	grid.owner = root
+
+	var cam := Camera3D.new()
+	cam.name = "Camera3D"
+	cam.fov = 42.0
+	cam.current = true
+	var cam_pos := Vector3(7.5, 8.0, 10.0)
+	var target := Vector3(0.9, 0.0, 0.6)
+	cam.transform = Transform3D(Basis.looking_at(target - cam_pos, Vector3.UP), cam_pos)
+	root.add_child(cam)
+	cam.owner = root
+
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.rotation_degrees = Vector3(-55, -35, 0)
+	sun.light_energy = 1.25
+	sun.shadow_enabled = true
+	root.add_child(sun)
+	sun.owner = root
+
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.09, 0.11, 0.15)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.78, 0.83, 0.92)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+
+	var world_env := WorldEnvironment.new()
+	world_env.name = "WorldEnvironment"
+	world_env.environment = env
+	root.add_child(world_env)
+	world_env.owner = root
+
+	var packed := PackedScene.new()
+	var err := packed.pack(root)
+	if err != OK:
+		print("pack error: ", err)
+		quit(1)
+		return
+	err = ResourceSaver.save(packed, "res://main.tscn")
+	print("save main.tscn: ", err)
+	root.free()
+	quit(0 if err == OK else 1)
+
+
+func _add_tile(parent: Node3D, root: Node3D, node_name: String, scene_file: String, pos: Vector3, mask: int = -1) -> void:
+	var packed := load(TILES_DIR + scene_file) as PackedScene
+	if packed == null:
+		push_error("cannot load " + scene_file)
+		return
+	var inst := packed.instantiate() as Node3D
+	inst.name = node_name
+	inst.position = pos
+	if mask >= 0 and inst.get("mask") != null:
+		inst.set("mask", mask)
+	parent.add_child(inst)
+	inst.owner = root

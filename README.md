@@ -168,3 +168,10 @@ flat shading, без текстур и UV, <=150 трис, верх Z=0, пли�
 - Генератор: `gen_map_tiles.py` (Blender 5.3: `blender -b --factory-startup -P gen_map_tiles.py`),
   палитра — `palette.json`, метаданные — `tiles.json`.
 - Сайт-галерея с 3D-просмотром: https://altf4-gif.github.io/lowpoly-cars/ (раздел «Тайлы поверхности»).
+
+### Godot-плагин расстановки тайлов
+
+В папке [`godot_map_tiles_placer/`](godot_map_tiles_placer/) — готовый проект Godot 4 с плагином
+`addons/map_tiles_placer`: расстановка тайлов «Бетон» и «Трава» по сетке 1 м кликами мыши,
+ghost-предпросмотр, поворот, Undo/Redo и авто-бордюр бетона по соседям (16 масок + внутренние
+уголки). Подробности и инструкция — в `godot_map_tiles_placer/README.md`.
