@@ -181,6 +181,11 @@ func _rotate_active() -> void:
 			_dock.set_active_info(_active_tile, _rotation_step)
 			_dock.set_status("Бордюр бетона подстраивается сам по соседям")
 		return
+	if _is_road_tile(_active_tile):
+		if _dock != null:
+			_dock.set_active_info(_active_tile, _rotation_step)
+			_dock.set_status("Дорога: ось и белая осевая полоса подстраиваются сами по соседям")
+		return
 	if str(_active_tile.get("kind", "")) == "earth":
 		if _dock != null:
 			_dock.set_active_info(_active_tile, _rotation_step)
@@ -245,11 +250,11 @@ func _apply_ghost_materials(node: Node) -> void:
 func _apply_ghost_at(cell: Vector2i) -> void:
 	if _ghost == null or not is_instance_valid(_ghost):
 		return
-	var concrete := _is_concrete_tile(_active_tile)
-	var angle := 0.0 if concrete else float(_rotation_step) * PI * 0.5
+	var is_auto := _is_auto_tile(_active_tile)
+	var angle := 0.0 if is_auto else float(_rotation_step) * PI * 0.5
 	var gpos := Vector3(float(cell.x), 0.0, float(cell.y))
 	_ghost.global_transform = Transform3D(Basis(Vector3.UP, angle), gpos)
-	if concrete and _ghost.has_method("get_tile_kind"):
+	if is_auto and _ghost.has_method("get_tile_kind"):
 		var scene_root := _get_scene_root()
 		var container: Node3D = _get_tiles_container(scene_root) if scene_root != null else null
 		var lpos := container.to_local(gpos) if container != null else gpos
@@ -372,7 +377,7 @@ func _batch_add_cell(cell: Vector2i, execute_now: bool) -> bool:
 	var pos := container.to_local(Vector3(float(cell.x), 0.0, float(cell.y)))
 	var local_cell := Vector2i(roundi(pos.x), roundi(pos.z))
 	var kind := str(_active_tile.get("kind", "grass"))
-	var is_auto := _is_concrete_tile(_active_tile)
+	var is_auto := _is_auto_tile(_active_tile)
 	var existing := _find_tile_at(container, local_cell)
 	if existing != null and _tile_kind_of(existing) == kind:
 		return false
@@ -560,8 +565,8 @@ func _rebuild_zone_preview() -> void:
 	var packed := load(tile_path) as PackedScene
 	if packed == null:
 		return
-	var concrete := _is_concrete_tile(_active_tile)
-	var angle := 0.0 if concrete else float(_rotation_step) * PI * 0.5
+	var is_auto := _is_auto_tile(_active_tile)
+	var angle := 0.0 if is_auto else float(_rotation_step) * PI * 0.5
 	for cell in cells:
 		var node = _zone_ghosts.get(cell)
 		if node == null or not is_instance_valid(node):
@@ -576,7 +581,7 @@ func _rebuild_zone_preview() -> void:
 			node.owner = null
 			_zone_ghosts[cell] = node
 		node.global_transform = Transform3D(Basis(Vector3.UP, angle), Vector3(float(cell.x), 0.0, float(cell.y)))
-		if concrete and node.has_method("refresh_from_neighbors"):
+		if is_auto and node.has_method("refresh_from_neighbors"):
 			node.call("refresh_from_neighbors", container, want[cell], extra)
 		_apply_ghost_materials(node)
 		node.visible = true
@@ -647,6 +652,16 @@ func _is_concrete_tile(tile: Dictionary) -> bool:
 	return k == "concrete" or k.begins_with("concrete_")
 
 
+func _is_road_tile(tile: Dictionary) -> bool:
+	# Дороги (road3 / road6 / road12) — с авто-полосой по соседям.
+	var k := str(tile.get("kind", ""))
+	return k.begins_with("road")
+
+
+func _is_auto_tile(tile: Dictionary) -> bool:
+	return _is_concrete_tile(tile) or _is_road_tile(tile)
+
+
 func _tile_kind_of(node: Node) -> String:
 	if node == null or not is_instance_valid(node):
 		return ""
@@ -654,9 +669,15 @@ func _tile_kind_of(node: Node) -> String:
 		return str(node.call("get_tile_kind"))
 	if node is Node3D:
 		var sp: String = (node as Node3D).scene_file_path
-		for ck in ["pink", "white", "black", "yellow", "blue"]:
+		for ck in ["pink", "white", "black", "yellow", "blue", "purple"]:
 			if sp.contains("concrete_" + ck):
 				return "concrete_" + ck
+		if sp.contains("auto_road_12"):
+			return "road12"
+		if sp.contains("auto_road_6"):
+			return "road6"
+		if sp.contains("auto_road_3") or sp.contains("road"):
+			return "road3"
 		if sp.contains("grass"):
 			return "grass"
 		if sp.contains("concrete"):
@@ -724,7 +745,7 @@ func _place_current(cell: Vector2i) -> void:
 	var pos := container.to_local(Vector3(float(cell.x), 0.0, float(cell.y)))
 	var local_cell := Vector2i(roundi(pos.x), roundi(pos.z))
 	var kind := str(_active_tile.get("kind", "grass"))
-	var is_auto := _is_concrete_tile(_active_tile)
+	var is_auto := _is_auto_tile(_active_tile)
 	var existing := _find_tile_at(container, local_cell)
 
 	if existing != null and _tile_kind_of(existing) == kind:

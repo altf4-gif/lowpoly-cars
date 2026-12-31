@@ -485,5 +485,56 @@
       "curb": "#6F757B"
     },
     "edge_style": "curb"
+  },
+  {
+    "id": "road3__full__v01",
+    "base": "asphalt",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v01",
+    "slug": "road3_single",
+    "category": "full",
+    "edge_style": "road",
+    "notes": "Дорога 3 (односторонняя): асфальт #34373D, белая осевая полоса #E8E8E0 по центру (ширина 3 кл., полоса включается автоматически по соседям)",
+    "file": "glb/tile_road3__full__v01.glb",
+    "tri_count": 12,
+    "palette": {
+      "base": "#34373D",
+      "line_white": "#E8E8E0"
+    }
+  },
+  {
+    "id": "road6__full__v01",
+    "base": "asphalt",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v01",
+    "slug": "road6_dual",
+    "category": "full",
+    "edge_style": "road",
+    "notes": "Дорога 6 (двухсторонняя): асфальт #34373D, белая осевая полоса #E8E8E0 по центру (ширина 6 кл., полоса включается автоматически по соседям)",
+    "file": "glb/tile_road6__full__v01.glb",
+    "tri_count": 12,
+    "palette": {
+      "base": "#34373D",
+      "line_white": "#E8E8E0"
+    }
+  },
+  {
+    "id": "road12__full__v01",
+    "base": "asphalt",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v01",
+    "slug": "road12_multi",
+    "category": "full",
+    "edge_style": "road",
+    "notes": "Дорога 12 (многосторонняя): асфальт #34373D, белая осевая полоса #E8E8E0 по центру (ширина 12 кл., полоса включается автоматически по соседям)",
+    "file": "glb/tile_road12__full__v01.glb",
+    "tri_count": 12,
+    "palette": {
+      "base": "#34373D",
+      "line_white": "#E8E8E0"
+    }
   }
 ]

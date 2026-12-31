@@ -70,6 +70,21 @@ func _initialize() -> void:
 				_add_tile(tiles, root, "%s_%d_%d" % [item[3], x0 + dx, z0 + dz],
 					"auto_concrete_%s.tscn" % ckey, Vector3(x0 + dx, 0, z0 + dz), mask)
 
+	# Дороги 3/6/12 (полосы вдоль Z; белая осевая полоса включается автоматически).
+	var road_defs := [
+		["Road3Tile", "auto_road_3.tscn", -2, 1],
+		["Road6Tile", "auto_road_6.tscn", 2, 8],
+		["Road12Tile", "auto_road_12.tscn", 9, 21],
+	]
+	for rd in road_defs:
+		var rname: String = rd[0]
+		var rscene: String = rd[1]
+		var rx0: int = rd[2]
+		var rx1: int = rd[3]
+		for x in range(rx0, rx1):
+			for z in range(4, 9):
+				_add_tile(tiles, root, "%s_%d_%d" % [rname, x, z], rscene, Vector3(x, 0, z))
+
 	# Полицейская машина для понимания масштаба (1 клетка = 1 м;
 	# Ford Crown Victoria Police Interceptor ~4.6 м × 2.1 м).
 	var car_packed := load("res://models/police_crownvic_v9.glb") as PackedScene
@@ -91,8 +106,8 @@ func _initialize() -> void:
 	cam.name = "Camera3D"
 	cam.fov = 42.0
 	cam.current = true
-	var cam_pos := Vector3(14.8, 8.0, 10.0)
-	var target := Vector3(8.2, 0.0, 0.6)
+	var cam_pos := Vector3(19.0, 14.5, 18.5)
+	var target := Vector3(8.5, 0.0, 2.8)
 	cam.transform = Transform3D(Basis.looking_at(target - cam_pos, Vector3.UP), cam_pos)
 	root.add_child(cam)
 	cam.owner = root
