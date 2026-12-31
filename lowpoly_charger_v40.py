@@ -111,10 +111,16 @@ RG_BL, RG_BR = (-0.74, 1.815, 1.050), (0.74, 1.815, 1.050)
 RG_TL, RG_TR = (-0.61, 0.975, 1.460), (0.61, 0.975, 1.460)
 
 # Боковые стёкла (y, z) на плоскости боковины кабины flank_x(z):
-# передняя дверь, задняя дверь, задняя четверть (форточка) — между ними стойки.
-SIDE_GLASS_FRONT = [(-0.90, 1.005), (-0.10, 1.005), (-0.10, 1.405), (-0.36, 1.405)]
-SIDE_GLASS_MID = [(-0.04, 1.005), (0.72, 1.005), (0.72, 1.405), (-0.04, 1.405)]
-SIDE_GLASS_QUARTER = [(0.78, 1.005), (1.52, 1.005), (1.10, 1.375), (0.78, 1.405)]
+# передняя дверь и задняя дверь; окно задней четверти лежит на наклонной
+# грани C-стойки (S5→S6) и строится отдельно по её параметрам (s, t).
+SIDE_GLASS_FRONT = [(-0.90, 1.005), (0.02, 1.005), (0.02, 1.405), (-0.24, 1.405)]
+SIDE_GLASS_MID = [(0.10, 1.005), (0.80, 1.005), (0.80, 1.405), (0.10, 1.405)]
+
+# Грань C-стойки (стык станций 5→6): пояс→крыша, билинейная поверхность.
+CP_BELT_A = (0.95, 0.96, 0.88)     # S5 пояс
+CP_BELT_B = (0.94, 1.82, 0.94)     # S6 пояс
+CP_TOP_A = (0.72, 0.96, 1.465)     # S5 верх
+CP_TOP_B = (0.84, 1.82, 1.04)      # S6 верх
 
 BODY_SIDE_KNEE_Z = 0.52
 BODY_BELT_Z = 0.86
@@ -478,16 +484,45 @@ def build_car_parts():
                       RG_BL, RG_BR, RG_TL, RG_TR,
                       0.060, 0.940, 0.070, 0.930, (0.0, 0.62, 0.34))
 
-    # --- боковые стёкла: 3 панели на плоскости боковины кабины, стойки ---
+    # --- боковые стёкла: передняя и задняя двери на плоскости боковины ---
     for side, sname in ((1.0, 'L'), (-1.0, 'R')):
         hint = (side * 0.95, 0.0, 0.24)
         for pname, quad in (('Front', SIDE_GLASS_FRONT),
-                            ('Mid', SIDE_GLASS_MID),
-                            ('Quarter', SIDE_GLASS_QUARTER)):
+                            ('Mid', SIDE_GLASS_MID)):
             pts = [(side * (flank_x(z) + 0.0065), y, z + 0.0018)
                    for (y, z) in quad]
             add_flat_quad(parts, 'SideGlass_%s_%s' % (sname, pname),
                           'GlassSide', pts, hint)
+
+        # окно задней четверти: треугольник на наклонной грани C-стойки (s,t)
+        def cp_pt(s01, t01):
+            oy = CP_BELT_A[1] + (CP_BELT_B[1] - CP_BELT_A[1]) * s01
+            oz = CP_BELT_A[2] + (CP_BELT_B[2] - CP_BELT_A[2]) * s01
+            ox = CP_BELT_A[0] + (CP_BELT_B[0] - CP_BELT_A[0]) * s01
+            ty = CP_TOP_A[1] + (CP_TOP_B[1] - CP_TOP_A[1]) * s01
+            tz = CP_TOP_A[2] + (CP_TOP_B[2] - CP_TOP_A[2]) * s01
+            tx = CP_TOP_A[0] + (CP_TOP_B[0] - CP_TOP_A[0]) * s01
+            return (ox + (tx - ox) * t01,
+                    oy + (ty - oy) * t01,
+                    oz + (tz - oz) * t01)
+
+        a = cp_pt(0.03, 0.12)
+        b = cp_pt(0.38, 0.12)
+        c = cp_pt(0.03, 0.78)
+        # нормаль грани (наружу, по +X)
+        u = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+        v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+        nx = u[1] * v[2] - u[2] * v[1]
+        ny = u[2] * v[0] - u[0] * v[2]
+        nz = u[0] * v[1] - u[1] * v[0]
+        nl = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+        nx, ny, nz = nx / nl, ny / nl, nz / nl
+        if nx < 0.0:
+            nx, ny, nz = -nx, -ny, -nz
+        qpts = [(side * (p[0] + nx * 0.008), p[1] + ny * 0.008,
+                 p[2] + nz * 0.008) for p in (a, b, c)]
+        add_flat_quad(parts, 'SideGlass_%s_Quarter' % sname, 'GlassSide',
+                      qpts, (side * nx, ny, nz))
 
     # --- жабо (тёмная накладка у основания лобового) ---
     add_box(parts, 'CowlVent', 'TrimDark', (0.0, -1.00, 1.006),
