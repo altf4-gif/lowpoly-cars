@@ -618,10 +618,11 @@ def build_car_parts():
             add_barred_window(parts, 'Window_%s%d' % (tag, k), side, yc,
                               WINDOW_ZC, w, WINDOW_H, nv=2, nh=5)
         if side != DOOR_SIDE:
-            # на стороне без входной двери — зарешеченное окно в переднем углу
-            # (на месте двери противоположного борта), иначе там пусто
+            # на стороне без входной двери — высокое прямоугольное зарешеченное
+            # окно в переднем углу (на месте двери противоположного борта),
+            # вытянуто вверх и вниз, иначе там пусто
             add_barred_window(parts, 'Window_%sCorner' % tag, side,
-                              DOOR_YC, WINDOW_ZC, 0.64, WINDOW_H, nv=2, nh=5)
+                              DOOR_YC, 1.945, 0.64, 1.08, nv=2, nh=8)
         for axle_y, atag in ((AXLE_FRONT_Y, 'F'), (AXLE_REAR_Y, 'R')):
             pts = [(axle_y + dy, WHEEL_Z + dz) for (dy, dz) in well_rel]
             add_body_panel_poly(parts, 'WheelWell_%s_%s' % (atag, tag),
