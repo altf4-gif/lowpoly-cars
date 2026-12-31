@@ -87,7 +87,7 @@ func _snap_to_grid() -> void:
 		global_rotation = Vector3.ZERO
 
 
-func refresh_from_neighbors(container_override: Node = null, cell_override = null) -> void:
+func refresh_from_neighbors(container_override: Node = null, cell_override = null, extra_cells_override = null) -> void:
 	if not is_inside_tree():
 		return
 	if name == GHOST_NAME and container_override == null:
@@ -99,12 +99,16 @@ func refresh_from_neighbors(container_override: Node = null, cell_override = nul
 	for c in parent.get_children():
 		if c == self or not (c is Node3D) or not is_instance_valid(c):
 			continue
-		if c.name == GHOST_NAME:
+		if c.name == GHOST_NAME or c.has_meta(&"map_tiles_ghost"):
 			continue
 		if _kind_of(c) != "concrete":
 			continue
 		var p := (c as Node3D).position
 		cells[Vector2i(roundi(p.x), roundi(p.z))] = true
+	# Доп. клетки (например, выделенная зона для ghost-превью) считаются бетоном.
+	if extra_cells_override is Dictionary:
+		for k in extra_cells_override:
+			cells[k] = true
 	var cx := roundi(position.x)
 	var cz := roundi(position.z)
 	if cell_override != null:

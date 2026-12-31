@@ -5,6 +5,7 @@ extends EditorPlugin
 
 const DOCK_TITLE := "Тайлы карты"
 const GHOST_NAME := "_MapTilesGhost"
+const GHOST_META := &"map_tiles_ghost"
 
 var _dock: VBoxContainer = null
 var _base_dir := ""
@@ -20,6 +21,24 @@ var _has_snap := false
 var _last_cell := Vector2i.ZERO
 var _left_consumed := false
 var _camera_framed := false
+
+# Режим зоны (прямоугольное выделение Shift+ЛКМ или кнопка «Зона»).
+var _zone_mode := false
+var _zone_active := false
+var _zone_start := Vector2i.ZERO
+var _zone_end := Vector2i.ZERO
+var _zone_ghosts := {}
+
+# Рисование с зажатой ЛКМ (штрих = одна операция Undo).
+var _stroke_active := false
+var _stroke_last_cell := Vector2i.ZERO
+var _stroke_seen := {}
+
+# Текущая пакетная операция Undo (штрих или зона).
+var _batch_ur = null
+var _batch_title := ""
+var _batch_open := false
+var _batch_ops := 0
 
 
 func _enter_tree() -> void:
@@ -54,6 +73,7 @@ func _enter_tree() -> void:
 	_dock.tile_cleared.connect(_on_tile_cleared)
 	_dock.rotate_requested.connect(_rotate_active)
 	_dock.stop_requested.connect(_cancel_placement)
+	_dock.zone_mode_changed.connect(_on_zone_mode_changed)
 	add_control_to_dock(DOCK_SLOT_RIGHT_UL, _dock)
 
 	scene_changed.connect(_on_scene_changed)
@@ -68,6 +88,7 @@ func _exit_tree() -> void:
 	if scene_closed.is_connected(_on_scene_closed):
 		scene_closed.disconnect(_on_scene_closed)
 	_free_ghost()
+	_clear_zone_preview()
 	if _dock != null and is_instance_valid(_dock):
 		remove_control_from_docks(_dock)
 		_dock.queue_free()
@@ -108,12 +129,14 @@ func _on_tile_chosen(tile_id: String) -> void:
 	_rotation_step = 0
 	_has_snap = false
 	_left_consumed = false
+	_abort_interaction()
 	_rebuild_ghost()
 	if _dock != null:
 		_dock.set_active_info(_active_tile, _rotation_step)
 
 
 func _on_tile_cleared() -> void:
+	_abort_interaction()
 	_active_tile = {}
 	_rotation_step = 0
 	_has_snap = false
@@ -122,9 +145,32 @@ func _on_tile_cleared() -> void:
 
 
 func _cancel_placement() -> void:
+	_abort_interaction()
+	_zone_mode = false
 	_on_tile_cleared()
 	if _dock != null:
+		_dock.set_zone_mode(false)
 		_dock.clear_selection()
+
+
+func _on_zone_mode_changed(enabled: bool) -> void:
+	_zone_mode = enabled
+	if _zone_mode and not _active_tile.is_empty():
+		_abort_interaction()
+		if _dock != null:
+			_dock.set_status("Зона: зажми ЛКМ, протяни прямоугольник и отпусти")
+	elif not _active_tile.is_empty() and _dock != null:
+		_dock.set_active_info(_active_tile, _rotation_step)
+
+
+func _abort_interaction() -> void:
+	if _stroke_active:
+		_stroke_active = false
+		_batch_commit()
+		_stroke_seen = {}
+	if _zone_active:
+		_zone_active = false
+		_clear_zone_preview()
 
 
 func _rotate_active() -> void:
@@ -136,7 +182,9 @@ func _rotate_active() -> void:
 			_dock.set_status("Бордюр бетона подстраивается сам по соседям")
 		return
 	_rotation_step = (_rotation_step + 1) % 4
-	if _has_snap:
+	if _zone_active:
+		_rebuild_zone_preview()
+	elif _has_snap:
 		_apply_ghost_at(_last_cell)
 	if _dock != null:
 		_dock.set_active_info(_active_tile, _rotation_step)
@@ -145,8 +193,11 @@ func _rotate_active() -> void:
 # --------------------------------------------------------------------- ghost
 
 func _free_ghost() -> void:
+	_clear_zone_preview()
 	if _ghost != null and is_instance_valid(_ghost):
 		_ghost.visible = false
+		if _ghost.get_parent() != null:
+			_ghost.get_parent().remove_child(_ghost)
 		_ghost.queue_free()
 	_ghost = null
 	_ghost_root = null
@@ -168,6 +219,7 @@ func _rebuild_ghost() -> void:
 	if g == null:
 		return
 	g.name = GHOST_NAME
+	g.set_meta(GHOST_META, true)
 	g.owner = null
 	g.visible = false
 	scene_root.add_child(g)
@@ -227,6 +279,20 @@ func _forward_3d_gui_input(viewport_camera: Camera3D, event: InputEvent) -> int:
 
 	if event is InputEventMouseMotion:
 		var mev := event as InputEventMouseMotion
+		var left_held := (mev.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
+		if _zone_active:
+			if not left_held:
+				_finish_zone()
+			else:
+				_update_zone_from_mouse(viewport_camera, mev.position)
+			return EditorPlugin.AFTER_GUI_INPUT_STOP
+		if _stroke_active:
+			if not left_held:
+				_finish_stroke()
+				_left_consumed = false
+			else:
+				_continue_stroke_from_mouse(viewport_camera, mev.position)
+			return EditorPlugin.AFTER_GUI_INPUT_STOP
 		_update_ghost_from_mouse(viewport_camera, mev.position)
 		return EditorPlugin.AFTER_GUI_INPUT_PASS
 
@@ -234,18 +300,26 @@ func _forward_3d_gui_input(viewport_camera: Camera3D, event: InputEvent) -> int:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				if mb.shift_pressed or mb.ctrl_pressed or mb.alt_pressed or mb.meta_pressed:
+				if mb.ctrl_pressed or mb.alt_pressed or mb.meta_pressed:
 					return EditorPlugin.AFTER_GUI_INPUT_PASS
 				var cell = _snap_cell(viewport_camera, mb.position)
 				if cell == null:
 					return EditorPlugin.AFTER_GUI_INPUT_PASS
-				_place_current(cell)
-				_last_cell = cell
-				_has_snap = true
-				_apply_ghost_at(cell)
+				if mb.shift_pressed or _zone_mode:
+					_start_zone(cell)
+				else:
+					_start_stroke(cell)
 				_left_consumed = true
 				return EditorPlugin.AFTER_GUI_INPUT_STOP
-			elif _left_consumed:
+			if _zone_active:
+				_finish_zone()
+				_left_consumed = false
+				return EditorPlugin.AFTER_GUI_INPUT_STOP
+			if _stroke_active:
+				_finish_stroke()
+				_left_consumed = false
+				return EditorPlugin.AFTER_GUI_INPUT_STOP
+			if _left_consumed:
 				_left_consumed = false
 				return EditorPlugin.AFTER_GUI_INPUT_STOP
 		return EditorPlugin.AFTER_GUI_INPUT_PASS
@@ -264,6 +338,262 @@ func _update_ghost_from_mouse(camera: Camera3D, mouse_pos: Vector2) -> void:
 	_last_cell = cell
 	_has_snap = true
 	_apply_ghost_at(cell)
+
+
+# ------------------------------------------------------------------ batch undo
+
+func _tile_title() -> String:
+	return str(_active_tile.get("title", "тайл"))
+
+
+func _batch_begin(title: String) -> void:
+	_batch_title = title
+	_batch_open = false
+	_batch_ops = 0
+	_batch_ur = get_undo_redo()
+
+
+func _batch_add_cell(cell: Vector2i, execute_now: bool) -> bool:
+	if _active_tile.is_empty() or _batch_ur == null:
+		return false
+	var scene_root := _get_scene_root()
+	if scene_root == null:
+		return false
+	var container := _get_tiles_container(scene_root)
+	var tile_path := _tile_scene_path(_active_tile)
+	var packed := load(tile_path) as PackedScene
+	if packed == null:
+		return false
+	var pos := container.to_local(Vector3(float(cell.x), 0.0, float(cell.y)))
+	var local_cell := Vector2i(roundi(pos.x), roundi(pos.z))
+	var kind := "concrete" if _is_concrete_tile(_active_tile) else str(_active_tile.get("kind", "grass"))
+	var existing := _find_tile_at(container, local_cell)
+	if existing != null and _tile_kind_of(existing) == kind:
+		return false
+	var node := packed.instantiate() as Node3D
+	if node == null:
+		return false
+	var base_name := str(_active_tile.get("node_name", "MapTile"))
+	node.name = "%s_%d_%d" % [base_name, local_cell.x, local_cell.y]
+	var rot := Vector3.ZERO if kind == "concrete" else Vector3(0.0, float(_rotation_step) * PI * 0.5, 0.0)
+	if kind == "concrete" and node.get("mask") != null:
+		node.set("mask", _predict_concrete_mask(local_cell, container))
+	if not _batch_open:
+		_batch_ur.create_action(_batch_title, UndoRedo.MERGE_DISABLE, scene_root)
+		_batch_open = true
+	if existing != null:
+		var old_pos := existing.position
+		var old_rot := existing.rotation
+		_batch_ur.add_do_method(self, "_do_remove_tile", existing, container)
+		_batch_ur.add_undo_reference(existing)
+		_batch_ur.add_undo_method(self, "_do_place_tile", existing, container, scene_root, old_pos, old_rot)
+		if execute_now:
+			_do_remove_tile(existing, container)
+	_batch_ur.add_do_method(self, "_do_place_tile", node, container, scene_root, pos, rot)
+	_batch_ur.add_do_reference(node)
+	_batch_ur.add_undo_method(self, "_do_remove_tile", node, container)
+	if execute_now:
+		_do_place_tile(node, container, scene_root, pos, rot)
+	_batch_ops += 1
+	return true
+
+
+func _batch_commit() -> int:
+	var ops := _batch_ops
+	if _batch_open and _batch_ur != null:
+		_batch_ur.commit_action()
+	_batch_open = false
+	_batch_ur = null
+	_batch_ops = 0
+	return ops
+
+
+# ------------------------------------------------------------------ stroke (drag paint)
+
+func _start_stroke(cell: Vector2i) -> void:
+	_stroke_active = true
+	_stroke_seen = {}
+	_stroke_last_cell = cell
+	_batch_begin("Рисовать: %s" % _tile_title())
+	_stroke_seen[cell] = true
+	_batch_add_cell(cell, true)
+	_last_cell = cell
+	_has_snap = true
+	_apply_ghost_at(cell)
+
+
+func _continue_stroke_from_mouse(camera: Camera3D, mouse_pos: Vector2) -> void:
+	var cell = _snap_cell(camera, mouse_pos)
+	if cell == null:
+		return
+	if cell != _stroke_last_cell:
+		for c in _line_cells(_stroke_last_cell, cell):
+			if not _stroke_seen.has(c):
+				_stroke_seen[c] = true
+				_batch_add_cell(c, true)
+		_stroke_last_cell = cell
+	_last_cell = cell
+	_has_snap = true
+	_apply_ghost_at(cell)
+
+
+func _finish_stroke() -> void:
+	if not _stroke_active:
+		return
+	_stroke_active = false
+	var painted := 0
+	for c in _stroke_seen:
+		painted += 1
+	var ops := _batch_commit()
+	_stroke_seen = {}
+	if _dock != null:
+		_dock.set_active_info(_active_tile, _rotation_step)
+		if ops > 0:
+			_dock.set_status("Нарисовано: %s (клеток: %d)" % [_tile_title(), ops])
+	if _has_snap:
+		_apply_ghost_at(_last_cell)
+
+
+func _line_cells(a: Vector2i, b: Vector2i) -> Array:
+	var out: Array = []
+	var x0 := a.x
+	var y0 := a.y
+	var x1 := b.x
+	var y1 := b.y
+	var dx := absi(x1 - x0)
+	var dy := -absi(y1 - y0)
+	var sx := 1 if x0 < x1 else -1
+	var sy := 1 if y0 < y1 else -1
+	var err := dx + dy
+	while true:
+		out.append(Vector2i(x0, y0))
+		if x0 == x1 and y0 == y1:
+			break
+		var e2 := 2 * err
+		if e2 >= dy:
+			err += dy
+			x0 += sx
+		if e2 <= dx:
+			err += dx
+			y0 += sy
+	return out
+
+
+# ------------------------------------------------------------------ zone select
+
+func _start_zone(cell: Vector2i) -> void:
+	_zone_active = true
+	_zone_start = cell
+	_zone_end = cell
+	_last_cell = cell
+	_has_snap = true
+	if _ghost != null and is_instance_valid(_ghost):
+		_ghost.visible = false
+	_rebuild_zone_preview()
+
+
+func _update_zone_from_mouse(camera: Camera3D, mouse_pos: Vector2) -> void:
+	var cell = _snap_cell(camera, mouse_pos)
+	if cell == null:
+		return
+	if cell == _zone_end:
+		return
+	_zone_end = cell
+	_last_cell = cell
+	_rebuild_zone_preview()
+
+
+func _zone_cells() -> Array:
+	var cells: Array = []
+	var x0 := mini(_zone_start.x, _zone_end.x)
+	var x1 := maxi(_zone_start.x, _zone_end.x)
+	var z0 := mini(_zone_start.y, _zone_end.y)
+	var z1 := maxi(_zone_start.y, _zone_end.y)
+	for x in range(x0, x1 + 1):
+		for z in range(z0, z1 + 1):
+			cells.append(Vector2i(x, z))
+	return cells
+
+
+func _clear_zone_preview() -> void:
+	for key in _zone_ghosts.keys():
+		var n = _zone_ghosts[key]
+		if n != null and is_instance_valid(n):
+			if n.get_parent() != null:
+				n.get_parent().remove_child(n)
+			n.queue_free()
+	_zone_ghosts.clear()
+
+
+func _rebuild_zone_preview() -> void:
+	if not _zone_active:
+		_clear_zone_preview()
+		return
+	var scene_root := _get_scene_root()
+	if scene_root == null or _active_tile.is_empty():
+		_clear_zone_preview()
+		return
+	var container := _get_tiles_container(scene_root)
+	var cells := _zone_cells()
+	var want := {}
+	var extra := {}
+	for cell in cells:
+		var pos := container.to_local(Vector3(float(cell.x), 0.0, float(cell.y)))
+		var lc := Vector2i(roundi(pos.x), roundi(pos.z))
+		want[cell] = lc
+		extra[lc] = true
+	for key in _zone_ghosts.keys():
+		if not want.has(key):
+			var old = _zone_ghosts[key]
+			if old != null and is_instance_valid(old):
+				if old.get_parent() != null:
+					old.get_parent().remove_child(old)
+				old.queue_free()
+			_zone_ghosts.erase(key)
+	var tile_path := _tile_scene_path(_active_tile)
+	var packed := load(tile_path) as PackedScene
+	if packed == null:
+		return
+	var concrete := _is_concrete_tile(_active_tile)
+	var angle := 0.0 if concrete else float(_rotation_step) * PI * 0.5
+	for cell in cells:
+		var node = _zone_ghosts.get(cell)
+		if node == null or not is_instance_valid(node):
+			node = packed.instantiate() as Node3D
+			if node == null:
+				continue
+			node.name = GHOST_NAME
+			node.set_meta(GHOST_META, true)
+			node.owner = null
+			node.visible = false
+			scene_root.add_child(node)
+			node.owner = null
+			_zone_ghosts[cell] = node
+		node.global_transform = Transform3D(Basis(Vector3.UP, angle), Vector3(float(cell.x), 0.0, float(cell.y)))
+		if concrete and node.has_method("refresh_from_neighbors"):
+			node.call("refresh_from_neighbors", container, want[cell], extra)
+		_apply_ghost_materials(node)
+		node.visible = true
+
+
+func _finish_zone() -> void:
+	if not _zone_active:
+		return
+	_zone_active = false
+	var cells := _zone_cells()
+	_clear_zone_preview()
+	_batch_begin("Закрасить зону: %s" % _tile_title())
+	for cell in cells:
+		_batch_add_cell(cell, false)
+	var ops := _batch_commit()
+	if _ghost != null and is_instance_valid(_ghost):
+		_apply_ghost_at(_last_cell)
+	if _dock != null:
+		_dock.set_active_info(_active_tile, _rotation_step)
+		if ops > 0:
+			_dock.set_status("Залито клеток: %d — %s" % [ops, _tile_title()])
+		else:
+			_dock.set_status("Зона уже была заполнена этим покрытием")
 
 
 func _snap_cell(camera: Camera3D, mouse_pos: Vector2):
@@ -327,7 +657,7 @@ func _find_tile_at(container: Node3D, local_cell: Vector2i) -> Node3D:
 	if container == null:
 		return null
 	for child in container.get_children():
-		if not (child is Node3D) or _tile_kind_of(child) == "":
+		if not (child is Node3D) or child.has_meta(GHOST_META) or _tile_kind_of(child) == "":
 			continue
 		var p := (child as Node3D).position
 		if absf(p.x - float(local_cell.x)) < 0.01 and absf(p.z - float(local_cell.y)) < 0.01:
@@ -339,7 +669,7 @@ func _predict_concrete_mask(local_cell: Vector2i, container: Node3D) -> int:
 	var cells := {}
 	if container != null:
 		for child in container.get_children():
-			if not (child is Node3D) or _tile_kind_of(child) != "concrete":
+			if not (child is Node3D) or child.has_meta(GHOST_META) or _tile_kind_of(child) != "concrete":
 				continue
 			var p := (child as Node3D).position
 			cells[Vector2i(roundi(p.x), roundi(p.z))] = true
@@ -360,7 +690,7 @@ func _refresh_auto_tiles(container: Node3D) -> void:
 	if not is_instance_valid(container):
 		return
 	for child in container.get_children():
-		if child is Node3D and child.has_method("refresh_from_neighbors"):
+		if child is Node3D and not child.has_meta(GHOST_META) and child.has_method("refresh_from_neighbors"):
 			child.call("refresh_from_neighbors")
 
 
@@ -443,6 +773,7 @@ func _do_remove_tile(node: Node3D, container: Node3D) -> void:
 # ------------------------------------------------------------- scene changes
 
 func _on_scene_changed(_root: Node) -> void:
+	_abort_interaction()
 	_left_consumed = false
 	_has_snap = false
 	if _active_tile.is_empty():
@@ -452,6 +783,7 @@ func _on_scene_changed(_root: Node) -> void:
 
 
 func _on_scene_closed(_filepath: String) -> void:
+	_abort_interaction()
 	_left_consumed = false
 	_has_snap = false
 	_free_ghost()

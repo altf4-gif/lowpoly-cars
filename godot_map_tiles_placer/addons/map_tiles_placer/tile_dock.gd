@@ -6,6 +6,7 @@ signal tile_chosen(tile_id: String)
 signal tile_cleared
 signal rotate_requested
 signal stop_requested
+signal zone_mode_changed(enabled: bool)
 
 const IDLE_TEXT := "Режим: выберите тайл"
 
@@ -16,6 +17,7 @@ var _active_btn: Button = null
 var _status: Label
 var _rotate_btn: Button
 var _stop_btn: Button
+var _zone_btn: Button
 
 
 func setup(base_dir: String, tiles: Array) -> void:
@@ -53,7 +55,7 @@ func _build() -> void:
 	root.add_child(title)
 
 	var hint := Label.new()
-	hint.text = "Выбери покрытие и кликай по сетке в 3D-виде.\nБордюр бетона появляется сам у границ.\nЛКМ — поставить · T — повернуть 90°\nПКМ — вращать камеру · Esc — выйти"
+	hint.text = "Выбери покрытие и кликай по сетке в 3D-виде.\nБордюр бетона появляется сам у границ.\nЛКМ — ставить · зажми и веди — рисовать\nShift + ЛКМ (или режим «Зона») — выделить\nпрямоугольную зону и закрасить её\nT — повернуть 90° · ПКМ — камера · Esc — выйти"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 11)
 	hint.modulate = Color(0.76, 0.81, 0.9)
@@ -82,6 +84,17 @@ func _build() -> void:
 	_stop_btn.add_theme_font_size_override("font_size", 11)
 	_stop_btn.pressed.connect(func() -> void: stop_requested.emit())
 	actions.add_child(_stop_btn)
+
+	_zone_btn = Button.new()
+	_zone_btn.text = "Зона (Shift)"
+	_zone_btn.tooltip_text = "Режим выделения прямоугольной зоны: зажми ЛКМ, протяни рамку и отпусти — зона закрасится выбранным покрытием"
+	_zone_btn.toggle_mode = true
+	_zone_btn.focus_mode = Control.FOCUS_NONE
+	_zone_btn.disabled = true
+	_zone_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_zone_btn.add_theme_font_size_override("font_size", 11)
+	_zone_btn.toggled.connect(func(pressed: bool) -> void: zone_mode_changed.emit(pressed))
+	root.add_child(_zone_btn)
 
 	_status = Label.new()
 	_status.text = IDLE_TEXT
@@ -191,12 +204,17 @@ func _on_tile_toggled(pressed: bool, tile_id: String) -> void:
 		_active_btn = _buttons.get(tile_id) as Button
 		_rotate_btn.disabled = false
 		_stop_btn.disabled = false
+		_zone_btn.disabled = false
 		tile_chosen.emit(tile_id)
 	else:
 		if _active_btn == _buttons.get(tile_id):
 			_active_btn = null
 			_rotate_btn.disabled = true
 			_stop_btn.disabled = true
+			_zone_btn.disabled = true
+			if _zone_btn.button_pressed:
+				_zone_btn.set_pressed_no_signal(false)
+				zone_mode_changed.emit(false)
 			set_status(IDLE_TEXT)
 			tile_cleared.emit()
 
@@ -209,7 +227,15 @@ func clear_selection() -> void:
 		_rotate_btn.disabled = true
 	if _stop_btn != null:
 		_stop_btn.disabled = true
+	if _zone_btn != null:
+		_zone_btn.disabled = true
+		set_zone_mode(false)
 	set_status(IDLE_TEXT)
+
+
+func set_zone_mode(enabled: bool) -> void:
+	if _zone_btn != null and is_instance_valid(_zone_btn):
+		_zone_btn.set_pressed_no_signal(enabled)
 
 
 func set_status(text: String) -> void:
