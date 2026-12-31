@@ -562,74 +562,33 @@ def build_car_parts():
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         front_panel('HeadlightBezel_' + tag, 'TrimDark',
                     oval_pts(side * 0.455, 0.675, 0.128, 0.098), offset=0.005)
-        front_panel('HeadlightRing_' + tag, 'ChromeTrim',
-                    oval_pts(side * 0.455, 0.675, 0.108, 0.080), offset=0.007)
         front_panel('Headlight_' + tag, 'HeadlightCream',
-                    oval_pts(side * 0.455, 0.675, 0.088, 0.062), offset=0.009)
-    front_panel('GrilleSlot', 'TrimDark', [
-        (-0.19, 0.640), (0.19, 0.640), (0.19, 0.722), (-0.19, 0.722),
+                    oval_pts(side * 0.455, 0.675, 0.088, 0.062), offset=0.008)
+    front_panel('Grille', 'TrimDark', [
+        (-0.42, 0.500), (0.42, 0.500), (0.42, 0.660), (-0.42, 0.660),
     ])
-    front_panel('GrilleBar', 'ChromeTrim', [
-        (-0.17, 0.674), (0.17, 0.674), (0.17, 0.690), (-0.17, 0.690),
-    ], offset=0.008)
-    front_panel('LowerGrille', 'TrimDark', [
-        (-0.46, 0.490), (0.46, 0.490), (0.46, 0.610), (-0.46, 0.610),
-    ])
-    for k, x in enumerate((-0.32, -0.16, 0.0, 0.16, 0.32)):
-        front_panel('GrilleSlat_%d' % k, 'BumperSlat', [
-            (x - 0.018, 0.498), (x + 0.018, 0.498),
-            (x + 0.018, 0.602), (x - 0.018, 0.602),
-        ], offset=0.008)
     add_box(parts, 'FrontBumper', 'BumperSlat', (0.0, -1.395, 0.385),
             (1.56, 0.16, 0.170), bevel=0.035)
-    add_box(parts, 'FrontBumperLip', 'TrimDark', (0.0, -1.385, 0.300),
-            (1.44, 0.14, 0.060), bevel=0.015)
-    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_box(parts, 'TurnIndicator_' + tag, 'Amber',
-                (side * 0.640, -1.470, 0.410), (0.110, 0.020, 0.048),
-                bevel=0.008)
-        add_box(parts, 'FogBezel_' + tag, 'TrimDark',
-                (side * 0.420, -1.468, 0.370), (0.150, 0.022, 0.070),
-                bevel=0.012)
-        add_box(parts, 'FogLight_' + tag, 'HeadlightCream',
-                (side * 0.420, -1.478, 0.370), (0.100, 0.016, 0.040),
-                bevel=0.008)
-    add_box(parts, 'FrontPlateFrame', 'TrimDark', (0.0, -1.479, 0.385),
-            (0.440, 0.014, 0.128), bevel=0.006)
     add_box(parts, 'FrontPlate', 'PlateWhite', (0.0, -1.487, 0.385),
             (0.404, 0.012, 0.106), bevel=0.004)
     add_box(parts, 'FrontPlateBlue', 'PlateBlue', (-0.176, -1.4945, 0.385),
             (0.036, 0.006, 0.098), bevel=0.002)
 
-    # --- зад: вертикальные красные фонари в тёмных рамках, бампер, номер ---
+    # --- зад: красные фонари, бампер, номер ---
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_box(parts, 'TaillightBezel_' + tag, 'TrimDark',
-                (side * 0.400, 1.370, 0.615), (0.130, 0.030, 0.140),
-                bevel=0.012)
         add_box(parts, 'Taillight_' + tag, 'TailRed',
-                (side * 0.400, 1.382, 0.630), (0.100, 0.026, 0.085),
-                bevel=0.010)
-        add_box(parts, 'ReverseLamp_' + tag, 'HeadlightCream',
-                (side * 0.400, 1.382, 0.566), (0.100, 0.024, 0.030),
-                bevel=0.006)
+                (side * 0.400, 1.378, 0.615), (0.120, 0.030, 0.130),
+                bevel=0.012)
     add_box(parts, 'RearBumper', 'BumperSlat', (0.0, 1.365, 0.385),
             (1.52, 0.14, 0.170), bevel=0.035)
-    add_box(parts, 'RearPlateFrame', 'TrimDark', (0.0, 1.442, 0.385),
-            (0.440, 0.014, 0.128), bevel=0.006)
     add_box(parts, 'RearPlate', 'PlateWhite', (0.0, 1.450, 0.385),
             (0.404, 0.012, 0.106), bevel=0.004)
 
-    # --- зеркала на ножках у основания стоек A ---
+    # --- зеркала одним блоком ---
     for side, sname in ((1.0, 'L'), (-1.0, 'R')):
-        add_box(parts, 'MirrorArm_' + sname, 'TrimDark',
-                (side * 0.835, -0.545, 0.940), (0.060, 0.030, 0.030),
-                bevel=0.006)
         add_box(parts, 'Mirror_' + sname, 'BodyBlack',
-                (side * 0.885, -0.545, 0.955), (0.110, 0.075, 0.080),
+                (side * 0.870, -0.545, 0.950), (0.120, 0.080, 0.080),
                 bevel=0.012)
-        add_box(parts, 'MirrorGlass_' + sname, 'MirrorGlass',
-                (side * 0.885, -0.508, 0.955), (0.088, 0.008, 0.058),
-                bevel=0.004)
 
     # --- антенна на крыше ---
     add_box(parts, 'Antenna', 'TrimDark', (-0.40, 0.76, 1.61),
@@ -641,19 +600,11 @@ def build_car_parts():
         ['LightBlue', 'LightGrey', 'LightRed'],
         0.0, 0.42, 1.400, weights=[0.34, 0.32, 0.34])
 
-    # --- синяя полоса вдоль двери, швы дверей, ручки ---
+    # --- синяя полоса вдоль двери ---
     stripe = [(-0.46, 0.545), (0.56, 0.545), (0.56, 0.605), (-0.46, 0.605)]
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_body_panel_poly(parts, 'SideStripe_' + tag, 'BadgeBlue', side,
                             stripe, offset=0.006)
-        for k, sy in enumerate((-0.50, 0.60)):
-            seam = [(sy - 0.007, 0.235), (sy + 0.007, 0.235),
-                    (sy + 0.007, 0.850), (sy - 0.007, 0.850)]
-            add_body_panel_poly(parts, 'DoorSeam_%s%d' % (tag, k), 'TrimDark',
-                                side, seam, offset=0.005)
-        add_box(parts, 'DoorHandle_' + tag, 'TrimDark',
-                (side * 0.812, 0.44, 0.805), (0.030, 0.130, 0.026),
-                bevel=0.008)
 
     # --- эмблема POLICE (золотой щит, тёмно-синее поле, золотой круг,
     #     тёмно-синяя пятиконечная звезда) на передней двери ---
@@ -721,8 +672,6 @@ def build_car_parts():
                         side * (HUB_X + 0.004), y, WHEEL_Z, 0.128, 0.014)
         add_hex_prism_x(parts, 'Wheel_' + tag + '_Cap', 'RimSilver',
                         side * (HUB_X + 0.009), y, WHEEL_Z, 0.070, 0.018)
-        add_hex_prism_x(parts, 'Wheel_' + tag + '_CapDot', 'ChromeTrim',
-                        side * (HUB_X + 0.014), y, WHEEL_Z, 0.034, 0.012)
 
     return parts
 
