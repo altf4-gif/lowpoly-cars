@@ -166,8 +166,8 @@ section.cat[hidden]{display:none}
       <span>полицейские машины и бетонные тайлы · Blender · рендеры 1200×800</span>
     </div>
     <nav class="chips" id="chips">
-      <button class="chip is-active" data-filter="all" type="button">Все <b>35</b></button>
-      <button class="chip" data-filter="tiles" type="button">Бетонные тайлы <b>1</b></button>
+      <button class="chip is-active" data-filter="all" type="button">Все <b>36</b></button>
+      <button class="chip" data-filter="tiles" type="button">Тайлы поверхности <b>2</b></button>
       <button class="chip" data-filter="sedan" type="button">Седаны <b>8</b></button>
       <button class="chip" data-filter="suv" type="button">Внедорожники <b>3</b></button>
       <button class="chip" data-filter="pickup" type="button">Пикапы <b>3</b></button>
@@ -185,7 +185,7 @@ section.cat[hidden]{display:none}
 
 <main id="top">
   <div class="hero">
-    <p><strong>Коллекция 3D-моделей</strong> в стиле chamfered low-poly (Blender): полицейские машины и единый бетонный тайл 3×3 для карты (плита #9AA0A6 + сплошной бордюр #6F747A, flat colors, без текстур, ≤150 треугольников). Рендеры EEVEE, фон #5C8249. Нажмите на картинку — откроется просмотр с перелистыванием (← →, свайпы, Home/End, Esc), фильтр по категориям — в шапке. Кнопка <b>3D ↻</b> (в карточке и в просмотре) открывает объёмную модель: тяните мышью, чтобы вращать, колесо или щипок — приблизить.</p>
+    <p><strong>Коллекция 3D-моделей</strong> в стиле chamfered low-poly (Blender): полицейские машины и единые тайлы поверхности 3×3 для карты — бетон (плита #9AA0A6 + сплошной бордюр #6F747A) и трава (зелёная плита #4FA33C + салатовые травинки #9BE25C), flat colors, без текстур, ≤150 треугольников. Рендеры EEVEE, фон #5C8249. Нажмите на картинку — откроется просмотр с перелистыванием (← →, свайпы, Home/End, Esc), фильтр по категориям — в шапке. Кнопка <b>3D ↻</b> (в карточке и в просмотре) открывает объёмную модель: тяните мышью, чтобы вращать, колесо или щипок — приблизить.</p>
   </div>
 
   <section class="styles" id="styles" aria-label="Стили полицейских машин">
@@ -210,7 +210,7 @@ section.cat[hidden]{display:none}
   </section>
 
   <section class="cat" id="cat-tiles" data-cat="tiles">
-  <div class="cat-head"><h2>Бетонный тайл — единый собранный тайл 3×3 (плита + бордюр)</h2><span class="count">1</span></div>
+  <div class="cat-head"><h2>Тайлы поверхности — единый бетон и трава (собранные тайлы 3×3)</h2><span class="count">2</span></div>
   <div class="grid">
 <article class="card" data-cat="tiles" data-src="tile_concrete__compound__3x3.png" data-title="Единый бетонный тайл 3×3 — плита #9AA0A6 + сплошной бордюр #6F747A">
   <div class="thumb wide" tabindex="0" role="button" data-open="tile_concrete__compound__3x3.png" data-src="tile_concrete__compound__3x3.png" data-title="Единый бетонный тайл 3×3 — плита #9AA0A6 + сплошной бордюр #6F747A">
@@ -223,6 +223,23 @@ section.cat[hidden]{display:none}
       <a href="tile_concrete__compound__3x3.png" class="lnk" data-open="tile_concrete__compound__3x3.png" data-title="Единый бетонный тайл 3×3 — плита #9AA0A6 + сплошной бордюр #6F747A">Превью</a>
       <a class="lnk dl" href="tile_concrete__compound__3x3.png">PNG</a>
       <a class="lnk dl" href="tile_concrete__compound__3x3.glb">GLB</a>
+      <a class="lnk dl" href="tiles.json">JSON</a>
+      <a class="lnk dl" href="gen_map_tiles.py">Скрипт</a>
+      <a class="lnk dl" href="palette.json">Палитра</a>
+    </div>
+  </div>
+</article>
+<article class="card" data-cat="tiles" data-src="tile_grass__compound__3x3.png" data-title="Единый травяной тайл 3×3 — зелёная плита #4FA33C + салатовые травинки #9BE25C">
+  <div class="thumb wide" tabindex="0" role="button" data-open="tile_grass__compound__3x3.png" data-src="tile_grass__compound__3x3.png" data-title="Единый травяной тайл 3×3 — зелёная плита #4FA33C + салатовые травинки #9BE25C">
+    <img loading="lazy" src="tile_grass__compound__3x3.png" alt="Единый травяной тайл 3×3: зелёная плита с салатовыми low-poly травинками" width="1200" height="900">
+    <span class="ver">3×3</span>
+  </div>
+  <div class="body">
+    <h3>Трава 3×3 · собранный тайл <small>108 трис · зелёная #4FA33C + салатовый #9BE25C</small></h3>
+    <div class="links">
+      <a href="tile_grass__compound__3x3.png" class="lnk" data-open="tile_grass__compound__3x3.png" data-title="Единый травяной тайл 3×3 — зелёная плита #4FA33C + салатовые травинки #9BE25C">Превью</a>
+      <a class="lnk dl" href="tile_grass__compound__3x3.png">PNG</a>
+      <a class="lnk dl" href="tile_grass__compound__3x3.glb">GLB</a>
       <a class="lnk dl" href="tiles.json">JSON</a>
       <a class="lnk dl" href="gen_map_tiles.py">Скрипт</a>
       <a class="lnk dl" href="palette.json">Палитра</a>
@@ -860,8 +877,8 @@ section.cat[hidden]{display:none}
 
 <button class="totop" id="totop" type="button" aria-label="Наверх">&#8593;</button>
 
-<script src="models_data.js?v=6"></script>
-<script src="glb-viewer.js?v=6"></script>
+<script src="models_data.js?v=7"></script>
+<script src="glb-viewer.js?v=7"></script>
 <script>
 (function(){
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

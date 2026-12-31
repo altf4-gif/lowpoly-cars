@@ -2,9 +2,7 @@
   "scheme": "flat colors only, no textures, no UV; covering = plain solid color",
   "grass": {
     "base": "#4FA33C",
-    "dark": "#3E8530",
-    "light": "#6FC24A",
-    "flower": "#F2D24B"
+    "lime": "#9BE25C"
   },
   "asphalt": {
     "base": "#34373D",

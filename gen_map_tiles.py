@@ -3,8 +3,9 @@
 
 Current stage: concrete — plain gray fill tile + volumetric curb (8 pieces: 4 sides + 4 corners)
 + compound 3x3 tile (single seamless mesh: slab 3x3 with continuous curb frame, no seams/notches
-at bends). Covering = plain solid color (no cracks/stains/seams/chips). Curb is real 3D geometry
-raised above Z=0 (up to +0.06).
+at bends); grass — plain green fill tile + compound 3x3 tile with lime low-poly tufts.
+Covering = plain solid color (no cracks/stains/seams/chips). Curb is real 3D geometry
+raised above Z=0 (up to +0.06); grass tufts are low-poly 3-sided pyramids up to +0.06.
 
 Run:
     blender -b --factory-startup -P gen_map_tiles.py
@@ -15,11 +16,15 @@ Outputs (next to this script):
     glb/tile_concrete__full__v01.glb
     glb/tile_concrete__curb__{n,e,s,w,nw,ne,se,sw}.glb
     glb/tile_concrete__compound__3x3.glb
+    glb/tile_grass__full__v01.glb
+    glb/tile_grass__compound__3x3.glb
     renders/concrete_preview_top.png      (3x3 ring, center empty, top view)
     renders/concrete_preview_angle.png    (3x3 ring, center empty, angled)
     renders/concrete_assembly_angle.png   (3x3 assembled with fill center, no gaps)
     renders/tile_concrete__compound__3x3.png  (compound tile preview)
+    renders/tile_grass__compound__3x3.png     (compound grass preview)
     renders/tile_concrete__*.png          (per-tile previews)
+    renders/tile_grass__*.png             (per-tile previews)
 
 Style: flat shading, flat colors only, no textures / UV, 1 tile = 1x1 unit,
 XY plane, top Z=0, slab down to Z=-0.10, curb up to +0.055 (<= +0.06), <= 150 tris/tile.
@@ -27,6 +32,7 @@ XY plane, top Z=0, slab down to Z=-0.10, curb up to +0.055 (<= +0.06), <= 150 tr
 import json
 import math
 import os
+import random
 import struct
 
 import bpy
@@ -404,6 +410,45 @@ def make_compound(palette):
     return b
 
 
+def make_grass(palette, half, seed, tuft_count, margin=0.14):
+    """Green slab with low-poly lime tufts (3-sided pyramids, 3 tris each) on top."""
+    b = TileBuilder(palette, clamp=half)
+    b.add_base_slab("base")
+    rng = random.Random(seed)
+    lo = -half + margin
+    hi = half - margin
+    placed = []
+    attempts = 0
+    while len(placed) < tuft_count and attempts < 4000:
+        attempts += 1
+        cx = rng.uniform(lo, hi)
+        cy = rng.uniform(lo, hi)
+        r = rng.uniform(0.030, 0.052)
+        # keep tufts from overlapping too much
+        if any((cx - px) ** 2 + (cy - py) ** 2 < (r + pr + 0.05) ** 2
+               for px, py, pr in placed):
+            continue
+        placed.append((cx, cy, r))
+        h = rng.uniform(0.032, 0.052)
+        rot = rng.uniform(0.0, math.tau)
+        ax = cx + rng.uniform(-0.12, 0.12) * r
+        ay = cy + rng.uniform(-0.12, 0.12) * r
+        pts = []
+        for k in range(3):
+            a = rot + k * math.tau / 3.0
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+        apex = b.v(ax, ay, h)
+        v0 = b.v(pts[0][0], pts[0][1], 0.0)
+        v1 = b.v(pts[1][0], pts[1][1], 0.0)
+        v2 = b.v(pts[2][0], pts[2][1], 0.0)
+        # CCW base -> (bi, bj, apex) faces outward + up
+        b.face(v0, v1, apex, "lime")
+        b.face(v1, v2, apex, "lime")
+        b.face(v2, v0, apex, "lime")
+    assert len(placed) == tuft_count, "could not place all grass tufts"
+    return b
+
+
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
@@ -421,7 +466,8 @@ def validate_object(obj, palette, expect_mats, expect_max_z, half=HALF):
     assert min(zs) >= SLAB_BOTTOM - eps, f"{obj.name}: Z min {min(zs)}"
     assert max(zs) <= RELIEF_MAX + eps, f"{obj.name}: Z max {max(zs)}"
     assert abs(min(zs) - SLAB_BOTTOM) < eps, f"{obj.name}: slab bottom not {SLAB_BOTTOM}"
-    assert abs(max(zs) - expect_max_z) < 1e-4, f"{obj.name}: expected max Z {expect_max_z}, got {max(zs)}"
+    if expect_max_z is not None:
+        assert abs(max(zs) - expect_max_z) < 1e-4, f"{obj.name}: expected max Z {expect_max_z}, got {max(zs)}"
     # base slab corners at +-half on top surface Z=0
     verts = [(round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4)) for v in me.vertices]
     for cx in (-half, half):
@@ -449,8 +495,8 @@ def validate_object(obj, palette, expect_mats, expect_max_z, half=HALF):
             horiz_len = math.hypot(n.x, n.y)
             assert horiz_len > 0.3, f"{obj.name}: curb side has no outward normal #{p.index}"
             assert c.z <= CURB_H + 1e-4, f"{obj.name}: curb side above curb height #{p.index}"
-    # materials (plain gray slab + separate gray curb shade)
-    expected_mats = 1 + (1 if expect_max_z > 0.0 else 0)
+    # materials (one flat material per used palette colour, e.g. slab + curb)
+    expected_mats = len(set(expect_mats))
     assert len(obj.material_slots) == expected_mats, (
         f"{obj.name}: expected {expected_mats} material(s), got {len(obj.material_slots)}")
     for slot in obj.material_slots:
@@ -701,8 +747,29 @@ def render_previews(fill_obj, curb_objs, compound_obj):
         o.hide_render = False
 
 
-# ---------------------------------------------------------------------------
-# Main
+def render_grass_previews(other_objs, grass_full, grass_comp):
+    scene = bpy.context.scene
+    cam = bpy.data.objects.get("PreviewCam") or make_camera()
+    cam_dir = Vector((math.sin(math.radians(-45)) * math.cos(math.radians(36)),
+                      -math.cos(math.radians(-45)) * math.cos(math.radians(36)),
+                      math.sin(math.radians(36))))
+
+    def shot(obj, filename, w, h, scale):
+        for o in other_objs:
+            o.hide_render = True
+        for o in (grass_full, grass_comp):
+            o.hide_render = (o is not obj)
+            o.location.x = 0.0
+            o.location.y = 0.0
+        setup_render(scene, w, h, 32)
+        aim_camera(cam, (0.0, 0.0, -0.03), cam_dir, 8.0, scale)
+        scene.render.filepath = os.path.join(RENDER_DIR, filename)
+        bpy.ops.render.render(write_still=True)
+        for o in list(other_objs) + [grass_full, grass_comp]:
+            o.hide_render = False
+
+    shot(grass_full, "tile_grass__full__v01.png", 800, 600, 1.55)
+    shot(grass_comp, "tile_grass__compound__3x3.png", 1200, 900, 5.0)
 # ---------------------------------------------------------------------------
 def main():
     os.makedirs(GLB_DIR, exist_ok=True)
@@ -711,13 +778,20 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     palette_all = load_palette()
     cpal = palette_all["concrete"]
+    gpal = palette_all["grass"]
     mats = {k: make_material("concrete." + k, hx) for k, hx in cpal.items()}
+    gmats = {
+        "base": make_material("grass.base", gpal["base"]),
+        "lime": make_material("grass.lime", gpal["lime"]),
+    }
 
     tiles_meta = []
-    print("\n=== Generating concrete tiles: plain fill + volumetric curb ===")
+    print("\n=== Generating concrete + grass tiles ===")
 
-    def register(name, meta, builder, expect_max_z, obj, half=HALF):
-        info = validate_object(obj, cpal, builder.used_palette().keys(), expect_max_z, half=half)
+    def register(name, meta, builder, expect_max_z, obj, half=HALF, pal=None):
+        if pal is None:
+            pal = cpal
+        info = validate_object(obj, pal, builder.used_palette().keys(), expect_max_z, half=half)
         glb_rel = f"glb/{name}.glb"
         glb_path = os.path.join(HERE, glb_rel)
         export_glb(obj, glb_path)
@@ -728,7 +802,7 @@ def main():
             "file": glb_rel,
             "tri_count": info["tri_count"],
             "palette": builder.used_palette(),
-            "edge_style": "curb",
+            "edge_style": meta.get("edge_style", "curb"),
         })
         tiles_meta.append(meta)
         print(f"  {name}: tris={info['tri_count']} z=[{info['z_min']},{info['z_max']}] "
@@ -785,11 +859,47 @@ def main():
         "notes": "Единый бетонный тайл 3x3: плита #9AA0A6 + сплошной бордюр #6F747A без швов и вырезов на изгибах",
     }, b_comp, CURB_H, obj_comp, half=COMPOUND_HALF)
 
+    # 4) grass full tile (green slab + lime tufts) and compound 3x3 grass
+    b_gfull = make_grass(gpal, HALF, seed=11, tuft_count=9, margin=0.14)
+    name = "tile_grass__full__v01"
+    obj_gfull = b_gfull.build_object(name, gmats)
+    register(name, {
+        "id": "grass__full__v01",
+        "base": "grass",
+        "neighbor": None,
+        "mask": None,
+        "variant": "v01",
+        "slug": "green_lime",
+        "category": "full",
+        "edge_style": "organic",
+        "notes": "Трава: зелёная плита #4FA33C с салатовыми травинками #9BE25C (low-poly, без бордюра)",
+    }, b_gfull, None, obj_gfull, pal=gpal)
+
+    b_gcomp = make_grass(gpal, COMPOUND_HALF, seed=23, tuft_count=32, margin=0.18)
+    name = "tile_grass__compound__3x3"
+    obj_gcomp = b_gcomp.build_object(name, gmats)
+    register(name, {
+        "id": "grass__compound__3x3",
+        "base": "grass",
+        "neighbor": None,
+        "mask": None,
+        "variant": "3x3",
+        "slug": "compound_3x3",
+        "category": "compound",
+        "size": "3x3",
+        "edge_style": "organic",
+        "notes": "Единый травяной тайл 3x3: зелёная плита #4FA33C + салатовые травинки #9BE25C",
+    }, b_gcomp, None, obj_gcomp, half=COMPOUND_HALF, pal=gpal)
+
     with open(os.path.join(HERE, "tiles.json"), "w", encoding="utf-8") as f:
         json.dump(tiles_meta, f, ensure_ascii=False, indent=2)
 
+    obj_gfull.hide_render = True
+    obj_gcomp.hide_render = True
     render_previews(obj_fill, curb_objs, obj_comp)
-    print("=== Done: plain concrete fill + 8 volumetric curb tiles + compound 3x3, GLB + tiles.json + previews ===")
+    other = [obj_fill, obj_comp] + list(curb_objs.values())
+    render_grass_previews(other, obj_gfull, obj_gcomp)
+    print("=== Done: concrete fill + 8 curbs + compound 3x3, grass full + compound 3x3; GLB + tiles.json + previews ===")
 
 
 if __name__ == "__main__":
