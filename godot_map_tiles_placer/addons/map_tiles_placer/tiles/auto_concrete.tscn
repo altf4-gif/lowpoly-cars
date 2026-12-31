@@ -4,3 +4,5 @@
 
 [node name="ConcreteTile1x1" type="Node3D"]
 script = ExtResource("1_auto")
+base_color = Color(0.603922, 0.627451, 0.650980, 1)
+curb_color = Color(0.435294, 0.458824, 0.482353, 1)

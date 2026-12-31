@@ -50,6 +50,7 @@ func _initialize() -> void:
 		["black", 10, 1, "BlackConcreteTile1x1"],
 		["yellow", 12, 1, "YellowConcreteTile1x1"],
 		["blue", 14, 0, "BlueConcreteTile1x1"],
+		["purple", 16, 0, "PurpleConcreteTile1x1"],
 	]
 	for item in colored:
 		var ckey: String = item[0]
@@ -79,8 +80,8 @@ func _initialize() -> void:
 	cam.name = "Camera3D"
 	cam.fov = 42.0
 	cam.current = true
-	var cam_pos := Vector3(7.5, 8.0, 10.0)
-	var target := Vector3(0.9, 0.0, 0.6)
+	var cam_pos := Vector3(14.8, 8.0, 10.0)
+	var target := Vector3(8.2, 0.0, 0.6)
 	cam.transform = Transform3D(Basis.looking_at(target - cam_pos, Vector3.UP), cam_pos)
 	root.add_child(cam)
 	cam.owner = root

@@ -12,7 +12,7 @@
   },
   "concrete": {
     "base": "#9AA0A6",
-    "curb": "#E6E6E1"
+    "curb": "#6F757B"
   },
   "concrete_pink": {
     "base": "#D9A3A3",
@@ -28,11 +28,15 @@
   },
   "concrete_yellow": {
     "base": "#C4B263",
-    "curb": "#1F2124"
+    "curb": "#8A7538"
   },
   "concrete_blue": {
     "base": "#6F9CC6",
-    "curb": "#1F2124"
+    "curb": "#3F5E80"
+  },
+  "concrete_purple": {
+    "base": "#B79CC7",
+    "curb": "#7C3A63"
   },
   "paving": {
     "base": "#C9B99C",

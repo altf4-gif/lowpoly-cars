@@ -52,7 +52,7 @@ const MASK_GLBS := {
 @export var tile_kind: String = "concrete"
 ## Цвета плиты и бордюра (переопределяют материалы GLB-масок при загрузке).
 @export var base_color: Color = Color(0.603922, 0.627451, 0.650980, 1.0)
-@export var curb_color: Color = Color(0.901961, 0.901961, 0.882353, 1)
+@export var curb_color: Color = Color(0.435294, 0.458824, 0.482353, 1)
 
 var _model: Node3D = null
 var _applied_mask := -1
@@ -192,7 +192,7 @@ func _kind_of(node: Node) -> String:
 		return str(node.call("get_tile_kind"))
 	if node is Node3D:
 		var sp: String = (node as Node3D).scene_file_path
-		for ck in ["pink", "white", "black", "yellow", "blue"]:
+		for ck in ["pink", "white", "black", "yellow", "blue", "purple"]:
 			if sp.contains("concrete_" + ck):
 				return "concrete_" + ck
 		if sp.contains("grass"):

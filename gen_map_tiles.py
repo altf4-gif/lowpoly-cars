@@ -52,6 +52,9 @@ RELIEF_MAX = 0.06
 CURB_W = 0.10
 CURB_H = 0.03
 CURB_BEVEL = 0.012
+# Rounded convex corners: outer radius R, inner radius R - CURB_W (concentric).
+CORNER_R = 0.16
+CORNER_SEGMENTS = 2  # segments per quarter arc (low-poly)
 COMPOUND_HALF = 1.5  # 3x3 units: slab + continuous curb frame
 
 
@@ -268,6 +271,41 @@ class TileBuilder:
         self.face(t00, t01, e, mat)
         self.face(t00, e, a, mat)
 
+    def add_bottom_poly(self, pts, z, mat, flip=True):
+        """Flat polygon facing +Z (flip=False) or -Z (flip=True), triangulated."""
+        pts = [(float(x), float(y)) for x, y in pts]
+        if _signed_area2(pts) < 0:
+            pts = list(reversed(pts))
+        for t in triangulate_ccw(pts):
+            a, b, c = (pts[t[0]], pts[t[1]], pts[t[2]])
+            if _cross2(a, b, c) < 0:
+                b, c = c, b
+            if flip:
+                self.face(self.v(a[0], a[1], z),
+                          self.v(c[0], c[1], z),
+                          self.v(b[0], b[1], z), mat)
+            else:
+                self.face(self.v(a[0], a[1], z),
+                          self.v(b[0], b[1], z),
+                          self.v(c[0], c[1], z), mat)
+
+    def add_base_slab_loop(self, pts, mat="base"):
+        """Slab -0.10..0 from an arbitrary CCW footprint (corners may be rounded)."""
+        bz = SLAB_BOTTOM
+        self.add_top_poly(pts, 0.0, mat)
+        self.add_bottom_poly(pts, bz, mat)
+        n = len(pts)
+        for i in range(n):
+            j = (i + 1) % n
+            a, c = pts[i], pts[j]
+            t_i = self.v(a[0], a[1], 0.0)
+            t_j = self.v(c[0], c[1], 0.0)
+            b_i = self.v(a[0], a[1], bz)
+            b_j = self.v(c[0], c[1], bz)
+            # outward + downward wall for CCW footprint edge i -> j
+            self.face(t_j, t_i, b_i, mat)
+            self.face(t_j, b_i, b_j, mat)
+
     def build_object(self, name, mats):
         mesh = bpy.data.meshes.new(name)
         faces = [(a, b, c) for (a, b, c, _m) in self.tris]
@@ -297,62 +335,155 @@ class TileBuilder:
 
 
 # ---------------------------------------------------------------------------
-# Curb footprints (North edge and NW corner; others by rotation)
+# Curb geometry: rounded convex corners + slab clipped to curb footprint
 # ---------------------------------------------------------------------------
-# base at Z=0 (footprint on slab top), top at Z=CURB_H
-# Flush ends (full width to +-0.5): no end bevel, pieces meet seamlessly.
-N_BASE = [(-0.50, 0.40), (0.50, 0.40), (0.50, 0.50), (-0.50, 0.50)]
-N_TOP = [(-0.50, 0.42), (0.50, 0.42), (0.50, 0.48), (-0.50, 0.48)]
-
-# NW corner: L-shaped band along north (+Y) and west (-X) outer edges.
-# Square outer corner (no chamfer), full length to boundaries (no notches).
-NW_BASE = [
-    (0.50, 0.40),       # inner north end (east boundary)
-    (0.50, 0.50),       # outer north end (east boundary)
-    (-0.50, 0.50),      # outer NW corner (square)
-    (-0.50, -0.50),     # outer west end (south boundary)
-    (-0.40, -0.50),     # inner west end (south boundary)
-    (-0.40, 0.40),      # inner concave corner
-]
-NW_TOP = [
-    (0.50, 0.42),
-    (0.50, 0.48),
-    (-0.48, 0.48),
-    (-0.48, -0.50),
-    (-0.42, -0.50),
-    (-0.42, 0.42),
-]
+# Mask bits (same as gen_curb_masks.py / Godot): N=1 (+Y), E=2 (+X), S=4 (-Y), W=8 (-X).
+# Tile CCW boundary: side 0 S (bit 4), side 1 E (bit 2), side 2 N (bit 1), side 3 W (bit 8).
+SIDE_BITS = (4, 2, 1, 8)
+CORNER_SIGNS = ((-1, -1), (1, -1), (1, 1), (-1, 1))  # SW, SE, NE, NW
+SIDE_INWARD = ((0, 1), (-1, 0), (0, -1), (1, 0))     # S, E, N, W inward normals
+KIND_MASK = {
+    "n": 1, "e": 2, "s": 4, "w": 8,
+    "nw": 9, "ne": 3, "se": 6, "sw": 12,
+}
 
 
-def curb_footprints(kind):
-    if kind == "n":
-        return N_BASE, N_TOP
-    if kind == "e":
-        return rot_pts(N_BASE, -90), rot_pts(N_TOP, -90)
-    if kind == "s":
-        return rot_pts(N_BASE, 180), rot_pts(N_TOP, 180)
-    if kind == "w":
-        return rot_pts(N_BASE, 90), rot_pts(N_TOP, 90)
-    if kind == "nw":
-        return NW_BASE, NW_TOP
-    if kind == "ne":
-        return rot_pts(NW_BASE, -90), rot_pts(NW_TOP, -90)
-    if kind == "se":
-        return rot_pts(NW_BASE, 180), rot_pts(NW_TOP, 180)
-    if kind == "sw":
-        return rot_pts(NW_BASE, 90), rot_pts(NW_TOP, 90)
-    raise ValueError(kind)
+def _corner_arc(sx, sy, h, base_r, rho, segs=CORNER_SEGMENTS):
+    """Quarter arc at tile corner (sx*h, sy*h); center is base_r inward from edges."""
+    cx, cy = sx * (h - base_r), sy * (h - base_r)
+    a0 = math.atan2(sy, sx) - math.pi * 0.25
+    pts = []
+    for i in range(segs + 1):
+        a = a0 + (math.pi * 0.5) * i / segs
+        pts.append((cx + rho * math.cos(a), cy + rho * math.sin(a)))
+    return pts
+
+
+def _rounded_square_loop(h, base_r, rho, segs=CORNER_SEGMENTS):
+    """CCW loop: 4 quarter arcs (radius rho) around centers base_r from edges."""
+    pts = []
+    for sx, sy in CORNER_SIGNS:
+        pts.extend(_corner_arc(sx, sy, h, base_r, rho, segs))
+    return pts
+
+
+def _corner_point(k, h):
+    sx, sy = CORNER_SIGNS[k % 4]
+    return (sx * h, sy * h)
+
+
+def _corner_rounded(mask, k):
+    """Corner k (between side k-1 and side k) is a convex patch corner."""
+    prev_bit = SIDE_BITS[(k - 1) % 4]
+    next_bit = SIDE_BITS[k % 4]
+    return bool(mask & prev_bit) and bool(mask & next_bit)
+
+
+def slab_loop(mask, h=HALF, base_r=CORNER_R, segs=CORNER_SEGMENTS):
+    """CCW slab footprint: square with convex corners rounded (clipped to curb)."""
+    pts = []
+    for k in range(4):
+        sx, sy = CORNER_SIGNS[k]
+        if _corner_rounded(mask, k):
+            pts.extend(_corner_arc(sx, sy, h, base_r, base_r, segs))
+        else:
+            pts.append((sx * h, sy * h))
+    return pts
+
+
+def mask_runs(mask):
+    """Maximal CCW runs of exposed sides: list of (start_idx, count)."""
+    exposed = [bool(mask & SIDE_BITS[i]) for i in range(4)]
+    n = sum(exposed)
+    if n == 0:
+        return []
+    if n == 4:
+        return [(0, 4)]
+    runs = []
+    for start in range(4):
+        prev = (start - 1) % 4
+        if exposed[start] and not exposed[prev]:
+            cnt = 0
+            while cnt < 4 and exposed[(start + cnt) % 4]:
+                cnt += 1
+            runs.append((start, cnt))
+    return runs
+
+
+def _band_loop(a, k, h, base_r, w, bevel, segs=CORNER_SEGMENTS):
+    """CCW base/top loop of a curb band for one run (start side a, count k=1..3)."""
+    b = bevel
+    rho_o = base_r - b
+    rho_i = base_r - w + b
+    first_side = a % 4
+    last_side = (a + k - 1) % 4
+    sc = a % 4                  # corner where the run starts
+    ec = (a + k) % 4            # corner where the run ends
+    in_first = SIDE_INWARD[first_side]
+    in_last = SIDE_INWARD[last_side]
+    psx, psy = CORNER_SIGNS[sc]
+    pex, pey = CORNER_SIGNS[ec]
+    p_start = (psx * h, psy * h)
+    p_end = (pex * h, pey * h)
+    o_start = (p_start[0] + b * in_first[0], p_start[1] + b * in_first[1])
+    o_end = (p_end[0] + b * in_last[0], p_end[1] + b * in_last[1])
+    i_end = (p_end[0] + (w - b) * in_last[0], p_end[1] + (w - b) * in_last[1])
+    i_start = (p_start[0] + (w - b) * in_first[0], p_start[1] + (w - b) * in_first[1])
+    pts = [o_start]
+    # outer path: arcs at internal corners c = a+1 .. a+k-1 (CCW sweep +90)
+    for idx in range(1, k):
+        c = (a + idx) % 4
+        sx, sy = CORNER_SIGNS[c]
+        pts.extend(_corner_arc(sx, sy, h, base_r, rho_o, segs))
+    pts.append(o_end)
+    pts.append(i_end)
+    # inner path backwards: arcs at internal corners in reverse (CW sweep -90)
+    for idx in range(k - 1, 0, -1):
+        c = (a + idx) % 4
+        sx, sy = CORNER_SIGNS[c]
+        cx, cy = sx * (h - base_r), sy * (h - base_r)
+        a0 = math.atan2(sy, sx) + math.pi * 0.25
+        for s in range(segs + 1):
+            ang = a0 - (math.pi * 0.5) * s / segs
+            pts.append((cx + rho_i * math.cos(ang), cy + rho_i * math.sin(ang)))
+    pts.append(i_start)
+    return pts
+
+
+def curb_band_loops(mask, h=HALF, base_r=CORNER_R, w=CURB_W, bevel=CURB_BEVEL,
+                    segs=CORNER_SEGMENTS):
+    """List of (base_loop, top_loop) for non-ring masks (1..14, except 15)."""
+    out = []
+    for a, k in mask_runs(mask):
+        if k == 4:
+            continue
+        out.append((_band_loop(a, k, h, base_r, w, 0.0, segs),
+                    _band_loop(a, k, h, base_r, w, bevel, segs)))
+    return out
+
+
+def make_mask_builder(palette, mask, h=HALF, base_r=CORNER_R, w=CURB_W,
+                      bevel=CURB_BEVEL, segs=CORNER_SEGMENTS):
+    """Concrete tile for auto-curb mask 0..15: clipped slab + rounded curb bands."""
+    b = TileBuilder(palette, clamp=h)
+    b.add_base_slab_loop(slab_loop(mask, h, base_r, segs), "base")
+    if mask == 15:
+        add_rounded_frame(b, h, base_r, w, bevel, "curb", segs)
+    else:
+        for base_l, top_l in curb_band_loops(mask, h, base_r, w, bevel, segs):
+            b.add_beveled_block(base_l, top_l, 0.0, CURB_H, "curb")
+    return b
 
 
 CONCRETE_CURBS = [
-    ("n", "edge", "Бордюр бетона (белый #E6E6E1): сторона N (+Y)"),
-    ("e", "edge", "Бордюр бетона (белый #E6E6E1): сторона E (+X)"),
-    ("s", "edge", "Бордюр бетона (белый #E6E6E1): сторона S (-Y)"),
-    ("w", "edge", "Бордюр бетона (белый #E6E6E1): сторона W (-X)"),
-    ("nw", "corner", "Бордюр бетона (белый #E6E6E1): угол NW (-X,+Y)"),
-    ("ne", "corner", "Бордюр бетона (белый #E6E6E1): угол NE (+X,+Y)"),
-    ("se", "corner", "Бордюр бетона (белый #E6E6E1): угол SE (+X,-Y)"),
-    ("sw", "corner", "Бордюр бетона (белый #E6E6E1): угол SW (-X,-Y)"),
+    ("n", "edge", "Бордюр бетона (серый #6F757B): сторона N (+Y)"),
+    ("e", "edge", "Бордюр бетона (серый #6F757B): сторона E (+X)"),
+    ("s", "edge", "Бордюр бетона (серый #6F757B): сторона S (-Y)"),
+    ("w", "edge", "Бордюр бетона (серый #6F757B): сторона W (-X)"),
+    ("nw", "corner", "Бордюр бетона (серый #6F757B): угол NW (-X,+Y), скруглённый"),
+    ("ne", "corner", "Бордюр бетона (серый #6F757B): угол NE (+X,+Y), скруглённый"),
+    ("se", "corner", "Бордюр бетона (серый #6F757B): угол SE (+X,-Y), скруглённый"),
+    ("sw", "corner", "Бордюр бетона (серый #6F757B): угол SW (-X,-Y), скруглённый"),
 ]
 
 
@@ -363,50 +494,15 @@ def make_fill(palette):
 
 
 def make_curb(palette, kind):
-    b = TileBuilder(palette)
-    b.add_base_slab("base")
-    base_pts, top_pts = curb_footprints(kind)
-    b.add_beveled_block(base_pts, top_pts, 0.0, CURB_H, "curb")
-    return b
+    return make_mask_builder(palette, KIND_MASK[kind])
 
 
 def make_compound(palette):
-    """Single seamless 3x3 tile: slab 3x3 + continuous curb frame around perimeter."""
-    b = TileBuilder(palette, clamp=COMPOUND_HALF)
-    b.add_base_slab("base")
+    """Single seamless 3x3 tile: clipped rounded slab + continuous curb frame."""
     h = COMPOUND_HALF
-    w = CURB_W
-    bv = CURB_BEVEL
-    z0, z1 = 0.0, CURB_H
-    # CCW corner loops
-    corners_b = [(-h, -h), (h, -h), (h, h), (-h, h)]
-    corners_t = [(-h + bv, -h + bv), (h - bv, -h + bv), (h - bv, h - bv), (-h + bv, h - bv)]
-    inner_b = [(-h + w, -h + w), (h - w, -h + w), (h - w, h - w), (-h + w, h - w)]
-    inner_t = [(-h + w - bv, -h + w - bv), (h - w + bv, -h + w - bv),
-               (h - w + bv, h - w + bv), (-h + w - bv, h - w + bv)]
-    for i in range(4):
-        j = (i + 1) % 4
-        ob0, ob1 = corners_b[i], corners_b[j]
-        ot0, ot1 = corners_t[i], corners_t[j]
-        ib0, ib1 = inner_b[i], inner_b[j]
-        it0, it1 = inner_t[i], inner_t[j]
-        # outer slope (outward + up)
-        b0 = b.v(ob0[0], ob0[1], z0)
-        b1 = b.v(ob1[0], ob1[1], z0)
-        t1 = b.v(ot1[0], ot1[1], z1)
-        t0 = b.v(ot0[0], ot0[1], z1)
-        b.face(b0, b1, t1, "curb")
-        b.face(b0, t1, t0, "curb")
-        # inner slope (toward center, i.e. into the slab + up)
-        ib0i = b.v(ib0[0], ib0[1], z0)
-        ib1i = b.v(ib1[0], ib1[1], z0)
-        it1i = b.v(it1[0], it1[1], z1)
-        it0i = b.v(it0[0], it0[1], z1)
-        b.face(ib1i, ib0i, it0i, "curb")
-        b.face(ib1i, it0i, it1i, "curb")
-        # flat top of the curb frame (+Z)
-        b.face(t0, t1, it1i, "curb")
-        b.face(t0, it1i, it0i, "curb")
+    b = TileBuilder(palette, clamp=h)
+    b.add_base_slab_loop(slab_loop(15, h, CORNER_R), "base")
+    add_rounded_frame(b, h, CORNER_R, CURB_W, CURB_BEVEL, "curb")
     return b
 
 
@@ -438,44 +534,41 @@ def make_sand(palette, half=HALF):
     return b
 
 
-def add_full_frame(b, mat="curb"):
-    """Кольцевой бордюр по всем 4 сторонам плиты 1x1 (без дыр/швов)."""
-    h = HALF
-    w = CURB_W
-    bv = CURB_BEVEL
+def add_rounded_frame(b, h=HALF, base_r=CORNER_R, w=CURB_W, bevel=CURB_BEVEL,
+                      mat="curb", segs=CORNER_SEGMENTS):
+    """Кольцевой бордюр по всем 4 сторонам плиты со скруглёнными углами."""
     z0, z1 = 0.0, CURB_H
-    corners_b = [(-h, -h), (h, -h), (h, h), (-h, h)]
-    corners_t = [(-h + bv, -h + bv), (h - bv, -h + bv), (h - bv, h - bv), (-h + bv, h - bv)]
-    inner_b = [(-h + w, -h + w), (h - w, -h + w), (h - w, h - w), (-h + w, h - w)]
-    inner_t = [(-h + w - bv, -h + w - bv), (h - w + bv, -h + w - bv),
-               (h - w + bv, h - w + bv), (-h + w - bv, h - w + bv)]
-    for i in range(4):
-        j = (i + 1) % 4
-        ob0, ob1 = corners_b[i], corners_b[j]
-        ot0, ot1 = corners_t[i], corners_t[j]
-        ib0, ib1 = inner_b[i], inner_b[j]
-        it0, it1 = inner_t[i], inner_t[j]
-        b0 = b.v(ob0[0], ob0[1], z0)
-        b1 = b.v(ob1[0], ob1[1], z0)
-        t1 = b.v(ot1[0], ot1[1], z1)
-        t0 = b.v(ot0[0], ot0[1], z1)
+    ob = _rounded_square_loop(h, base_r, base_r, segs)
+    ot = _rounded_square_loop(h, base_r, base_r - bevel, segs)
+    ib = _rounded_square_loop(h, base_r, base_r - w, segs)
+    it = _rounded_square_loop(h, base_r, base_r - w + bevel, segs)
+    n = len(ob)
+    for i in range(n):
+        j = (i + 1) % n
+        # outer slope (outward + up)
+        b0 = b.v(ob[i][0], ob[i][1], z0)
+        b1 = b.v(ob[j][0], ob[j][1], z0)
+        t1 = b.v(ot[j][0], ot[j][1], z1)
+        t0 = b.v(ot[i][0], ot[i][1], z1)
         b.face(b0, b1, t1, mat)
         b.face(b0, t1, t0, mat)
-        ib0i = b.v(ib0[0], ib0[1], z0)
-        ib1i = b.v(ib1[0], ib1[1], z0)
-        it1i = b.v(it1[0], it1[1], z1)
-        it0i = b.v(it0[0], it0[1], z1)
-        b.face(ib1i, ib0i, it0i, mat)
-        b.face(ib1i, it0i, it1i, mat)
-        b.face(t0, t1, it1i, mat)
-        b.face(t0, it1i, it0i, mat)
+        # inner slope (toward slab center + up)
+        ib0 = b.v(ib[i][0], ib[i][1], z0)
+        ib1 = b.v(ib[j][0], ib[j][1], z0)
+        it0 = b.v(it[i][0], it[i][1], z1)
+        it1 = b.v(it[j][0], it[j][1], z1)
+        b.face(ib1, ib0, it0, mat)
+        b.face(ib1, it0, it1, mat)
+        # flat top of the curb frame (+Z)
+        b.face(t0, t1, it1, mat)
+        b.face(t0, it1, it0, mat)
 
 
 def make_framed(palette, half=HALF):
-    """Slab with a full perimeter curb frame (base + curb palette keys)."""
+    """Clipped rounded slab with a rounded perimeter curb frame."""
     b = TileBuilder(palette, clamp=half)
-    b.add_base_slab("base")
-    add_full_frame(b, "curb")
+    b.add_base_slab_loop(slab_loop(15, half, CORNER_R), "base")
+    add_rounded_frame(b, half, CORNER_R, CURB_W, CURB_BEVEL, "curb")
     return b
 
 
@@ -498,11 +591,19 @@ def validate_object(obj, palette, expect_mats, expect_max_z, half=HALF):
     assert abs(min(zs) - SLAB_BOTTOM) < eps, f"{obj.name}: slab bottom not {SLAB_BOTTOM}"
     if expect_max_z is not None:
         assert abs(max(zs) - expect_max_z) < 1e-4, f"{obj.name}: expected max Z {expect_max_z}, got {max(zs)}"
-    # base slab corners at +-half on top surface Z=0
+    # slab top at Z=0: sharp corners present, or clipped rounded corner by arc
     verts = [(round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4)) for v in me.vertices]
     for cx in (-half, half):
         for cy in (-half, half):
-            assert (cx, cy, 0.0) in verts, f"{obj.name}: missing corner {(cx, cy)} at Z=0"
+            if (cx, cy, 0.0) in verts:
+                continue
+            sx = 1.0 if cx > 0 else -1.0
+            sy = 1.0 if cy > 0 else -1.0
+            r = min(CORNER_R, half)
+            t1 = (round(sx * (half - r), 4), round(cy, 4), 0.0)
+            t2 = (round(cx, 4), round(sy * (half - r), 4), 0.0)
+            assert t1 in verts and t2 in verts, (
+                f"{obj.name}: missing corner {(cx, cy)} at Z=0 (neither sharp nor rounded)")
     # normals / winding
     for p in me.polygons:
         assert not p.use_smooth, f"{obj.name}: smooth polygon found"
@@ -918,7 +1019,7 @@ def main():
         "slug": "compound_3x3",
         "category": "compound",
         "size": "3x3",
-        "notes": "Единый бетонный тайл 3x3: плита #9AA0A6 + сплошной бордюр #E6E6E1 без швов и вырезов на изгибах",
+        "notes": "Единый бетонный тайл 3x3: плита #9AA0A6 + сплошной бордюр #6F757B со скруглёнными углами, без швов",
     }, b_comp, CURB_H, obj_comp, half=COMPOUND_HALF)
 
     # 4) grass full tile (plain green slab) and compound 3x3 grass
@@ -1006,6 +1107,7 @@ def main():
         ("black", "Чёрный бетон", "чёрная"),
         ("yellow", "Жёлтый бетон", "жёлтая"),
         ("blue", "Синий бетон", "синяя"),
+        ("purple", "Фиолетовый бетон", "фиолетовая"),
     ]
     colored_objs = []
     for ckey, ctitle, cword in COLORED_CONCRETE:

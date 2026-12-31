@@ -9,13 +9,13 @@
       "kind": "concrete",
       "mask": 0.0,
       "node_name": "ConcreteTile1x1",
-      "notes": "Бетон с бордюром 1×1 (#9AA0A6, бордюр #E6E6E1). Бордюр появляется автоматически на границах с любыми другими покрытиями и пустотой",
+      "notes": "Серый бетон: серая плита #9AA0A6 с тёмно-серым бордюром #6F757B (темнее плиты); скруглённые углы, плита отсечена по бордюру; бордюр включается автоматически по соседям",
       "preview": "previews/tile_concrete__curb__nsew.png",
       "scene": "tiles/auto_concrete.tscn",
       "scene_override": "tiles/auto_concrete.tscn",
       "size": 1.0,
       "title": "Бетон с бордюром",
-      "tris": 12.0
+      "tris": 116.0
     },
     {
       "dock": true,
@@ -24,13 +24,13 @@
       "id": "concrete_pink__full__v01",
       "kind": "concrete_pink",
       "node_name": "PinkConcreteTile1x1",
-      "notes": "Розовый бетон: розовая плита #D9A3A3 с бордюром #E6E6E1; бордюр включается автоматически по соседям",
+      "notes": "Розовый бетон: розовая плита #D9A3A3 с белым бордюром #E6E6E1; скруглённые углы, плита отсечена по бордюру; бордюр включается автоматически по соседям",
       "preview": "previews/tile_concrete_pink__full__v01.png",
       "scene": "tiles/auto_concrete_pink.tscn",
       "scene_override": "tiles/auto_concrete_pink.tscn",
       "size": 1.0,
       "title": "Розовый бетон",
-      "tris": 36.0
+      "tris": 116.0
     },
     {
       "dock": true,
@@ -39,13 +39,13 @@
       "id": "concrete_white__full__v01",
       "kind": "concrete_white",
       "node_name": "WhiteConcreteTile1x1",
-      "notes": "Белый бетон: белая плита #E6E6E1 с бордюром #BFBFBA; бордюр включается автоматически по соседям",
+      "notes": "Белый бетон: белая плита #E6E6E1 с серым бордюром #BFBFBA; скруглённые углы, плита отсечена по бордюру; бордюр включается автоматически по соседям",
       "preview": "previews/tile_concrete_white__full__v01.png",
       "scene": "tiles/auto_concrete_white.tscn",
       "scene_override": "tiles/auto_concrete_white.tscn",
       "size": 1.0,
       "title": "Белый бетон",
-      "tris": 36.0
+      "tris": 116.0
     },
     {
       "dock": true,
@@ -54,13 +54,13 @@
       "id": "concrete_black__full__v01",
       "kind": "concrete_black",
       "node_name": "BlackConcreteTile1x1",
-      "notes": "Чёрный бетон: чёрная плита #3C3D40 с бордюром #E6E6E1; бордюр включается автоматически по соседям",
+      "notes": "Чёрный бетон: чёрная плита #3C3D40 с белым бордюром #E6E6E1; скруглённые углы, плита отсечена по бордюру; бордюр включается автоматически по соседям",
       "preview": "previews/tile_concrete_black__full__v01.png",
       "scene": "tiles/auto_concrete_black.tscn",
       "scene_override": "tiles/auto_concrete_black.tscn",
       "size": 1.0,
       "title": "Чёрный бетон",
-      "tris": 36.0
+      "tris": 116.0
     },
     {
       "dock": true,
@@ -69,13 +69,13 @@
       "id": "concrete_yellow__full__v01",
       "kind": "concrete_yellow",
       "node_name": "YellowConcreteTile1x1",
-      "notes": "Жёлтый бетон: жёлтая плита #C4B263 с бордюром #1F2124; бордюр включается автоматически по соседям",
+      "notes": "Жёлтый бетон: жёлтая плита #C4B263 с тёмно-охристым бордюром #8A7538; скруглённые углы, плита отсечена по бордюру; бордюр включается автоматически по соседям",
       "preview": "previews/tile_concrete_yellow__full__v01.png",
       "scene": "tiles/auto_concrete_yellow.tscn",
       "scene_override": "tiles/auto_concrete_yellow.tscn",
       "size": 1.0,
       "title": "Жёлтый бетон",
-      "tris": 36.0
+      "tris": 116.0
     },
     {
       "dock": true,
@@ -84,13 +84,28 @@
       "id": "concrete_blue__full__v01",
       "kind": "concrete_blue",
       "node_name": "BlueConcreteTile1x1",
-      "notes": "Синий бетон: синяя плита #6F9CC6 с чёрным бордюром #1F2124; бордюр включается автоматически по соседям",
+      "notes": "Синий бетон: синяя плита #6F9CC6 с тёмно-синим бордюром #3F5E80; скруглённые углы, плита отсечена по бордюру; бордюр включается автоматически по соседям",
       "preview": "previews/tile_concrete_blue__full__v01.png",
       "scene": "tiles/auto_concrete_blue.tscn",
       "scene_override": "tiles/auto_concrete_blue.tscn",
       "size": 1.0,
       "title": "Синий бетон",
-      "tris": 36.0
+      "tris": 116.0
+    },
+    {
+      "dock": true,
+      "glb": "glb/tile_concrete_purple__full__v01.glb",
+      "group": "Бетон",
+      "id": "concrete_purple__full__v01",
+      "kind": "concrete_purple",
+      "node_name": "PurpleConcreteTile1x1",
+      "notes": "Фиолетовый бетон: сиреневая плита #B79CC7 со свекольно-фиолетовым бордюром #7C3A63; скруглённые углы, плита отсечена по бордюру; бордюр включается автоматически по соседям",
+      "preview": "previews/tile_concrete_purple__full__v01.png",
+      "scene": "tiles/auto_concrete_purple.tscn",
+      "scene_override": "tiles/auto_concrete_purple.tscn",
+      "size": 1.0,
+      "title": "Фиолетовый бетон",
+      "tris": 116.0
     },
     {
       "dock": true,
@@ -155,12 +170,12 @@
       "id": "concrete__compound__3x3",
       "kind": "concrete",
       "node_name": "ConcreteCompound3x3",
-      "notes": "Единый бетонный тайл 3x3: плита #9AA0A6 + сплошной бордюр #E6E6E1 без швов и вырезов на изгибах",
+      "notes": "Единый бетонный тайл 3×3: плита #9AA0A6 + сплошной бордюр #6F757B со скруглёнными углами, без швов",
       "preview": "previews/tile_concrete__compound__3x3.png",
       "scene": "tiles/tile_concrete__compound__3x3.tscn",
       "size": 3.0,
       "title": "Бетон 3×3",
-      "tris": 36.0
+      "tris": 116.0
     },
     {
       "dock": false,
@@ -184,7 +199,7 @@
       "kind": "concrete",
       "mask": 1.0,
       "node_name": "ConcreteCurbN",
-      "notes": "Бордюр бетона (белый #E6E6E1): сторона N",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "previews/tile_concrete__curb__n.png",
       "scene": "tiles/tile_concrete__curb__n.tscn",
       "size": 1.0,
@@ -199,7 +214,7 @@
       "kind": "concrete",
       "mask": 2.0,
       "node_name": "ConcreteCurbE",
-      "notes": "Бордюр бетона (белый #E6E6E1): сторона E",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "previews/tile_concrete__curb__e.png",
       "scene": "tiles/tile_concrete__curb__e.tscn",
       "size": 1.0,
@@ -214,7 +229,7 @@
       "kind": "concrete",
       "mask": 4.0,
       "node_name": "ConcreteCurbS",
-      "notes": "Бордюр бетона (белый #E6E6E1): сторона S",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "previews/tile_concrete__curb__s.png",
       "scene": "tiles/tile_concrete__curb__s.tscn",
       "size": 1.0,
@@ -229,7 +244,7 @@
       "kind": "concrete",
       "mask": 8.0,
       "node_name": "ConcreteCurbW",
-      "notes": "Бордюр бетона (белый #E6E6E1): сторона W",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "previews/tile_concrete__curb__w.png",
       "scene": "tiles/tile_concrete__curb__w.tscn",
       "size": 1.0,
@@ -244,12 +259,12 @@
       "kind": "concrete",
       "mask": 9.0,
       "node_name": "ConcreteCornerNW",
-      "notes": "Бордюр бетона (белый #E6E6E1): угол NW",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "previews/tile_concrete__curb__nw.png",
       "scene": "tiles/tile_concrete__curb__nw.tscn",
       "size": 1.0,
       "title": "Угол NW",
-      "tris": 28.0
+      "tris": 48.0
     },
     {
       "dock": false,
@@ -259,12 +274,12 @@
       "kind": "concrete",
       "mask": 3.0,
       "node_name": "ConcreteCornerNE",
-      "notes": "Бордюр бетона (белый #E6E6E1): угол NE",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "previews/tile_concrete__curb__ne.png",
       "scene": "tiles/tile_concrete__curb__ne.tscn",
       "size": 1.0,
       "title": "Угол NE",
-      "tris": 28.0
+      "tris": 48.0
     },
     {
       "dock": false,
@@ -274,12 +289,12 @@
       "kind": "concrete",
       "mask": 6.0,
       "node_name": "ConcreteCornerSE",
-      "notes": "Бордюр бетона (белый #E6E6E1): угол SE",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "previews/tile_concrete__curb__se.png",
       "scene": "tiles/tile_concrete__curb__se.tscn",
       "size": 1.0,
       "title": "Угол SE",
-      "tris": 28.0
+      "tris": 48.0
     },
     {
       "dock": false,
@@ -289,12 +304,12 @@
       "kind": "concrete",
       "mask": 12.0,
       "node_name": "ConcreteCornerSW",
-      "notes": "Бордюр бетона (белый #E6E6E1): угол SW",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "previews/tile_concrete__curb__sw.png",
       "scene": "tiles/tile_concrete__curb__sw.tscn",
       "size": 1.0,
       "title": "Угол SW",
-      "tris": 28.0
+      "tris": 48.0
     },
     {
       "dock": false,
@@ -304,7 +319,7 @@
       "kind": "concrete",
       "mask": 5.0,
       "node_name": "ConcreteCurbNS",
-      "notes": "Бордюр бетона (белый #E6E6E1): стороны N и S",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "",
       "scene": "tiles/tile_concrete__curb__ns.tscn",
       "size": 1.0,
@@ -319,7 +334,7 @@
       "kind": "concrete",
       "mask": 10.0,
       "node_name": "ConcreteCurbEW",
-      "notes": "Бордюр бетона (белый #E6E6E1): стороны E и W",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "",
       "scene": "tiles/tile_concrete__curb__ew.tscn",
       "size": 1.0,
@@ -334,12 +349,12 @@
       "kind": "concrete",
       "mask": 7.0,
       "node_name": "ConcreteCurbNSE",
-      "notes": "Бордюр бетона (белый #E6E6E1): стороны N, E и S",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "",
       "scene": "tiles/tile_concrete__curb__nse.tscn",
       "size": 1.0,
       "title": "Бордюр NSE",
-      "tris": 34.0
+      "tris": 74.0
     },
     {
       "dock": false,
@@ -349,12 +364,12 @@
       "kind": "concrete",
       "mask": 11.0,
       "node_name": "ConcreteCurbNEW",
-      "notes": "Бордюр бетона (белый #E6E6E1): стороны N, E и W",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "",
       "scene": "tiles/tile_concrete__curb__new.tscn",
       "size": 1.0,
       "title": "Бордюр NEW",
-      "tris": 34.0
+      "tris": 74.0
     },
     {
       "dock": false,
@@ -364,12 +379,12 @@
       "kind": "concrete",
       "mask": 13.0,
       "node_name": "ConcreteCurbNSW",
-      "notes": "Бордюр бетона (белый #E6E6E1): стороны N, S и W",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "",
       "scene": "tiles/tile_concrete__curb__nsw.tscn",
       "size": 1.0,
       "title": "Бордюр NSW",
-      "tris": 34.0
+      "tris": 74.0
     },
     {
       "dock": false,
@@ -379,12 +394,12 @@
       "kind": "concrete",
       "mask": 14.0,
       "node_name": "ConcreteCurbESW",
-      "notes": "Бордюр бетона (белый #E6E6E1): стороны E, S и W",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "",
       "scene": "tiles/tile_concrete__curb__esw.tscn",
       "size": 1.0,
       "title": "Бордюр ESW",
-      "tris": 34.0
+      "tris": 74.0
     },
     {
       "dock": false,
@@ -394,12 +409,12 @@
       "kind": "concrete",
       "mask": 15.0,
       "node_name": "ConcreteCurbNSEW",
-      "notes": "Бордюр бетона (белый #E6E6E1): все четыре стороны",
+      "notes": "Бордюр бетона (серый #6F757B): скруглённые углы, плита отсечена по контуру бордюра",
       "preview": "",
       "scene": "tiles/tile_concrete__curb__nsew.tscn",
       "size": 1.0,
       "title": "Бордюр NSEW",
-      "tris": 36.0
+      "tris": 116.0
     }
   ]
 }
