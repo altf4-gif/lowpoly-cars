@@ -708,33 +708,50 @@ def build_car_parts():
 
     # ---------------------------------------------------------------- передок: бампер, решётка, фары
     add_box(parts, 'FrontBumper', 'TrimDark', (0.0, -3.80, 0.84), (2.34, 0.36, 0.44), bevel=0.04)
+    add_box(parts, 'BumperPad', 'SteelDark', (0.0, -3.972, 0.86), (0.52, 0.03, 0.24), bevel=0.02)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'BumperEnd_' + tag, 'TrimDark', (side * 1.12, -3.72, 0.84), (0.18, 0.58, 0.42), bevel=0.035)
         add_box(parts, 'TowHook_' + tag, 'SteelDark', (side * 0.52, -4.00, 0.68), (0.12, 0.10, 0.10), bevel=0.02)
+        # противотуманки в бампере: тёмная рамка + светлый рассеиватель
+        add_box(parts, 'FogBezel_' + tag, 'TrimDark', (side * 0.86, -3.975, 0.86), (0.22, 0.03, 0.13), bevel=0.02)
+        add_box(parts, 'FogLamp_' + tag, 'HeadlightCream', (side * 0.86, -3.987, 0.86), (0.15, 0.025, 0.085), bevel=0.03)
     add_box(parts, 'PlateFront', 'PlateWhite', (0.0, -3.995, 0.86), (0.34, 0.025, 0.17), bevel=0.008)
 
-    # решётка радиатора с хром-планками
-    add_box(parts, 'GrilleFrame', 'TrimDark', (0.0, -3.57, 1.26), (1.18, 0.07, 0.44), bevel=0.025)
-    add_box(parts, 'GrilleBack', 'WheelWell', (0.0, -3.595, 1.26), (1.04, 0.04, 0.32))
-    for k, gz in enumerate((1.15, 1.26, 1.37)):
-        add_box(parts, 'GrilleBar_%d' % k, 'ChromeTrim', (0.0, -3.625, gz), (1.04, 0.03, 0.045), bevel=0.008)
-    add_box(parts, 'GrilleBadge', 'PoliceBlue', (0.0, -3.645, 1.255), (0.20, 0.02, 0.075), bevel=0.02)
+    # решётка радиатора: рамка из брусков, тёмная подложка, хром-планки
+    gr_y, gr_zc, gr_w, gr_h, gr_b = -3.585, 1.27, 1.20, 0.46, 0.055
+    add_box(parts, 'GrilleBack', 'WheelWell',
+            (0.0, gr_y + 0.018, gr_zc),
+            (gr_w - 2 * gr_b + 0.02, 0.04, gr_h - 2 * gr_b + 0.02))
+    add_box(parts, 'GrilleFrameTop', 'TrimDark',
+            (0.0, gr_y, gr_zc + gr_h / 2 - gr_b / 2), (gr_w, 0.09, gr_b), bevel=0.018)
+    add_box(parts, 'GrilleFrameBot', 'TrimDark',
+            (0.0, gr_y, gr_zc - gr_h / 2 + gr_b / 2), (gr_w, 0.09, gr_b), bevel=0.018)
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'GrilleFrameSide_' + tag, 'TrimDark',
+                (side * (gr_w / 2 - gr_b / 2), gr_y, gr_zc), (gr_b, 0.09, gr_h), bevel=0.018)
+    for k, gz in enumerate((1.15, 1.27, 1.39)):
+        add_box(parts, 'GrilleBar_%d' % k, 'ChromeTrim',
+                (0.0, gr_y - 0.026, gz), (gr_w - 2 * gr_b + 0.03, 0.035, 0.05), bevel=0.012)
+    # эмблема NYPD по центру решётки: хром-оправа и синяя вставка
+    add_box(parts, 'GrilleBadgeRim', 'ChromeTrim', (0.0, gr_y - 0.045, gr_zc), (0.27, 0.03, 0.115), bevel=0.035)
+    add_box(parts, 'GrilleBadge', 'PoliceBlue', (0.0, gr_y - 0.058, gr_zc), (0.21, 0.02, 0.075), bevel=0.025)
 
     # фары (белые сверху, янтарные снизу) по краям решётки
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'HeadBezel_' + tag, 'TrimDark',
+                (side * 0.845, -3.578, 1.335), (0.31, 0.06, 0.215), bevel=0.03)
         add_box(parts, 'Headlight_' + tag, 'HeadlightCream',
-                (side * 0.82, -3.575, 1.32), (0.30, 0.06, 0.18), bevel=0.025)
+                (side * 0.845, -3.602, 1.335), (0.25, 0.035, 0.15), bevel=0.022)
         add_box(parts, 'Indicator_' + tag, 'Amber',
-                (side * 0.86, -3.57, 1.16), (0.20, 0.05, 0.08), bevel=0.015)
+                (side * 0.845, -3.592, 1.135), (0.22, 0.045, 0.085), bevel=0.022)
 
-    # трубчатый отбойник-кенгурятник
-    for i, bx in enumerate((-0.94, -0.24, 0.24, 0.94)):
-        add_box(parts, 'BullBar_%d' % i, 'TrimDark', (bx, -3.72, 1.32), (0.10, 0.10, 0.72), bevel=0.025)
-    add_box(parts, 'BullBarTop', 'TrimDark', (0.0, -3.72, 1.68), (1.98, 0.10, 0.10), bevel=0.025)
-    add_box(parts, 'BullBarMid', 'TrimDark', (0.0, -3.72, 1.36), (1.98, 0.08, 0.07), bevel=0.02)
-    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_box(parts, 'BullBarSide_' + tag, 'TrimDark', (side * 1.13, -3.58, 1.52), (0.10, 0.44, 0.10), bevel=0.025)
-        add_box(parts, 'BullBarPost_' + tag, 'TrimDark', (side * 1.13, -3.38, 1.30), (0.10, 0.10, 0.44), bevel=0.025)
+    # трубчатый кенгурятник: стойки по краям решётки на бампере,
+    # верхняя перекладина над капотом и две поперечины перед решёткой
+    for i, bx in enumerate((-0.645, 0.645)):
+        add_box(parts, 'BullBarPost_%d' % i, 'TrimDark', (bx, -3.71, 1.315), (0.065, 0.075, 0.57), bevel=0.022)
+    add_box(parts, 'BullBarTop', 'TrimDark', (0.0, -3.71, 1.585), (1.44, 0.075, 0.075), bevel=0.022)
+    for i, bz in enumerate((1.16, 1.34)):
+        add_box(parts, 'BullBarCross_%d' % i, 'TrimDark', (0.0, -3.71, bz), (1.29, 0.06, 0.055), bevel=0.018)
 
     # ---------------------------------------------------------------- лобовое стекло (наклонное)
     def ws_pt(x, t, off):
@@ -745,9 +762,17 @@ def build_car_parts():
     add_flat_quad(parts, 'WSGlass', 'GlassWindshield',
                   [ws_pt(-0.85, 0.10, 0.022), ws_pt(0.85, 0.10, 0.022),
                    ws_pt(0.85, 0.93, 0.022), ws_pt(-0.85, 0.93, 0.022)], (0.0, -1.0, 1.0))
-    # дворники
-    add_box(parts, 'Wiper_0', 'TrimDark', (-0.30, -2.03, 1.92), (0.040, 0.03, 0.42), bevel=0.0)
-    add_box(parts, 'Wiper_1', 'TrimDark', (0.32, -2.03, 1.92), (0.040, 0.03, 0.42), bevel=0.0)
+    # дворники (лежат на плоскости лобового стекла, не висят в воздухе)
+    for i, (xb, xt) in enumerate(((-0.11, -0.44), (0.11, 0.44))):
+        add_flat_quad(parts, 'Wiper_%d' % i, 'TrimDark', [
+            ws_pt(xb - 0.022, 0.15, 0.036), ws_pt(xb + 0.022, 0.15, 0.036),
+            ws_pt(xt + 0.022, 0.62, 0.036), ws_pt(xt - 0.022, 0.62, 0.036),
+        ], (0.0, -1.0, 1.0))
+        add_flat_quad(parts, 'WiperArm_%d' % i, 'TrimDark', [
+            ws_pt(xb - 0.016, 0.06, 0.032), ws_pt(xb + 0.016, 0.06, 0.032),
+            ws_pt((xb + xt) / 2 + 0.016, 0.40, 0.032),
+            ws_pt((xb + xt) / 2 - 0.016, 0.40, 0.032),
+        ], (0.0, -1.0, 1.0))
 
     # ---------------------------------------------------------------- крыша: габариты и световая балка
     for i, mx in enumerate((-0.56, -0.28, 0.0, 0.28, 0.56)):
@@ -779,11 +804,20 @@ def build_car_parts():
         add_box(parts, 'DoorHandle_' + tag, 'SteelDark',
                 (side * 1.105, -1.27, 1.66), (0.05, 0.18, 0.06), bevel=0.012)
 
-        # зеркала на двух кронштейнах
-        add_box(parts, 'MirrorArm1_' + tag, 'TrimDark', (side * 1.24, -1.96, 2.18), (0.34, 0.05, 0.05), bevel=0.01)
-        add_box(parts, 'MirrorArm2_' + tag, 'TrimDark', (side * 1.24, -1.96, 2.00), (0.34, 0.05, 0.05), bevel=0.01)
-        add_box(parts, 'MirrorHead_' + tag, 'TrimDark', (side * 1.40, -1.95, 2.12), (0.08, 0.18, 0.42), bevel=0.025)
-        add_box(parts, 'MirrorGlass_' + tag, 'MirrorGlass', (side * 1.40, -1.855, 2.12), (0.06, 0.012, 0.35))
+        # зеркала заднего вида: опорная пластина на двери, два рычага,
+        # корпус с окантовкой, основное и нижнее сферическое стекло, маркер
+        add_box(parts, 'MirrorBase_' + tag, 'TrimDark',
+                (side * 1.094, -1.75, 1.95), (0.028, 0.16, 0.14), bevel=0.012)
+        mh_x, mh_y, mh_z = side * 1.325, -1.82, 2.00
+        for i, az in enumerate((1.99, 1.91)):
+            add_box(parts, 'MirrorArm%d_%s' % (i, tag), 'TrimDark',
+                    (side * 1.20, -1.755, az), (0.19, 0.05, 0.045), bevel=0.012)
+        add_box(parts, 'MirrorHead_' + tag, 'TrimDark', (mh_x, mh_y, mh_z), (0.10, 0.15, 0.44), bevel=0.03)
+        mgy = mh_y + 0.075
+        add_box(parts, 'MirrorRim_' + tag, 'SteelDark', (mh_x, mgy + 0.006, mh_z), (0.086, 0.012, 0.40), bevel=0.012)
+        add_box(parts, 'MirrorGlass_' + tag, 'MirrorGlass', (mh_x, mgy + 0.013, mh_z + 0.065), (0.066, 0.010, 0.20), bevel=0.006)
+        add_box(parts, 'MirrorSpot_' + tag, 'MirrorGlass', (mh_x, mgy + 0.013, mh_z - 0.14), (0.066, 0.010, 0.09), bevel=0.02)
+        add_box(parts, 'MirrorMarker_' + tag, 'Amber', (mh_x, mh_y - 0.078, mh_z - 0.175), (0.07, 0.016, 0.03), bevel=0.006)
 
         # ступень под дверью (чёрный порог-подножка)
         add_box(parts, 'Rocker_' + tag, 'TrimDark', (side * 1.07, -1.52, 0.70), (0.14, 1.14, 0.14), bevel=0.02)
