@@ -6,4 +6,4 @@
 script = ExtResource("1_auto")
 tile_kind = "concrete_pink"
 base_color = Color(0.850980, 0.639216, 0.639216, 1)
-curb_color = Color(0.690196, 0.498039, 0.498039, 1)
+curb_color = Color(0.901961, 0.901961, 0.882353, 1)

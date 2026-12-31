@@ -52,7 +52,7 @@ const MASK_GLBS := {
 @export var tile_kind: String = "concrete"
 ## Цвета плиты и бордюра (переопределяют материалы GLB-масок при загрузке).
 @export var base_color: Color = Color(0.603922, 0.627451, 0.650980, 1.0)
-@export var curb_color: Color = Color(0.435294, 0.454902, 0.478431, 1.0)
+@export var curb_color: Color = Color(0.901961, 0.901961, 0.882353, 1)
 
 var _model: Node3D = null
 var _applied_mask := -1

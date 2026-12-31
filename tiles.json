@@ -24,12 +24,12 @@
     "slug": "curb_n",
     "category": "curb",
     "curb": "edge",
-    "notes": "Бордюр бетона (тёмно-серый #6F747A): сторона N (+Y)",
+    "notes": "Бордюр бетона (белый #E6E6E1): сторона N (+Y)",
     "file": "glb/tile_concrete__curb__n.glb",
     "tri_count": 22,
     "palette": {
       "base": "#9AA0A6",
-      "curb": "#6F747A"
+      "curb": "#E6E6E1"
     },
     "edge_style": "curb"
   },
@@ -42,12 +42,12 @@
     "slug": "curb_e",
     "category": "curb",
     "curb": "edge",
-    "notes": "Бордюр бетона (тёмно-серый #6F747A): сторона E (+X)",
+    "notes": "Бордюр бетона (белый #E6E6E1): сторона E (+X)",
     "file": "glb/tile_concrete__curb__e.glb",
     "tri_count": 22,
     "palette": {
       "base": "#9AA0A6",
-      "curb": "#6F747A"
+      "curb": "#E6E6E1"
     },
     "edge_style": "curb"
   },
@@ -60,12 +60,12 @@
     "slug": "curb_s",
     "category": "curb",
     "curb": "edge",
-    "notes": "Бордюр бетона (тёмно-серый #6F747A): сторона S (-Y)",
+    "notes": "Бордюр бетона (белый #E6E6E1): сторона S (-Y)",
     "file": "glb/tile_concrete__curb__s.glb",
     "tri_count": 22,
     "palette": {
       "base": "#9AA0A6",
-      "curb": "#6F747A"
+      "curb": "#E6E6E1"
     },
     "edge_style": "curb"
   },
@@ -78,12 +78,12 @@
     "slug": "curb_w",
     "category": "curb",
     "curb": "edge",
-    "notes": "Бордюр бетона (тёмно-серый #6F747A): сторона W (-X)",
+    "notes": "Бордюр бетона (белый #E6E6E1): сторона W (-X)",
     "file": "glb/tile_concrete__curb__w.glb",
     "tri_count": 22,
     "palette": {
       "base": "#9AA0A6",
-      "curb": "#6F747A"
+      "curb": "#E6E6E1"
     },
     "edge_style": "curb"
   },
@@ -96,12 +96,12 @@
     "slug": "curb_nw",
     "category": "curb",
     "curb": "corner",
-    "notes": "Бордюр бетона (тёмно-серый #6F747A): угол NW (-X,+Y)",
+    "notes": "Бордюр бетона (белый #E6E6E1): угол NW (-X,+Y)",
     "file": "glb/tile_concrete__curb__nw.glb",
     "tri_count": 28,
     "palette": {
       "base": "#9AA0A6",
-      "curb": "#6F747A"
+      "curb": "#E6E6E1"
     },
     "edge_style": "curb"
   },
@@ -114,12 +114,12 @@
     "slug": "curb_ne",
     "category": "curb",
     "curb": "corner",
-    "notes": "Бордюр бетона (тёмно-серый #6F747A): угол NE (+X,+Y)",
+    "notes": "Бордюр бетона (белый #E6E6E1): угол NE (+X,+Y)",
     "file": "glb/tile_concrete__curb__ne.glb",
     "tri_count": 28,
     "palette": {
       "base": "#9AA0A6",
-      "curb": "#6F747A"
+      "curb": "#E6E6E1"
     },
     "edge_style": "curb"
   },
@@ -132,12 +132,12 @@
     "slug": "curb_se",
     "category": "curb",
     "curb": "corner",
-    "notes": "Бордюр бетона (тёмно-серый #6F747A): угол SE (+X,-Y)",
+    "notes": "Бордюр бетона (белый #E6E6E1): угол SE (+X,-Y)",
     "file": "glb/tile_concrete__curb__se.glb",
     "tri_count": 28,
     "palette": {
       "base": "#9AA0A6",
-      "curb": "#6F747A"
+      "curb": "#E6E6E1"
     },
     "edge_style": "curb"
   },
@@ -150,12 +150,12 @@
     "slug": "curb_sw",
     "category": "curb",
     "curb": "corner",
-    "notes": "Бордюр бетона (тёмно-серый #6F747A): угол SW (-X,-Y)",
+    "notes": "Бордюр бетона (белый #E6E6E1): угол SW (-X,-Y)",
     "file": "glb/tile_concrete__curb__sw.glb",
     "tri_count": 28,
     "palette": {
       "base": "#9AA0A6",
-      "curb": "#6F747A"
+      "curb": "#E6E6E1"
     },
     "edge_style": "curb"
   },
@@ -168,12 +168,12 @@
     "slug": "compound_3x3",
     "category": "compound",
     "size": "3x3",
-    "notes": "Единый бетонный тайл 3x3: плита #9AA0A6 + сплошной бордюр #6F747A без швов и вырезов на изгибах",
+    "notes": "Единый бетонный тайл 3x3: плита #9AA0A6 + сплошной бордюр #E6E6E1 без швов и вырезов на изгибах",
     "file": "glb/tile_concrete__compound__3x3.glb",
     "tri_count": 36,
     "palette": {
       "base": "#9AA0A6",
-      "curb": "#6F747A"
+      "curb": "#E6E6E1"
     },
     "edge_style": "curb"
   },
@@ -267,12 +267,12 @@
     "slug": "plain_pink",
     "category": "full",
     "edge_style": "curb",
-    "notes": "Розовый бетон: розовая плита #D9A3A3 с бордюром #B07F7F; бордюр включается автоматически по соседям",
+    "notes": "Розовый бетон: розовая плита #D9A3A3 с бордюром #E6E6E1; бордюр включается автоматически по соседям",
     "file": "glb/tile_concrete_pink__full__v01.glb",
     "tri_count": 36,
     "palette": {
       "base": "#D9A3A3",
-      "curb": "#B07F7F"
+      "curb": "#E6E6E1"
     }
   },
   {
@@ -301,12 +301,12 @@
     "slug": "plain_black",
     "category": "full",
     "edge_style": "curb",
-    "notes": "Чёрный бетон: чёрная плита #3C3D40 с бордюром #27282B; бордюр включается автоматически по соседям",
+    "notes": "Чёрный бетон: чёрная плита #3C3D40 с бордюром #E6E6E1; бордюр включается автоматически по соседям",
     "file": "glb/tile_concrete_black__full__v01.glb",
     "tri_count": 36,
     "palette": {
       "base": "#3C3D40",
-      "curb": "#27282B"
+      "curb": "#E6E6E1"
     }
   },
   {
@@ -342,5 +342,131 @@
       "base": "#6F9CC6",
       "curb": "#54799E"
     }
+  },
+  {
+    "id": "concrete__curb__ns",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": 5,
+    "variant": "ns",
+    "slug": "curb_ns",
+    "category": "curb",
+    "curb": "edge",
+    "notes": "Бордюр бетона (белый #E6E6E1): комбинация север+юг",
+    "file": "glb/tile_concrete__curb__ns.glb",
+    "tri_count": 32,
+    "palette": {
+      "base": "#9AA0A6",
+      "curb": "#E6E6E1"
+    },
+    "edge_style": "curb"
+  },
+  {
+    "id": "concrete__curb__ew",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": 10,
+    "variant": "ew",
+    "slug": "curb_ew",
+    "category": "curb",
+    "curb": "edge",
+    "notes": "Бордюр бетона (белый #E6E6E1): комбинация восток+запад",
+    "file": "glb/tile_concrete__curb__ew.glb",
+    "tri_count": 32,
+    "palette": {
+      "base": "#9AA0A6",
+      "curb": "#E6E6E1"
+    },
+    "edge_style": "curb"
+  },
+  {
+    "id": "concrete__curb__nse",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": 7,
+    "variant": "nse",
+    "slug": "curb_nse",
+    "category": "curb",
+    "curb": "frame",
+    "notes": "Бордюр бетона (белый #E6E6E1): комбинация север+восток+юг",
+    "file": "glb/tile_concrete__curb__nse.glb",
+    "tri_count": 34,
+    "palette": {
+      "base": "#9AA0A6",
+      "curb": "#E6E6E1"
+    },
+    "edge_style": "curb"
+  },
+  {
+    "id": "concrete__curb__new",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": 11,
+    "variant": "new",
+    "slug": "curb_new",
+    "category": "curb",
+    "curb": "frame",
+    "notes": "Бордюр бетона (белый #E6E6E1): комбинация север+восток+запад",
+    "file": "glb/tile_concrete__curb__new.glb",
+    "tri_count": 34,
+    "palette": {
+      "base": "#9AA0A6",
+      "curb": "#E6E6E1"
+    },
+    "edge_style": "curb"
+  },
+  {
+    "id": "concrete__curb__nsw",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": 13,
+    "variant": "nsw",
+    "slug": "curb_nsw",
+    "category": "curb",
+    "curb": "frame",
+    "notes": "Бордюр бетона (белый #E6E6E1): комбинация север+юг+запад",
+    "file": "glb/tile_concrete__curb__nsw.glb",
+    "tri_count": 34,
+    "palette": {
+      "base": "#9AA0A6",
+      "curb": "#E6E6E1"
+    },
+    "edge_style": "curb"
+  },
+  {
+    "id": "concrete__curb__esw",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": 14,
+    "variant": "esw",
+    "slug": "curb_esw",
+    "category": "curb",
+    "curb": "frame",
+    "notes": "Бордюр бетона (белый #E6E6E1): комбинация восток+юг+запад",
+    "file": "glb/tile_concrete__curb__esw.glb",
+    "tri_count": 34,
+    "palette": {
+      "base": "#9AA0A6",
+      "curb": "#E6E6E1"
+    },
+    "edge_style": "curb"
+  },
+  {
+    "id": "concrete__curb__nsew",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": 15,
+    "variant": "nsew",
+    "slug": "curb_nsew",
+    "category": "curb",
+    "curb": "frame",
+    "notes": "Бордюр бетона (белый #E6E6E1): комбинация все четыре стороны",
+    "file": "glb/tile_concrete__curb__nsew.glb",
+    "tri_count": 36,
+    "palette": {
+      "base": "#9AA0A6",
+      "curb": "#E6E6E1"
+    },
+    "edge_style": "curb"
   }
 ]

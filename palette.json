@@ -12,11 +12,11 @@
   },
   "concrete": {
     "base": "#9AA0A6",
-    "curb": "#6F747A"
+    "curb": "#E6E6E1"
   },
   "concrete_pink": {
     "base": "#D9A3A3",
-    "curb": "#B07F7F"
+    "curb": "#E6E6E1"
   },
   "concrete_white": {
     "base": "#E6E6E1",
@@ -24,7 +24,7 @@
   },
   "concrete_black": {
     "base": "#3C3D40",
-    "curb": "#27282B"
+    "curb": "#E6E6E1"
   },
   "concrete_yellow": {
     "base": "#D9C35E",
