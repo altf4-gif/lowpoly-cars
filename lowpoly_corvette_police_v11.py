@@ -577,6 +577,13 @@ def build_car_parts():
     add_glass_on_face(parts, 'Windshield', 'GlassWindshield',
                       WS_BL, WS_BR, WS_TL, WS_TR,
                       0.035, 0.965, 0.070, 0.945, (0.0, -0.48, 0.88))
+    # дворники: две тонкие тёмные полоски у основания лобового
+    add_glass_on_face(parts, 'Wiper_L', 'TrimDark',
+                      WS_BL, WS_BR, WS_TL, WS_TR,
+                      0.10, 0.48, 0.038, 0.072, (0.0, -0.48, 0.88), offset=0.014)
+    add_glass_on_face(parts, 'Wiper_R', 'TrimDark',
+                      WS_BL, WS_BR, WS_TL, WS_TR,
+                      0.52, 0.90, 0.038, 0.072, (0.0, -0.48, 0.88), offset=0.014)
     add_glass_on_face(parts, 'RearGlass', 'GlassRear',
                       RG_BL, RG_BR, RG_TL, RG_TR,
                       0.075, 0.925, 0.065, 0.925, (0.0, 0.32, 0.95))
@@ -621,6 +628,9 @@ def build_car_parts():
             (side * 0.605, 0.408), (side * 0.745, 0.408),
             (side * 0.745, 0.494), (side * 0.605, 0.494),
         ], offset=0.008)
+    front_panel('LowerIntake', 'TrimDark', [
+        (-0.45, 0.355), (0.45, 0.355), (0.45, 0.405), (-0.45, 0.405),
+    ])
     front_panel('BumperMolding', 'TrimDark', [
         (-0.78, 0.512), (0.78, 0.512), (0.78, 0.540), (-0.78, 0.540),
     ], offset=0.005)
@@ -630,6 +640,41 @@ def build_car_parts():
             (0.400, 0.016, 0.140), bevel=0.006)
     add_box(parts, 'Plate', 'PlateWhite', (0.0, -2.266, 0.445),
             (0.360, 0.012, 0.105), bevel=0.004)
+
+    # --- эмблема POLICE (золотой щит, тёмно-синее поле, золотой круг,
+    #     тёмно-синяя пятиконечная звезда) на передних крыльях ---
+    def _scale2(pts, cy, cz, s):
+        return [(cy + (pt[0] - cy) * s, cz + (pt[1] - cz) * s) for pt in pts]
+
+    bcy, bcz = -0.62, 0.665
+    shield = [(bcy - 0.085, bcz + 0.115), (bcy + 0.085, bcz + 0.115),
+              (bcy + 0.085, bcz + 0.012), (bcy + 0.065, bcz - 0.055),
+              (bcy + 0.033, bcz - 0.100), (bcy + 0.000, bcz - 0.130),
+              (bcy - 0.033, bcz - 0.100), (bcy - 0.065, bcz - 0.055),
+              (bcy - 0.085, bcz + 0.012)]
+    disk = [(bcy + 0.042 * math.cos(2.0 * math.pi * k / 12),
+             bcz - 0.016 + 0.042 * math.sin(2.0 * math.pi * k / 12))
+            for k in range(12)]
+    star = []
+    for k in range(10):
+        ang = math.pi / 2.0 + k * math.pi / 5.0
+        rad = 0.032 if k % 2 == 0 else 0.013
+        star.append((bcy + rad * math.cos(ang),
+                     bcz - 0.016 + rad * math.sin(ang)))
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_flat_yz_poly(parts, 'BadgeRim_' + tag, 'Gold', side, shield,
+                         body_side_x, offset=0.009)
+        add_flat_yz_poly(parts, 'BadgeField_' + tag, 'BadgeNavy', side,
+                         _scale2(shield, bcy, bcz, 0.78),
+                         body_side_x, offset=0.012)
+        add_flat_yz_poly(parts, 'BadgeDisk_' + tag, 'Gold', side, disk,
+                         body_side_x, offset=0.015)
+        add_flat_yz_poly(parts, 'BadgeStar_' + tag, 'BadgeNavy', side, star,
+                         body_side_x, offset=0.018)
+        # утопленная ручка двери за надписью POLICE
+        add_box(parts, 'DoorHandle_' + tag, 'TrimDark',
+                (side * 0.905, 0.85, 0.745), (0.022, 0.120, 0.024),
+                bevel=0.006)
 
     # --- зеркала в цвет кузова у основания стойки A ---
     mir_y, mir_z = -0.505, 0.855
@@ -666,6 +711,10 @@ def build_car_parts():
             (0.360, 0.012, 0.105), bevel=0.004)
     add_box(parts, 'RearValance', 'TrimDark', (0.0, 2.17, 0.315),
             (1.50, 0.10, 0.050), bevel=0.010)
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'Exhaust_' + tag, 'ChromeTrim',
+                (side * 0.42, 2.205, 0.285), (0.100, 0.110, 0.055),
+                bevel=0.010)
 
     # --- мигалка на крыше: один цельный меш — тёмный плинтус, 3 цветные
     #     линзы со скосами (синий–белый–красный, как на фото) ---
