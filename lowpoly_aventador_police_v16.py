@@ -39,7 +39,7 @@ MATERIALS = {
     'MirrorGlass':     ('#9FB2C6', 0.35, 0.0),
     'Gold':            ('#C9A227', 0.42, 0.35),
     'GoldDark':        ('#8C6A17', 0.55, 0.25),
-    'SealGreen':       ('#2F6B3A', 0.70, 0.0),
+    'BadgeNavy':       ('#243B5E', 0.55, 0.10),
     'IntakeBlack':     ('#0B0C10', 0.92, 0.0),
     'IntakeRim':       ('#3A4049', 0.75, 0.0),
     'RimSilver':       ('#C9CDD2', 0.45, 0.30),
@@ -603,17 +603,32 @@ def build_car_parts():
                       SIDE_Y_FRONT, SIDE_Y_BACK, xin, xout, offset=0.007)
     # эмблема: белый диск, золотое кольцо, зелёное поле, золотая звезда
     zc = HOOD_REF_Z + HOOD_SLOPE * (EMBLEM_Y - HOOD_REF_Y)
-    add_hood_flat_poly(parts, 'Emblem_Back', 'LetterWhite',
-                       _circle_pts(0.0, EMBLEM_Y, 0.152, 16), HOOD_SLOPE,
+    # эмблема-щит в стиле серии: золотой щит, тёмно-синее поле, золотой
+    # круг и тёмно-синяя пятиконечная звезда (острие щита к носу)
+    def _shield_xy(cx, cy, w, h):
+        hw = w / 2.0
+        return [
+            (cx - hw, cy + h * 0.36), (cx + hw, cy + h * 0.36),
+            (cx + hw, cy - h * 0.02), (cx + hw * 0.62, cy - h * 0.36),
+            (cx, cy - h * 0.50), (cx - hw * 0.62, cy - h * 0.36),
+            (cx - hw, cy - h * 0.02),
+        ]
+
+    emb_w, emb_h = 0.250, 0.310
+    emb_cy = EMBLEM_Y + 0.010
+    add_hood_flat_poly(parts, 'Emblem_Rim', 'Gold',
+                       _shield_xy(0.0, emb_cy, emb_w, emb_h), HOOD_SLOPE,
                        HOOD_REF_Y, HOOD_REF_Z, offset=0.010)
-    add_hood_flat_poly(parts, 'Emblem_Ring', 'Gold',
-                       _circle_pts(0.0, EMBLEM_Y, 0.131, 16), HOOD_SLOPE,
-                       HOOD_REF_Y, HOOD_REF_Z, offset=0.013)
-    add_hood_flat_poly(parts, 'Emblem_Field', 'SealGreen',
-                       _circle_pts(0.0, EMBLEM_Y, 0.114, 16), HOOD_SLOPE,
-                       HOOD_REF_Y, HOOD_REF_Z, offset=0.016)
-    add_hood_flat_poly(parts, 'Emblem_Star', 'Gold',
-                       _star_pts(0.0, EMBLEM_Y, 0.098, 0.042, 5),
+    add_hood_flat_poly(parts, 'Emblem_Field', 'BadgeNavy',
+                       _shield_xy(0.0, emb_cy, emb_w * 0.80, emb_h * 0.84),
+                       HOOD_SLOPE, HOOD_REF_Y, HOOD_REF_Z, offset=0.013)
+    add_hood_flat_poly(parts, 'Emblem_Disk', 'Gold',
+                       _circle_pts(0.0, emb_cy - emb_h * 0.02,
+                                   emb_w * 0.30, 12),
+                       HOOD_SLOPE, HOOD_REF_Y, HOOD_REF_Z, offset=0.016)
+    add_hood_flat_poly(parts, 'Emblem_Star', 'BadgeNavy',
+                       _star_pts(0.0, emb_cy - emb_h * 0.02,
+                                 emb_w * 0.22, emb_w * 0.22 * 0.42, 5),
                        HOOD_SLOPE, HOOD_REF_Y, HOOD_REF_Z, offset=0.019)
     _ = zc
 
