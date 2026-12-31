@@ -8,8 +8,12 @@ LVMPD и крупной надписью POLICE, чёрные передние �
 полоса во всю ширину носа, мигалка синий–белый–синий на крыше,
 антенны и блок оборудования, чёрный бампер с дополнительными LED.
 
-Длина 4.96 м, ширина 2.00 м, высота 1.80 м, база 3.12 м
+Длина 4.96 м, ширина 2.00 м, высота 1.81 м, база 3.12 м
 (оси Y = -1.50 / +1.62); колёса крупные внедорожные (R = 0.42 м).
+Версия 2 (по фото): цельный клин — прямая линия от низкого носа до пика
+крыши над салоном, длинный покатый склон к корме, боковое стекло-лента
+под рёбром крыши (треугольное переднее + трапеция заднего), чёрные
+трапециевидные арки.
 
 Запуск: Blender → Scripting → New → вставить → Run Script.
 Рендер: render_v17.png рядом со скриптом (1200×800, EEVEE, AgX).
@@ -77,13 +81,14 @@ VIEW_EXPOSURE = 0.50
 # Cybertruck: плоский нос, длинный капот, острый пик крыши со смещением
 # вперёд, длинный покатый склон крыши-тонально к корме.
 BODY_STATIONS = [
-    (-2.48, 0.42, 1.76, 0.50, 1.94, 0.92, 1.96, 0.99, 1.84),  # нос
-    (-0.80, 0.42, 1.84, 0.50, 2.00, 0.98, 2.00, 1.17, 1.79),  # база лобового (круче наклон)
-    (-0.40, 0.42, 1.84, 0.50, 2.00, 0.98, 2.00, 1.81, 1.38),  # пик крыши (ближе к переду)
-    ( 0.62, 0.42, 1.84, 0.50, 2.00, 0.98, 2.00, 1.62, 1.47),  # зад крыши / чёрный зад
-    ( 2.08, 0.42, 1.82, 0.51, 1.98, 0.98, 1.98, 1.20, 1.72),  # зад кузова
-    ( 2.48, 0.46, 1.72, 0.56, 1.94, 0.98, 1.96, 1.10, 1.78),  # корма
+    (-2.48, 0.42, 1.80, 0.50, 1.94, 0.70, 2.00, 0.80, 1.88),  # низкий клин носа
+    (-1.05, 0.42, 1.84, 0.50, 2.00, 0.98, 2.00, 1.42, 1.74),  # база лобового (над передней осью)
+    (-0.15, 0.42, 1.84, 0.50, 2.00, 0.98, 2.00, 1.81, 1.36),  # пик крыши
+    ( 0.85, 0.42, 1.84, 0.50, 2.00, 0.98, 2.00, 1.57, 1.44),  # зад крыши / C-стойка
+    ( 1.75, 0.42, 1.82, 0.50, 1.98, 0.98, 2.00, 1.34, 1.62),  # борт кузова
+    ( 2.48, 0.46, 1.72, 0.56, 1.94, 0.98, 1.96, 1.16, 1.78),  # корма
 ]
+ROOF_PEAK_Y = -0.15
 
 WHEEL_R = 0.420                        # крупные внедорожные колёса (D = 0.84 м)
 WHEEL_Z = WHEEL_R * math.sin(math.radians(60.0))  # плоский низ ровно на Z=0
@@ -96,8 +101,8 @@ AXLE_FRONT_Y = -1.50
 AXLE_REAR_Y = 1.62
 
 # Лобовое стекло: грань между сечениями -1.00 (низ) и -0.05 (пик крыши).
-WS_BL, WS_BR = (-0.88, -0.80, 1.17), (0.88, -0.80, 1.17)
-WS_TL, WS_TR = (-0.68, -0.40, 1.81), (0.68, -0.40, 1.81)
+WS_BL, WS_BR = (-0.80, -1.05, 1.42), (0.80, -1.05, 1.42)
+WS_TL, WS_TR = (-0.64, -0.15, 1.81), (0.64, -0.15, 1.81)
 
 
 def body_side_x(z):
@@ -480,9 +485,9 @@ def cyber_face_mat(i, k, cy, cz):
     if i >= 5:
         return 'BodyBlack'                # чёрная корма
     if i == 0:
-        if k in (1, 2, 6, 7):
-            return 'BodyBlack'            # боковины передних крыльев
-        return 'BodyWhite'                # капот и его скаты
+        if k == 4:
+            return 'BodyWhite'            # капот (верх)
+        return 'BodyBlack'                # чёрные боковины передних крыльев
     if i == 1:
         if k in (3, 4, 5):
             return 'TrimDark'             # чёрная рамка лобового и стоек
@@ -529,30 +534,42 @@ def build_car_parts():
 
     # --- стеклянная крыша: накладка в чёрной окантовке (рамка по периметру) ---
     add_glass_on_face(parts, 'RoofGlass', 'GlassRoof',
-                      (-0.69, -0.40, 1.81), (0.69, -0.40, 1.81),
-                      (-0.735, 0.62, 1.62), (0.735, 0.62, 1.62),
-                      0.06, 0.94, 0.06, 0.94, (0.0, 0.19, 1.0),
+                      (-0.65, -0.15, 1.81), (0.65, -0.15, 1.81),
+                      (-0.70, 0.85, 1.57), (0.70, 0.85, 1.57),
+                      0.06, 0.94, 0.06, 0.94, (0.0, 0.24, 1.0),
                       offset=0.007)
 
     # --- боковые стёкла: на уровне лобового (низ z≈1.19), в чёрной рамке ---
     def side_slant_x(y, z):
         st = BODY_STATIONS
-        zl, hl = 0.98, 1.00
-        if y <= st[1][0]:
-            zt, ht = st[1][7], st[1][8] / 2.0
+        if y <= st[0][0]:
+            s0 = s1 = st[0]
+            t = 0.0
         elif y >= st[-1][0]:
-            zt, ht = st[-1][7], st[-1][8] / 2.0
+            s0 = s1 = st[-1]
+            t = 0.0
         else:
-            for j in range(1, len(st) - 1):
+            for j in range(len(st) - 1):
                 if st[j][0] <= y <= st[j + 1][0]:
-                    t = (y - st[j][0]) / (st[j + 1][0] - st[j][0])
-                    zt = st[j][7] + (st[j + 1][7] - st[j][7]) * t
-                    ht = (st[j][8] + (st[j + 1][8] - st[j][8]) * t) / 2.0
+                    s0, s1 = st[j], st[j + 1]
+                    t = (y - s0[0]) / (s1[0] - s0[0])
                     break
+        zb = s0[1] + (s1[1] - s0[1]) * t
+        wb = (s0[2] + (s1[2] - s0[2]) * t) / 2.0
+        zm = s0[3] + (s1[3] - s0[3]) * t
+        wm = (s0[4] + (s1[4] - s0[4]) * t) / 2.0
+        zl = s0[5] + (s1[5] - s0[5]) * t
+        wl = (s0[6] + (s1[6] - s0[6]) * t) / 2.0
+        zt = s0[7] + (s1[7] - s0[7]) * t
+        wt = (s0[8] + (s1[8] - s0[8]) * t) / 2.0
+        if z <= zm:
+            u = (z - zb) / (zm - zb) if zm > zb else 1.0
+            return wb + (wm - wb) * max(0.0, min(1.0, u))
         if z <= zl:
-            return hl
-        u = (z - zl) / (zt - zl)
-        return hl + (ht - hl) * u
+            u = (z - zm) / (zl - zm) if zl > zm else 1.0
+            return wm + (wl - wm) * max(0.0, min(1.0, u))
+        u = (z - zl) / (zt - zl) if zt > zl else 1.0
+        return wl + (wt - wl) * min(1.0, max(0.0, u))
 
     def add_side_glass_poly(name, side, pts_yz, offset=0.028,
                             mat='GlassSide'):
@@ -590,10 +607,10 @@ def build_car_parts():
             _add_part(parts, name, mat, verts, faces, closed=False)
 
     side_windows = [
-        ('SideGlass_Front', [(-0.70, 1.19), (-0.46, 1.19),
-                             (-0.46, 1.65), (-0.60, 1.45)]),
-        ('SideGlass_Rear', [(-0.40, 1.19), (0.54, 1.19),
-                            (0.54, 1.56), (-0.40, 1.72)]),
+        ('SideGlass_Front', [(-1.00, 1.08), (0.08, 1.08),
+                             (0.08, 1.68)]),
+        ('SideGlass_Rear', [(0.14, 1.08), (1.20, 1.08),
+                            (1.20, 1.40), (0.14, 1.68)]),
     ]
     # --- белая верхняя часть двери (поднимает дверь до стекла) ---
     def add_slant_panel(name, side, y0, y1, z0, z1, offset=0.012,
@@ -619,54 +636,54 @@ def build_car_parts():
         _add_part(parts, name, mat, verts, faces, closed=False)
 
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_slant_panel('DoorUpperWhite_' + tag, side, -0.78, 0.58,
-                        0.980, 1.158, offset=0.012)
+        add_slant_panel('DoorUpperWhite_' + tag, side, -0.98, 0.80,
+                        0.980, 1.060, offset=0.012)
         for wname, wpoly in side_windows:
             add_side_glass_poly(wname + '_' + tag, side, wpoly,
                                 offset=0.028)
 
     # --- жабо под лобовым ---
-    add_box(parts, 'CowlVent', 'TrimDark', (0.0, -0.855, 1.160),
-            (1.46, 0.05, 0.020), bevel=0.004)
+    add_box(parts, 'CowlVent', 'TrimDark', (0.0, -0.99, 1.432),
+            (1.24, 0.05, 0.020), bevel=0.004)
 
     # --- фары: тёмный корпус во всю ширину, центральная LED-полоса,
     #     основные блоки фар по краям, янтарные поворотники на крыльях ---
-    add_box(parts, 'HeadlightHousing', 'TrimDark', (0.0, -2.487, 0.962),
-            (1.88, 0.018, 0.086), bevel=0.004)
-    add_box(parts, 'LightBarCenter', 'LightWhite', (0.0, -2.499, 0.962),
-            (1.04, 0.018, 0.028), bevel=0.004)
+    add_box(parts, 'HeadlightHousing', 'TrimDark', (0.0, -2.487, 0.725),
+            (1.86, 0.018, 0.072), bevel=0.004)
+    add_box(parts, 'LightBarCenter', 'LightWhite', (0.0, -2.499, 0.725),
+            (1.04, 0.018, 0.024), bevel=0.004)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'Headlight_' + tag, 'HeadlightCream',
-                (side * 0.67, -2.500, 0.962), (0.38, 0.022, 0.052), bevel=0.006)
+                (side * 0.67, -2.500, 0.725), (0.38, 0.022, 0.046), bevel=0.006)
         add_box(parts, 'HeadlightInner_' + tag, 'LightWhite',
-                (side * 0.51, -2.502, 0.962), (0.12, 0.020, 0.044), bevel=0.004)
+                (side * 0.51, -2.502, 0.725), (0.12, 0.020, 0.040), bevel=0.004)
         add_box(parts, 'TurnSignal_' + tag, 'Amber',
-                (side * 0.985, -2.40, 0.915), (0.028, 0.12, 0.040), bevel=0.005)
+                (side * 0.985, -2.40, 0.655), (0.028, 0.12, 0.040), bevel=0.005)
 
     # --- передний бампер: чёрный, центральный воздухозаборник с ребром,
     #     LED-секции в тёмных рамках ---
-    add_box(parts, 'FrontBumper', 'BodyBlack', (0.0, -2.48, 0.56),
-            (1.98, 0.22, 0.30), bevel=0.030)
+    add_box(parts, 'FrontBumper', 'BodyBlack', (0.0, -2.48, 0.545),
+            (1.98, 0.22, 0.265), bevel=0.030)
     add_box(parts, 'FrontSkid', 'TrimDark', (0.0, -2.45, 0.405),
             (1.30, 0.16, 0.065), bevel=0.008)
-    add_box(parts, 'FrontIntake', 'TrimDark', (0.0, -2.592, 0.515),
+    add_box(parts, 'FrontIntake', 'TrimDark', (0.0, -2.592, 0.505),
             (0.52, 0.012, 0.060), bevel=0.004)
-    add_box(parts, 'FrontIntakeRib', 'PushBarGray', (0.0, -2.598, 0.515),
+    add_box(parts, 'FrontIntakeRib', 'PushBarGray', (0.0, -2.598, 0.505),
             (0.46, 0.008, 0.014), bevel=0.002)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'BumperLEDBezel_' + tag, 'TrimDark',
-                (side * 0.58, -2.590, 0.515), (0.31, 0.016, 0.078), bevel=0.005)
+                (side * 0.58, -2.590, 0.505), (0.31, 0.016, 0.078), bevel=0.005)
         add_box(parts, 'BumperLED_' + tag, 'LightWhite',
-                (side * 0.58, -2.600, 0.515), (0.25, 0.014, 0.046), bevel=0.004)
+                (side * 0.58, -2.600, 0.505), (0.25, 0.014, 0.046), bevel=0.004)
 
     # --- зеркала: чёрные угловатые блоки у основания стойки ---
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'Mirror_' + tag, 'BodyBlack',
-                (side * 1.085, -0.80, 1.075), (0.17, 0.09, 0.10), bevel=0.012)
+                (side * 1.085, -0.86, 1.12), (0.17, 0.09, 0.10), bevel=0.012)
         add_box(parts, 'MirrorArm_' + tag, 'BodyBlack',
-                (side * 0.97, -0.80, 1.075), (0.11, 0.050, 0.040), bevel=0.006)
+                (side * 0.97, -0.86, 1.12), (0.11, 0.050, 0.040), bevel=0.006)
         add_box(parts, 'MirrorGlass_' + tag, 'MirrorGlass',
-                (side * 1.085, -0.752, 1.075), (0.12, 0.008, 0.060), bevel=0.004)
+                (side * 1.085, -0.812, 1.12), (0.12, 0.008, 0.060), bevel=0.004)
 
     # --- чёрная корма: тёмный корпус фонаря, красная LED-полоса во всю
     #     ширину, блоки по краям, фонари заднего хода и катафоты ---
@@ -674,54 +691,56 @@ def build_car_parts():
             (1.94, 0.16, 0.24), bevel=0.028)
     add_box(parts, 'RearSkid', 'TrimDark', (0.0, 2.52, 0.405),
             (1.20, 0.10, 0.06), bevel=0.008)
-    add_box(parts, 'TailHousing', 'TrimDark', (0.0, 2.487, 0.955),
-            (1.88, 0.018, 0.086), bevel=0.004)
-    add_box(parts, 'TailBarCenter', 'TailRed', (0.0, 2.499, 0.955),
-            (1.04, 0.018, 0.030), bevel=0.004)
+    add_box(parts, 'TailHousing', 'TrimDark', (0.0, 2.487, 0.990),
+            (1.88, 0.018, 0.080), bevel=0.004)
+    add_box(parts, 'TailBarCenter', 'TailRed', (0.0, 2.499, 0.990),
+            (1.04, 0.018, 0.028), bevel=0.004)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'TailLight_' + tag, 'TailRed',
-                (side * 0.67, 2.500, 0.955), (0.38, 0.022, 0.056), bevel=0.006)
+                (side * 0.67, 2.500, 0.990), (0.38, 0.022, 0.052), bevel=0.006)
         add_box(parts, 'TailLightInner_' + tag, 'LightRed',
-                (side * 0.51, 2.502, 0.955), (0.12, 0.020, 0.046), bevel=0.004)
+                (side * 0.51, 2.502, 0.990), (0.12, 0.020, 0.042), bevel=0.004)
         add_box(parts, 'ReverseLight_' + tag, 'LightWhite',
                 (side * 0.60, 2.583, 0.560), (0.20, 0.014, 0.045), bevel=0.004)
         add_box(parts, 'RearReflector_' + tag, 'TailRed',
                 (side * 0.82, 2.585, 0.600), (0.10, 0.012, 0.045), bevel=0.004)
-    add_box(parts, 'TailgateTrim', 'TrimDark', (0.0, 2.487, 1.070),
+    add_box(parts, 'TailgateTrim', 'TrimDark', (0.0, 2.487, 1.095),
             (1.30, 0.014, 0.030), bevel=0.004)
 
     # --- крыша: мигалка на кронштейнах-ножках с поперечной балкой и
     #     болтами, кабель по стеклу к блоку на опорной плите, антенны ---
     add_police_lightbar(
         parts, 'Lightbar', ['LightBlue', 'LightWhite', 'LightBlue'],
-        0.0, -0.22, 1.860, weights=[0.36, 0.28, 0.36])
-    add_box(parts, 'LightbarRail', 'TrimDark', (0.0, -0.22, 1.842),
+        0.0, -0.15, 1.842, weights=[0.36, 0.28, 0.36])
+    add_box(parts, 'LightbarRail', 'TrimDark', (0.0, -0.15, 1.825),
             (1.10, 0.20, 0.030), bevel=0.006)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'LightbarFoot_' + tag, 'PushBarGray',
-                (side * 0.40, -0.22, 1.790), (0.14, 0.22, 0.075), bevel=0.012)
+                (side * 0.40, -0.15, 1.780), (0.14, 0.20, 0.072), bevel=0.012)
         add_box(parts, 'LightbarBolt_' + tag, 'ChromeTrim',
-                (side * 0.40, -0.323, 1.842), (0.035, 0.012, 0.035),
+                (side * 0.40, -0.253, 1.825), (0.035, 0.012, 0.035),
                 bevel=0.003)
 
     def roof_z_at(y):
-        return 1.81 - (0.19 / 1.02) * (y + 0.40)
+        if y <= ROOF_PEAK_Y:
+            return 0.80 + (1.81 - 0.80) * (y + 2.48) / 2.33
+        return 1.81 - (1.81 - 1.16) * (y - ROOF_PEAK_Y) / (2.48 - ROOF_PEAK_Y)
 
     add_flat_quad(parts, 'RoofCable', 'TrimDark', [
         (0.20, -0.12, roof_z_at(-0.12) + 0.020),
         (0.25, -0.12, roof_z_at(-0.12) + 0.020),
         (0.25, 0.20, roof_z_at(0.20) + 0.020),
         (0.20, 0.20, roof_z_at(0.20) + 0.020),
-    ], (0.0, 0.19, 1.0))
-    add_box(parts, 'RoofUnitBase', 'PushBarGray', (0.0, 0.30, 1.676),
+    ], (0.0, 0.24, 1.0))
+    add_box(parts, 'RoofUnitBase', 'PushBarGray', (0.0, 0.35, 1.700),
             (0.50, 0.22, 0.035), bevel=0.005)
-    add_box(parts, 'RoofUnit', 'TrimDark', (0.0, 0.30, 1.735),
+    add_box(parts, 'RoofUnit', 'TrimDark', (0.0, 0.35, 1.762),
             (0.40, 0.15, 0.095), bevel=0.010)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'AntennaBase_' + tag, 'PushBarGray',
-                (side * 0.33, 0.37, 1.675), (0.045, 0.045, 0.030), bevel=0.005)
+                (side * 0.33, 0.45, 1.678), (0.045, 0.045, 0.030), bevel=0.005)
         add_box(parts, 'Antenna_' + tag, 'TrimDark',
-                (side * 0.33, 0.37, 1.90), (0.014, 0.014, 0.42), bevel=0.002)
+                (side * 0.33, 0.45, 1.90), (0.014, 0.014, 0.42), bevel=0.002)
         add_box(parts, 'RearSideMarker_' + tag, 'TailRed',
                 (side * 0.990, 2.33, 0.74), (0.030, 0.10, 0.040), bevel=0.004)
 
@@ -785,12 +804,12 @@ LIVERY_TEXT = [
      -1.74, 0.915, 0.72, 0.046, 0.04, 0.94, 0.010),
     # белая дверь: Metropolitan Police Department + крупное POLICE
     ('Text_Metro', 'METROPOLITAN POLICE DEPARTMENT', 'TrimDark', 1.018,
-     -0.32, 1.002, 0.80, 0.040, 0.04, 0.94, 0.008),
+     -0.48, 1.002, 0.80, 0.040, 0.04, 0.94, 0.008),
     ('Text_Police', 'POLICE', 'TrimDark', 1.020,
-     -0.35, 0.770, 0.84, 0.190, 0.08, 0.96, 0.045),
+     -0.50, 0.770, 0.84, 0.190, 0.08, 0.96, 0.045),
     # чёрный задний борт: белая надпись LVMPD
     ('Text_LVMPD', 'LVMPD', 'LetterWhite', 1.024,
-     0.82, 0.840, 0.33, 0.075, 0.10, 0.96, 0.018),
+     1.20, 0.840, 0.33, 0.075, 0.10, 0.96, 0.018),
 ]
 
 
