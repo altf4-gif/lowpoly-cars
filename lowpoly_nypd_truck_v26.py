@@ -3,7 +3,7 @@
 
 Чёрный грузовой «короб» на кабине cab-over: белая полоса по борту и диагональная
 полоса на кабине, крупные белые надписи POLICE / 911 EMERGENCY, эмблема POLICE
-(белый овал с синим полем и звездой) на борту и двери, тёмные окна короба (два больших + два узких), белая нижняя
+(золотой щит с тёмно-синим полем, золотым кругом и тёмно-синей звездой) на борту и двери, тёмные окна короба (два больших + два узких), белая нижняя
 юбка, световая балка и прожекторы на козырьке над кабиной, массивный серый бампер,
 круглые/прямоугольные фары, 6-гранные колёса серии с серебристыми дисками.
 
@@ -562,23 +562,34 @@ def add_flat_xy_poly(parts, name, mat, pts_xy, z_fn, offset=0.0):
     _add_part(parts, name, mat, verts, faces, closed=False)
 
 
-def _ellipse_pts(cy, cz, ry, rz, n=20):
-    return [(cy + ry * math.cos(2.0 * math.pi * k / n),
-             cz + rz * math.sin(2.0 * math.pi * k / n)) for k in range(n)]
+def _shield_pts(cy, cz, w, h, dz=0.0):
+    hw = w / 2.0
+    cz = cz + dz
+    return [
+        (cy - hw, cz + h * 0.36),
+        (cy + hw, cz + h * 0.36),
+        (cy + hw, cz - h * 0.02),
+        (cy + hw * 0.62, cz - h * 0.36),
+        (cy, cz - h * 0.50),
+        (cy - hw * 0.62, cz - h * 0.36),
+        (cy - hw, cz - h * 0.02),
+    ]
 
 
 def add_badge(parts, name, side, x_plane, cy, cz, w, h, off=0.008):
-    """Эмблема обычной POLICE накладкой на боковине: белый овал-кольцо,
-    синее поле и белая пятиконечная звезда."""
-    add_flat_yz_poly(parts, name + '_Ring', 'LetterWhite', side,
-                     _ellipse_pts(cy, cz, w * 0.50, h * 0.50, 20),
-                     lambda z: x_plane, offset=off)
-    add_flat_yz_poly(parts, name + '_Field', 'BadgeBlue', side,
-                     _ellipse_pts(cy, cz, w * 0.40, h * 0.37, 18),
+    """Эмблема стиля POLICE: золотой щит, тёмно-синее поле, золотой круг
+    с тёмно-синей пятиконечной звездой."""
+    add_flat_yz_poly(parts, name + '_Rim', 'BadgeGold', side,
+                     _shield_pts(cy, cz, w, h), lambda z: x_plane, offset=off)
+    add_flat_yz_poly(parts, name + '_Field', 'BadgeNavy', side,
+                     _shield_pts(cy, cz, w * 0.80, h * 0.84, dz=-h * 0.02),
                      lambda z: x_plane, offset=off + 0.003)
-    add_flat_yz_poly(parts, name + '_Star', 'LetterWhite', side,
-                     _star_pts(cy, cz, w * 0.22, 5, inner=0.42),
+    add_flat_yz_poly(parts, name + '_Seal', 'BadgeGold', side,
+                     _circle_pts(cy, cz - h * 0.02, w * 0.30, 10),
                      lambda z: x_plane, offset=off + 0.006)
+    add_flat_yz_poly(parts, name + '_Core', 'BadgeNavy', side,
+                     _star_pts(cy, cz - h * 0.02, w * 0.22, 5, inner=0.45),
+                     lambda z: x_plane, offset=off + 0.009)
 
 
 def add_wheel_arch(parts, name, side, ay, x_plane, z_bot, z_top, half=0.66):
