@@ -334,14 +334,14 @@ def curb_footprints(kind):
 
 
 CONCRETE_CURBS = [
-    ("n", "edge", "Бордюр бетона: сторона N (+Y)"),
-    ("e", "edge", "Бордюр бетона: сторона E (+X)"),
-    ("s", "edge", "Бордюр бетона: сторона S (-Y)"),
-    ("w", "edge", "Бордюр бетона: сторона W (-X)"),
-    ("nw", "corner", "Бордюр бетона: угол NW (-X,+Y)"),
-    ("ne", "corner", "Бордюр бетона: угол NE (+X,+Y)"),
-    ("se", "corner", "Бордюр бетона: угол SE (+X,-Y)"),
-    ("sw", "corner", "Бордюр бетона: угол SW (-X,-Y)"),
+    ("n", "edge", "Бордюр бетона (тёмно-серый #6F747A): сторона N (+Y)"),
+    ("e", "edge", "Бордюр бетона (тёмно-серый #6F747A): сторона E (+X)"),
+    ("s", "edge", "Бордюр бетона (тёмно-серый #6F747A): сторона S (-Y)"),
+    ("w", "edge", "Бордюр бетона (тёмно-серый #6F747A): сторона W (-X)"),
+    ("nw", "corner", "Бордюр бетона (тёмно-серый #6F747A): угол NW (-X,+Y)"),
+    ("ne", "corner", "Бордюр бетона (тёмно-серый #6F747A): угол NE (+X,+Y)"),
+    ("se", "corner", "Бордюр бетона (тёмно-серый #6F747A): угол SE (+X,-Y)"),
+    ("sw", "corner", "Бордюр бетона (тёмно-серый #6F747A): угол SW (-X,-Y)"),
 ]
 
 
@@ -355,7 +355,7 @@ def make_curb(palette, kind):
     b = TileBuilder(palette)
     b.add_base_slab("base")
     base_pts, top_pts = curb_footprints(kind)
-    b.add_beveled_block(base_pts, top_pts, 0.0, CURB_H, "base")
+    b.add_beveled_block(base_pts, top_pts, 0.0, CURB_H, "curb")
     return b
 
 
@@ -404,8 +404,10 @@ def validate_object(obj, palette, expect_mats, expect_max_z):
             horiz_len = math.hypot(n.x, n.y)
             assert horiz_len > 0.3, f"{obj.name}: curb side has no outward normal #{p.index}"
             assert c.z <= CURB_H + 1e-4, f"{obj.name}: curb side above curb height #{p.index}"
-    # materials
-    assert len(obj.material_slots) == 1, f"{obj.name}: expected 1 material (plain gray)"
+    # materials (plain gray slab + separate gray curb shade)
+    expected_mats = 1 + (1 if expect_max_z > 0.0 else 0)
+    assert len(obj.material_slots) == expected_mats, (
+        f"{obj.name}: expected {expected_mats} material(s), got {len(obj.material_slots)}")
     for slot in obj.material_slots:
         mat = slot.material
         assert mat is not None
@@ -447,7 +449,7 @@ def export_glb(obj, path):
     )
 
 
-def check_glb(path):
+def check_glb(path, expect_material_count):
     with open(path, "rb") as f:
         data = f.read()
     magic, version, length = struct.unpack_from("<III", data, 0)
@@ -465,7 +467,8 @@ def check_glb(path):
         assert "NORMAL" in pr["attributes"]
     nodes = js.get("nodes", [])
     assert len(nodes) == 1 and "mesh" in nodes[0], "expected single mesh node"
-    assert len(js.get("materials", [])) == 1, "expected single gray material"
+    assert len(js.get("materials", [])) == expect_material_count, (
+        f"expected {expect_material_count} material(s), got {len(js.get('materials', []))}")
     tris = 0
     mn = [1e9, 1e9, 1e9]
     mx = [-1e9, -1e9, -1e9]
@@ -654,7 +657,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     palette_all = load_palette()
     cpal = palette_all["concrete"]
-    mats = {"base": make_material("concrete.base", cpal["base"])}
+    mats = {k: make_material("concrete." + k, hx) for k, hx in cpal.items()}
 
     tiles_meta = []
     print("\n=== Generating concrete tiles: plain fill + volumetric curb ===")
@@ -664,7 +667,7 @@ def main():
         glb_rel = f"glb/{name}.glb"
         glb_path = os.path.join(HERE, glb_rel)
         export_glb(obj, glb_path)
-        glb_info = check_glb(glb_path)
+        glb_info = check_glb(glb_path, len(builder.used_palette()))
         assert glb_info["glb_tris"] == info["tri_count"], "GLB tri count mismatch"
         meta.update({
             "id": meta["id"],
@@ -690,7 +693,7 @@ def main():
         "variant": "v01",
         "slug": "plain_gray",
         "category": "full",
-        "notes": "Однотонный серый бетон (fill-тайл, без бордюра и без детализации)",
+        "notes": "Однотонный серый бетон #9AA0A6 (fill-тайл, без бордюра и без детализации)",
     }, b_fill, 0.0, obj_fill)
 
     # 2) volumetric curb pieces: 4 sides + 4 corners

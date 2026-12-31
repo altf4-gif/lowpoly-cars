@@ -7,7 +7,7 @@
     "variant": "v01",
     "slug": "plain_gray",
     "category": "full",
-    "notes": "Однотонный серый бетон (fill-тайл, без бордюра и без детализации)",
+    "notes": "Однотонный серый бетон #9AA0A6 (fill-тайл, без бордюра и без детализации)",
     "file": "tile_concrete__full__v01.glb",
     "tri_count": 12,
     "palette": {
@@ -24,11 +24,12 @@
     "slug": "curb_n",
     "category": "curb",
     "curb": "edge",
-    "notes": "Бордюр бетона: сторона N (+Y)",
+    "notes": "Бордюр бетона (тёмно-серый #6F747A): сторона N (+Y)",
     "file": "tile_concrete__curb__n.glb",
     "tri_count": 22,
     "palette": {
-      "base": "#9AA0A6"
+      "base": "#9AA0A6",
+      "curb": "#6F747A"
     },
     "edge_style": "curb"
   },
@@ -41,11 +42,12 @@
     "slug": "curb_e",
     "category": "curb",
     "curb": "edge",
-    "notes": "Бордюр бетона: сторона E (+X)",
+    "notes": "Бордюр бетона (тёмно-серый #6F747A): сторона E (+X)",
     "file": "tile_concrete__curb__e.glb",
     "tri_count": 22,
     "palette": {
-      "base": "#9AA0A6"
+      "base": "#9AA0A6",
+      "curb": "#6F747A"
     },
     "edge_style": "curb"
   },
@@ -58,11 +60,12 @@
     "slug": "curb_s",
     "category": "curb",
     "curb": "edge",
-    "notes": "Бордюр бетона: сторона S (-Y)",
+    "notes": "Бордюр бетона (тёмно-серый #6F747A): сторона S (-Y)",
     "file": "tile_concrete__curb__s.glb",
     "tri_count": 22,
     "palette": {
-      "base": "#9AA0A6"
+      "base": "#9AA0A6",
+      "curb": "#6F747A"
     },
     "edge_style": "curb"
   },
@@ -75,11 +78,12 @@
     "slug": "curb_w",
     "category": "curb",
     "curb": "edge",
-    "notes": "Бордюр бетона: сторона W (-X)",
+    "notes": "Бордюр бетона (тёмно-серый #6F747A): сторона W (-X)",
     "file": "tile_concrete__curb__w.glb",
     "tri_count": 22,
     "palette": {
-      "base": "#9AA0A6"
+      "base": "#9AA0A6",
+      "curb": "#6F747A"
     },
     "edge_style": "curb"
   },
@@ -92,11 +96,12 @@
     "slug": "curb_nw",
     "category": "curb",
     "curb": "corner",
-    "notes": "Бордюр бетона: угол NW (-X,+Y)",
+    "notes": "Бордюр бетона (тёмно-серый #6F747A): угол NW (-X,+Y)",
     "file": "tile_concrete__curb__nw.glb",
     "tri_count": 31,
     "palette": {
-      "base": "#9AA0A6"
+      "base": "#9AA0A6",
+      "curb": "#6F747A"
     },
     "edge_style": "curb"
   },
@@ -109,11 +114,12 @@
     "slug": "curb_ne",
     "category": "curb",
     "curb": "corner",
-    "notes": "Бордюр бетона: угол NE (+X,+Y)",
+    "notes": "Бордюр бетона (тёмно-серый #6F747A): угол NE (+X,+Y)",
     "file": "tile_concrete__curb__ne.glb",
     "tri_count": 31,
     "palette": {
-      "base": "#9AA0A6"
+      "base": "#9AA0A6",
+      "curb": "#6F747A"
     },
     "edge_style": "curb"
   },
@@ -126,11 +132,12 @@
     "slug": "curb_se",
     "category": "curb",
     "curb": "corner",
-    "notes": "Бордюр бетона: угол SE (+X,-Y)",
+    "notes": "Бордюр бетона (тёмно-серый #6F747A): угол SE (+X,-Y)",
     "file": "tile_concrete__curb__se.glb",
     "tri_count": 31,
     "palette": {
-      "base": "#9AA0A6"
+      "base": "#9AA0A6",
+      "curb": "#6F747A"
     },
     "edge_style": "curb"
   },
@@ -143,11 +150,12 @@
     "slug": "curb_sw",
     "category": "curb",
     "curb": "corner",
-    "notes": "Бордюр бетона: угол SW (-X,-Y)",
+    "notes": "Бордюр бетона (тёмно-серый #6F747A): угол SW (-X,-Y)",
     "file": "tile_concrete__curb__sw.glb",
     "tri_count": 31,
     "palette": {
-      "base": "#9AA0A6"
+      "base": "#9AA0A6",
+      "curb": "#6F747A"
     },
     "edge_style": "curb"
   }

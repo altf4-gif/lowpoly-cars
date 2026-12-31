@@ -14,7 +14,8 @@
     "line_yellow": "#F0C22E"
   },
   "concrete": {
-    "base": "#9AA0A6"
+    "base": "#9AA0A6",
+    "curb": "#6F747A"
   },
   "paving": {
     "base": "#C9B99C",
