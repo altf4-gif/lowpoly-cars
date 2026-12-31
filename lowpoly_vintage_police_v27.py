@@ -20,6 +20,7 @@ import os
 MATERIALS = {
     'BodyBlack':       ('#16181E', 0.86, 0.0),
     'BodyWhite':       ('#EDEAE3', 0.84, 0.0),
+    'RoofCream':       ('#E1DDD2', 0.88, 0.0),
     'LetterWhite':     ('#F5F3EE', 0.78, 0.0),
     'GlassSide':       ('#1B2B46', 0.75, 0.0),
     'GlassRear':       ('#1E3152', 0.75, 0.0),
@@ -834,6 +835,18 @@ def build_car_parts():
         add_hex_prism_x(parts, 'Wheel_' + tag + '_Cap', 'ChromeTrim',
                         side * (HUB_X + 0.014), y, WHEEL_Z, 0.145, 0.044)
 
+    # --- крыша: вставка-топ, хромированные водостоки, антенна ---
+    add_box(parts, 'RoofPanel', 'RoofCream', (0.0, 0.32, 1.706),
+            (1.22, 0.90, 0.018), bevel=0.012, smooth=True, bevel_segments=2)
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'DripRail_' + tag, 'ChromeTrim',
+                (side * 0.700, 0.23, 1.692), (0.036, 1.20, 0.030),
+                bevel=0.010, smooth=True, bevel_segments=2)
+    add_cyl_axis(parts, 'AntennaBase', 'RackDark',
+                 (-0.50, 0.70, 1.712), (-0.50, 0.70, 1.752), 0.028, n=8)
+    add_cyl_axis(parts, 'AntennaMast', 'ChromeDark',
+                 (-0.50, 0.70, 1.750), (-0.50, 0.88, 2.140), 0.009, n=6)
+
     # --- два красных маячка на передке крыши (как на фото) ---
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'BeaconBase_' + tag, 'RackDark',
@@ -863,6 +876,9 @@ LIVERY_TEXT = [
 # Номер спереди: (заголовок, основной текст, центры/ширины)
 PLATE_HEADER = ('POLICE', 0.421, 0.160, 0.013)
 PLATE_MAIN = ('78 PCT', 0.371, 0.220, 0.044)
+
+# Крупный бортовой номер на крыше (читается с воздуха; строка = +X, верх = +Y)
+ROOF_TEXT = ('78', 0.0, 0.32, 0.60, 0.44, 1.721)
 
 
 def _add_plate_text(materials, parent=None):
@@ -1232,6 +1248,83 @@ def _make_front_text_mesh(name, text, mat_key, materials, y_plane,
     return obj
 
 
+def _make_roof_text_mesh(name, text, mat_key, materials, x_center, y_center,
+                         target_w, target_h, z_plane, shear=0.0, fatten=0.014,
+                         space=1.0, parent=None):
+    """Надпись на крыше: лежит на горизонтальной плоскости, строка = +X,
+    верх букв = +Y (читается слева направо при взгляде спереди)."""
+    cu = bpy.data.curves.new(name, 'FONT')
+    cu.body = text
+    cu.size = 1.0
+    cu.shear = shear
+    cu.offset = fatten
+    cu.space_character = space
+    cu.extrude = 0.0
+    cu.align_x = 'LEFT'
+    cu.align_y = 'BOTTOM_BASELINE'
+    try:
+        cu.resolution_u = 4
+    except Exception:
+        pass
+    obj = bpy.data.objects.new(name, cu)
+    bpy.context.scene.collection.objects.link(obj)
+
+    for o in list(bpy.context.selected_objects):
+        o.select_set(False)
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target='MESH')
+    obj = bpy.context.view_layer.objects.active
+
+    vs = obj.data.vertices
+    min_x = min(v.co.x for v in vs)
+    max_x = max(v.co.x for v in vs)
+    min_y = min(v.co.y for v in vs)
+    max_y = max(v.co.y for v in vs)
+    sx = target_w / max(1e-6, (max_x - min_x))
+    sy = target_h / max(1e-6, (max_y - min_y))
+    mx = (min_x + max_x) / 2.0
+    my = (min_y + max_y) / 2.0
+
+    ex = (1.0, 0.0, 0.0)
+    ey = (0.0, 1.0, 0.0)
+    ez = (0.0, 0.0, 1.0)
+    origin = (x_center, y_center, 0.0)
+    m = mathutils.Matrix((
+        (ex[0], ey[0], ez[0], origin[0]),
+        (ex[1], ey[1], ez[1], origin[1]),
+        (ex[2], ey[2], ez[2], origin[2]),
+        (0.0, 0.0, 0.0, 1.0),
+    ))
+    local = mathutils.Matrix.Translation((-mx, -my, 0.0))
+    scale = mathutils.Matrix.Diagonal((sx, sy, 1.0, 1.0))
+    obj.matrix_world = m @ scale @ local
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+    for v in obj.data.vertices:
+        v.co.z = z_plane
+
+    obj.data.materials.append(materials[mat_key])
+    for poly in obj.data.polygons:
+        poly.use_smooth = False
+    try:
+        obj.visible_shadow = False
+    except Exception:
+        pass
+    if parent is not None:
+        obj.parent = parent
+    return obj
+
+
+def _add_roof_text(materials, parent=None):
+    txt, xc, yc, tw, th, zp = ROOF_TEXT
+    return [_make_roof_text_mesh(
+        'RoofText_Number', txt, 'PlateInk', materials, xc, yc, tw, th, zp,
+        space=1.02, parent=parent)]
+
+
 def _setup_world(scene):
     world = bpy.data.worlds.new('World')
     world.use_nodes = True
@@ -1377,6 +1470,7 @@ def build_scene():
 
     _add_livery(materials)
     _add_plate_text(materials)
+    _add_roof_text(materials)
 
     _setup_sun(scene, target)
     _setup_camera(scene, target, ortho, to_cam)
