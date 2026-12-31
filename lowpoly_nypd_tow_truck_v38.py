@@ -896,9 +896,10 @@ def build_car_parts():
     add_prism_x(parts, 'BoomPulley', 'SteelDark', 0.0, 2.40, 2.83, 0.15, 0.14, n=10)
     add_prism_x(parts, 'BoomPulleyHub', 'ChromeTrim', 0.0, 2.40, 2.83, 0.06, 0.20, n=8)
 
-    # гидроцилиндр подъёма стрелы
-    add_beam(parts, 'HydBarrel', 'SteelDark', 1.28, 1.28, 1.62, 1.82, 0.085, 0.085, bevel=0.02)
-    add_beam(parts, 'HydRod', 'ChromeTrim', 1.62, 1.82, 1.90, 2.20, 0.048, 0.048, bevel=0.0)
+    # гидроцилиндр подъёма стрелы: опора на настиле -> шток упирается в низ стрелы
+    add_box(parts, 'HydMount', 'SteelDark', (0.0, 1.40, 1.18), (0.28, 0.28, 0.10), bevel=0.02)
+    add_beam(parts, 'HydBarrel', 'SteelDark', 1.40, 1.21, 1.62, 1.68, 0.075, 0.075, bevel=0.02)
+    add_beam(parts, 'HydRod', 'ChromeTrim', 1.62, 1.66, 1.96, 2.24, 0.045, 0.045, bevel=0.0)
 
     # трос от шкива к поперечине
     add_beam(parts, 'Cable', 'TrimDark', 2.40, 2.78, 2.94, 1.77, 0.022, 0.022)
