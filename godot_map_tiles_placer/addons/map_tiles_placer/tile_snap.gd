@@ -11,7 +11,7 @@ const SNAP_EPS := 0.0001
 
 var _snapping := false
 
-const COLORED_CONCRETE := ["pink", "white", "black", "yellow", "blue"]
+const COLORED_CONCRETE := ["pink", "white", "black", "yellow", "blue", "purple"]
 
 
 func get_tile_kind() -> String:

@@ -8,6 +8,7 @@ extends "res://addons/map_tiles_placer/tile_snap.gd"
 
 const AUTO_DIR := "res://addons/map_tiles_placer/glb/"
 const INNER_GLB := "res://addons/map_tiles_placer/glb/tile_concrete__curb__inner_corner.glb"
+const CORNER_FILL_GLB := "res://addons/map_tiles_placer/glb/tile_ground__corner_fill.glb"
 const GHOST_NAME := "_MapTilesGhost"
 const POLL_INTERVAL := 0.05
 
@@ -19,6 +20,24 @@ const INNER_CORNERS := [
 	[4, PI], # SE
 	[8, PI * 0.5], # SW
 ]
+
+# Заполнитель скруглённого выпуклого угла (кусок-«заплатка» в углу клетки):
+# бит -> поворот вокруг Y; базовая GLB-заплатка стоит в NW углу (Godot -X,-Z).
+const CORNER_FILLS := [
+	[1, 0.0], # NW
+	[2, -PI * 0.5], # NE
+	[4, PI], # SE
+	[8, PI * 0.5], # SW
+]
+
+# Цвета грунтовых покрытий (совпадают с palette.json): заполнитель угла
+# красится в цвет диагонального грунтового тайла (почва/трава/тропинка/песок).
+const GROUND_COLORS := {
+	"grass": Color(0.360784, 0.576471, 0.247059, 1.0),
+	"path": Color(0.662745, 0.560784, 0.407843, 1.0),
+	"earth": Color(0.478431, 0.380392, 0.266667, 1.0),
+	"sand": Color(0.847059, 0.760784, 0.525490, 1.0),
+}
 
 const MASK_GLBS := {
 	0: "tile_concrete__full__v01.glb",
@@ -59,6 +78,9 @@ var _applied_mask := -1
 var _poll_accum := 0.0
 var _inner_mask := 0
 var _inner_pieces: Array[Node3D] = []
+var _corner_fill_kinds := {}
+var _corner_pieces: Array[Node3D] = []
+var _corner_mats: Array[StandardMaterial3D] = []
 var _base_mat: StandardMaterial3D = null
 var _curb_mat: StandardMaterial3D = null
 
@@ -134,16 +156,20 @@ func refresh_from_neighbors(container_override: Node = null, cell_override = nul
 	if parent == null:
 		return
 	var cells := {}
+	var grounds := {}
 	var my_kind := get_tile_kind()
 	for c in parent.get_children():
 		if c == self or not (c is Node3D) or not is_instance_valid(c):
 			continue
 		if c.name == GHOST_NAME or c.has_meta(&"map_tiles_ghost"):
 			continue
-		if _kind_of(c) != my_kind:
-			continue
 		var p := (c as Node3D).position
-		cells[Vector2i(roundi(p.x), roundi(p.z))] = true
+		var cc := Vector2i(roundi(p.x), roundi(p.z))
+		var ck := _kind_of(c)
+		if ck == my_kind:
+			cells[cc] = true
+		elif GROUND_COLORS.has(ck):
+			grounds[cc] = ck
 	# Доп. клетки (например, выделенная зона для ghost-превью) считаются бетоном.
 	if extra_cells_override is Dictionary:
 		for k in extra_cells_override:
@@ -178,11 +204,34 @@ func refresh_from_neighbors(container_override: Node = null, cell_override = nul
 		im |= 4 # SE
 	if s and w and not cells.has(Vector2i(cx - 1, cz + 1)):
 		im |= 8 # SW
+	# Скруглённый выпуклый угол оставляет в углу клетки выемку между дугой
+	# бордюра и углом тайла. Если диагональный сосед — грунт (почва/трава/
+	# тропинка/песок), заполняем выемку уголком в цвет этого грунта.
+	var cf := {}
+	if (m & 9) == 9: # N+W -> NW
+		var g_nw := str(grounds.get(Vector2i(cx - 1, cz - 1), ""))
+		if g_nw != "":
+			cf[1] = g_nw
+	if (m & 3) == 3: # N+E -> NE
+		var g_ne := str(grounds.get(Vector2i(cx + 1, cz - 1), ""))
+		if g_ne != "":
+			cf[2] = g_ne
+	if (m & 6) == 6: # S+E -> SE
+		var g_se := str(grounds.get(Vector2i(cx + 1, cz + 1), ""))
+		if g_se != "":
+			cf[4] = g_se
+	if (m & 12) == 12: # S+W -> SW
+		var g_sw := str(grounds.get(Vector2i(cx - 1, cz + 1), ""))
+		if g_sw != "":
+			cf[8] = g_sw
 	if m != mask:
 		mask = m
 	if im != _inner_mask:
 		_inner_mask = im
 		_update_inner_pieces()
+	if cf != _corner_fill_kinds:
+		_corner_fill_kinds = cf
+		_update_corner_fills()
 
 
 func _kind_of(node: Node) -> String:
@@ -197,6 +246,12 @@ func _kind_of(node: Node) -> String:
 				return "concrete_" + ck
 		if sp.contains("grass"):
 			return "grass"
+		if sp.contains("path"):
+			return "path"
+		if sp.contains("earth"):
+			return "earth"
+		if sp.contains("sand"):
+			return "sand"
 		if sp.contains("concrete"):
 			return "concrete"
 	return ""
@@ -226,6 +281,7 @@ func _apply_mask() -> void:
 	_tint_model(inst)
 	_model = inst
 	_update_inner_pieces()
+	_update_corner_fills()
 
 
 func _ensure_inner_pieces() -> void:
@@ -254,3 +310,51 @@ func _update_inner_pieces() -> void:
 		if piece == null or not is_instance_valid(piece):
 			continue
 		piece.visible = (_inner_mask & int(INNER_CORNERS[i][0])) != 0
+
+
+func _override_material(node: Node, mat: Material) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(i, mat)
+	for ch in node.get_children():
+		_override_material(ch, mat)
+
+
+func _ensure_corner_fills() -> void:
+	if not _corner_pieces.is_empty():
+		return
+	var packed := load(CORNER_FILL_GLB) as PackedScene
+	if packed == null:
+		push_error("Map Tiles Placer: не удалось загрузить " + CORNER_FILL_GLB)
+		return
+	for i in CORNER_FILLS.size():
+		var inst := packed.instantiate() as Node3D
+		if inst == null:
+			continue
+		inst.name = "CornerFill%d" % i
+		inst.rotation = Vector3(0.0, float(CORNER_FILLS[i][1]), 0.0)
+		inst.visible = false
+		var mat := StandardMaterial3D.new()
+		mat.resource_name = "ground.fill"
+		mat.roughness = 1.0
+		mat.metallic = 0.0
+		_override_material(inst, mat)
+		add_child(inst)
+		_corner_pieces.append(inst)
+		_corner_mats.append(mat)
+
+
+func _update_corner_fills() -> void:
+	_ensure_corner_fills()
+	for i in _corner_pieces.size():
+		var piece := _corner_pieces[i]
+		if piece == null or not is_instance_valid(piece):
+			continue
+		var code := int(CORNER_FILLS[i][0])
+		var gk := str(_corner_fill_kinds.get(code, ""))
+		var on := gk != "" and GROUND_COLORS.has(gk)
+		piece.visible = on
+		if on:
+			_corner_mats[i].albedo_color = GROUND_COLORS[gk]
