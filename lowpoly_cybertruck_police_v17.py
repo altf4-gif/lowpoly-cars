@@ -702,10 +702,10 @@ def build_car_parts():
             _add_part(parts, name, mat, verts, faces, closed=False)
 
     side_windows = [
-        ('SideGlass_Front', [(-0.86, 1.06), (0.10, 1.06),
-                             (0.10, 1.66)]),
-        ('SideGlass_Rear', [(0.16, 1.06), (1.04, 1.06),
-                            (1.04, 1.44), (0.16, 1.66)]),
+        ('SideGlass_Front', [(-0.95, 1.06), (0.06, 1.06),
+                             (0.06, 1.70), (-0.95, 1.416)]),
+        ('SideGlass_Rear', [(0.12, 1.06), (1.12, 1.06),
+                            (1.12, 1.43), (0.12, 1.70)]),
     ]
     # --- белая верхняя часть двери (поднимает дверь до стекла) ---
     def add_slant_panel(name, side, y0, y1, z0, z1, offset=0.012,
