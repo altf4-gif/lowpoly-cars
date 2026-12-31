@@ -103,10 +103,12 @@ WS_TL, WS_TR = (-0.765, -0.38, 1.92), (0.765, -0.38, 1.92)
 RG_BL, RG_BR = (-0.885, 1.22, 1.24), (0.885, 1.22, 1.24)
 RG_TL, RG_TR = (-0.765, 0.98, 1.92), (0.765, 0.98, 1.92)
 
-# Боковые стёкла (y, z) на плоскости боковины кабины flank_x(z): передняя и
-# задняя двери (crew cab), между ними B-стойка.
-SIDE_GLASS_FRONT = [(-0.93, 1.22), (0.02, 1.22), (0.02, 1.82), (-0.47, 1.82)]
-SIDE_GLASS_MID = [(0.08, 1.22), (0.86, 1.22), (0.86, 1.82), (0.08, 1.82)]
+# Боковые стёкла (y, z) — контуры сидят на фактической боковине кузова:
+# переднее стекло повторяет наклон стойки A, заднее — наклон стойки C
+# (стекло доходит до задней стойки), между дверями B-стойка.
+SIDE_GLASS_FRONT = [(-0.98, 1.22), (0.02, 1.22), (0.02, 1.82),
+                    (-0.4233, 1.82), (-0.98, 1.3155)]
+SIDE_GLASS_MID = [(0.08, 1.22), (1.1793, 1.22), (0.9676, 1.82), (0.08, 1.82)]
 
 BODY_SIDE_KNEE_Z = 0.64
 
@@ -123,6 +125,107 @@ def flank_x(z):
     """X наклонной боковины кабины (tumblehome) для боковых стёкол:
     от пояса (z=1.16, x=0.99) к кромке крыши (z=1.92, x=0.81)."""
     return 0.99 - 0.18 * (z - 1.16) / (1.92 - 1.16)
+
+def _side_body_tris():
+    """Треугольники боковой поверхности кузова (грань k=3 лофта) на стороне +X
+    — с тем же разбиением, что и в add_loft (диагональ a3→b4)."""
+    st = BODY_STATIONS
+    tris = []
+    for i in range(len(st) - 1):
+        a, b = st[i], st[i + 1]
+        a3 = (a[6] * 0.5, a[0], a[5])
+        a4 = (a[8] * 0.5, a[0], a[7])
+        b4 = (b[8] * 0.5, b[0], b[7])
+        b3 = (b[6] * 0.5, b[0], b[5])
+        tris.append((a3, a4, b4))
+        tris.append((a3, b4, b3))
+    return tris
+
+
+def add_side_glass(parts, name, mat, side, yz_pts, lift=0.0065):
+    """Боковое стекло: контур (y, z) режется по треугольникам боковой
+    поверхности кузова; каждая часть ложится ровно в плоскость своей грани
+    и приподнимается на lift по её нормали — стекло повторяет стойки A/C/D
+    без парения и без протыкания кузова (как проекционная декаль)."""
+    def _ccw2(poly):
+        area = 0.0
+        m = len(poly)
+        for i in range(m):
+            y0, z0 = poly[i]
+            y1, z1 = poly[(i + 1) % m]
+            area += y0 * z1 - y1 * z0
+        return poly if area > 0.0 else list(reversed(poly))
+
+    def _clip2(subject, clipper):
+        out = list(subject)
+        m = len(clipper)
+        for i in range(m):
+            cy0, cz0 = clipper[i]
+            cy1, cz1 = clipper[(i + 1) % m]
+            inp = out
+            out = []
+            if not inp:
+                break
+            m2 = len(inp)
+            for j in range(m2):
+                py, pz = inp[j]
+                qy, qz = inp[(j + 1) % m2]
+                dp = (cy1 - cy0) * (pz - cz0) - (cz1 - cz0) * (py - cy0)
+                dq = (cy1 - cy0) * (qz - cz0) - (cz1 - cz0) * (qy - cy0)
+                pin = dp >= -1e-12
+                qin = dq >= -1e-12
+                if qin:
+                    if not pin:
+                        t = dp / (dp - dq)
+                        out.append((py + (qy - py) * t,
+                                    pz + (qz - pz) * t))
+                    out.append((qy, qz))
+                elif pin:
+                    t = dp / (dp - dq)
+                    out.append((py + (qy - py) * t,
+                                pz + (qz - pz) * t))
+        return out
+
+    poly = _ccw2(list(yz_pts))
+    for ti, tri in enumerate(_side_body_tris()):
+        cl = _clip2(poly, _ccw2([(p[1], p[2]) for p in tri]))
+        if len(cl) < 3:
+            continue
+        area = 0.0
+        for i in range(len(cl)):
+            y0, z0 = cl[i]
+            y1, z1 = cl[(i + 1) % len(cl)]
+            area += y0 * z1 - y1 * z0
+        if abs(area) * 0.5 < 1e-5:
+            continue
+        (x0, y0, z0), (x1, y1, z1), (x2, y2, z2) = tri
+        den = (y1 - y0) * (z2 - z0) - (y2 - y0) * (z1 - z0)
+        if abs(den) < 1e-12:
+            continue
+        ux, uy, uz = x1 - x0, y1 - y0, z1 - z0
+        vx, vy, vz = x2 - x0, y2 - y0, z2 - z0
+        nx = uy * vz - uz * vy
+        ny = uz * vx - ux * vz
+        nz = ux * vy - uy * vx
+        nl = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+        nx, ny, nz = nx / nl, ny / nl, nz / nl
+        if nx < 0.0:
+            nx, ny, nz = -nx, -ny, -nz
+        pts = []
+        for (y, z) in cl:
+            u = ((y - y0) * (z2 - z0) - (y2 - y0) * (z - z0)) / den
+            v = ((y1 - y0) * (z - z0) - (y - y0) * (z1 - z0)) / den
+            x = (1.0 - u - v) * x0 + u * x1 + v * x2
+            pts.append((side * (x + nx * lift),
+                        y + ny * lift,
+                        z + nz * lift))
+        n = len(pts)
+        faces = [(0, i, i + 1) for i in range(1, n - 1)]
+        f0 = faces[0]
+        if _newell_orient([pts[f0[0]], pts[f0[1]], pts[f0[2]]],
+                          (side, 0.0, 0.0)) < 0.0:
+            faces = [tuple(reversed(f)) for f in faces]
+        _add_part(parts, '%s_%d' % (name, ti), mat, pts, faces, closed=False)
 
 
 def _add_part(parts, name, mat, verts, faces, closed=True, bevel=0.0,
@@ -494,14 +597,13 @@ def build_car_parts():
                       RG_BL, RG_BR, RG_TL, RG_TR,
                       0.050, 0.950, 0.080, 0.900, (0.0, 0.68, 0.24))
 
+    # боковые стёкла: контуры прибиты к фактической боковине
+    # (стойки A и C повторяются наклоном кромок)
     for side, sname in ((1.0, 'L'), (-1.0, 'R')):
-        hint = (side * 0.97, 0.0, 0.24)
         for pname, quad in (('Front', SIDE_GLASS_FRONT),
                             ('Mid', SIDE_GLASS_MID)):
-            pts = [(side * (flank_x(z) + 0.0065), y, z + 0.0018)
-                   for (y, z) in quad]
-            add_flat_quad(parts, 'SideGlass_%s_%s' % (sname, pname),
-                          'GlassSide', pts, hint)
+            add_side_glass(parts, 'SideGlass_%s_%s' % (sname, pname),
+                           'GlassSide', side, quad)
 
     # --- жабо ---
     add_box(parts, 'CowlVent', 'TrimDark', (0.0, -1.08, 1.346),
