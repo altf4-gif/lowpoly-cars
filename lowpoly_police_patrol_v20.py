@@ -368,8 +368,12 @@ def build_car_parts():
     # --- кабина с козырьком над лобовым ---
     add_box(parts, 'Cab', 'BodyBlack', (0.0, -0.35, 1.220),
             (CAB_HW * 2.0, 1.18, 1.40), bevel=0.085, smooth=True, bevel_segments=2)
-    add_box(parts, 'CabVisor', 'BodyBlack', (0.0, -1.00, 1.925),
-            (1.740, 0.170, 0.045), bevel=0.030, smooth=True, bevel_segments=2)
+    # крыша кабины — цельная скруглённая плита, как у будки: задняя кромка
+    # стыкуется с будкой, передняя выступает козырьком над лобовым стеклом
+    # (без «ушек» по углам, которые давал отдельный козырёк на ребре)
+    add_box(parts, 'CabRoof', 'BodyBlack', (0.0, -0.43, 1.945),
+            (CAB_HW * 2.0 + 0.080, 1.34, 0.070), bevel=0.050, smooth=True,
+            bevel_segments=2)
     # лобовое стекло (плоская накладка на передней грани кабины)
     ws_y = -0.94 - 0.006
     add_flat_quad(parts, 'WindshieldFrame', 'ChromeDark',
