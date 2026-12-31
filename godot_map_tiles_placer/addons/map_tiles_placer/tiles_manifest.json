@@ -24,7 +24,7 @@
       "id": "grass__full__v01",
       "kind": "grass",
       "node_name": "GrassTile1x1",
-      "notes": "Трава: однотонная приглушённо-зелёная плита #4F7B3A, без деталей и без бордюра",
+      "notes": "Трава: однотонная зелёная плита #5C933F, без деталей и без бордюра",
       "preview": "previews/tile_grass__full__v01.png",
       "scene": "tiles/tile_grass__full__v01.tscn",
       "size": 1.0,
@@ -60,6 +60,20 @@
       "tris": 12.0
     },
     {
+      "dock": true,
+      "glb": "glb/tile_sand__full__v01.glb",
+      "group": "Покрытия",
+      "id": "sand__full__v01",
+      "kind": "sand",
+      "node_name": "SandTile1x1",
+      "notes": "Песок: однотонная песочно-жёлтая плита #D8C286, без деталей",
+      "preview": "previews/tile_sand__full__v01.png",
+      "scene": "tiles/tile_sand__full__v01.tscn",
+      "size": 1.0,
+      "title": "Песок",
+      "tris": 12.0
+    },
+    {
       "dock": false,
       "glb": "glb/tile_concrete__compound__3x3.glb",
       "group": "",
@@ -80,7 +94,7 @@
       "id": "grass__compound__3x3",
       "kind": "grass",
       "node_name": "GrassCompound3x3",
-      "notes": "Единый травяной тайл 3x3: однотонная приглушённо-зелёная плита #4F7B3A, без деталей",
+      "notes": "Единый травяной тайл 3x3: однотонная зелёная плита #5C933F, без деталей",
       "preview": "previews/tile_grass__compound__3x3.png",
       "scene": "tiles/tile_grass__compound__3x3.tscn",
       "size": 3.0,

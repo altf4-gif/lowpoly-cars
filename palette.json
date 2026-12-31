@@ -1,7 +1,7 @@
 {
   "scheme": "flat colors only, no textures, no UV; covering = plain solid color",
   "grass": {
-    "base": "#4F7B3A"
+    "base": "#5C933F"
   },
   "asphalt": {
     "base": "#34373D",
@@ -25,5 +25,8 @@
   },
   "earth": {
     "base": "#7A6144"
+  },
+  "sand": {
+    "base": "#D8C286"
   }
 }

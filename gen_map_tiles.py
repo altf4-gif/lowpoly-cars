@@ -431,6 +431,13 @@ def make_earth(palette, half=HALF):
     return b
 
 
+def make_sand(palette, half=HALF):
+    """Plain solid-color sand slab (same square cube as grass/concrete)."""
+    b = TileBuilder(palette, clamp=half)
+    b.add_base_slab("base")
+    return b
+
+
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
@@ -795,6 +802,9 @@ def main():
     epal = palette_all["earth"]
     epal_full = {"base": epal["base"]}
     emats = {k: make_material("earth." + k, hx) for k, hx in epal_full.items()}
+    spal = palette_all["sand"]
+    spal_full = {"base": spal["base"]}
+    smats = {k: make_material("sand." + k, hx) for k, hx in spal_full.items()}
 
     tiles_meta = []
     print("\n=== Generating concrete + grass tiles ===")
@@ -933,6 +943,21 @@ def main():
         "notes": "Вытоптанная земля: однотонная коричневая плита #%s, без деталей" % epal["base"].lstrip("#"),
     }, b_earth, 0.0, obj_earth, pal=epal_full)
 
+    b_sand = make_sand(spal_full, HALF)
+    name = "tile_sand__full__v01"
+    obj_sand = b_sand.build_object(name, smats)
+    register(name, {
+        "id": "sand__full__v01",
+        "base": "sand",
+        "neighbor": None,
+        "mask": None,
+        "variant": "v01",
+        "slug": "plain_sand",
+        "category": "full",
+        "edge_style": "organic",
+        "notes": "Песок: однотонная песочно-жёлтая плита #%s, без деталей" % spal["base"].lstrip("#"),
+    }, b_sand, 0.0, obj_sand, pal=spal_full)
+
     with open(os.path.join(HERE, "tiles.json"), "w", encoding="utf-8") as f:
         json.dump(tiles_meta, f, ensure_ascii=False, indent=2)
 
@@ -940,6 +965,7 @@ def main():
     obj_gcomp.hide_render = True
     obj_path.hide_render = True
     obj_earth.hide_render = True
+    obj_sand.hide_render = True
     render_previews(obj_fill, curb_objs, obj_comp)
     other = [obj_fill, obj_comp] + list(curb_objs.values())
     render_grass_previews(other, obj_gfull, obj_gcomp)
@@ -947,6 +973,7 @@ def main():
     render_extra_previews(extra_hide, [
         (obj_path, "tile_path__full__v01.png"),
         (obj_earth, "tile_earth__full__v01.png"),
+        (obj_sand, "tile_sand__full__v01.png"),
     ])
     print("=== Done: concrete fill + 8 curbs + compound 3x3, grass full + compound 3x3, "
           "path + trampled earth; GLB + tiles.json + previews ===")

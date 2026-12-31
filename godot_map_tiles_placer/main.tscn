@@ -1,155 +1,172 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://addons/map_tiles_placer/tiles/auto_concrete.tscn" id="1_272bh"]
-[ext_resource type="Script" path="res://addons/map_tiles_placer/tile_concrete.gd" id="2_5vw27"]
-[ext_resource type="PackedScene" path="res://addons/map_tiles_placer/tiles/tile_grass__full__v01.tscn" id="3_kek77"]
-[ext_resource type="Script" path="res://addons/map_tiles_placer/tile_snap.gd" id="4_4c57u"]
-[ext_resource type="PackedScene" path="res://addons/map_tiles_placer/tiles/tile_earth__full__v01.tscn" id="5_efxa6"]
-[ext_resource type="PackedScene" path="res://addons/map_tiles_placer/tiles/tile_path__full__v01.tscn" id="6_dg77c"]
-[ext_resource type="Script" path="res://scripts/grid_floor.gd" id="7_ycdy4"]
+[ext_resource type="PackedScene" path="res://addons/map_tiles_placer/tiles/auto_concrete.tscn" id="1_5vw27"]
+[ext_resource type="Script" path="res://addons/map_tiles_placer/tile_concrete.gd" id="2_kek77"]
+[ext_resource type="PackedScene" path="res://addons/map_tiles_placer/tiles/tile_grass__full__v01.tscn" id="3_4c57u"]
+[ext_resource type="Script" path="res://addons/map_tiles_placer/tile_snap.gd" id="4_efxa6"]
+[ext_resource type="PackedScene" path="res://addons/map_tiles_placer/tiles/tile_earth__full__v01.tscn" id="5_dg77c"]
+[ext_resource type="PackedScene" path="res://addons/map_tiles_placer/tiles/tile_path__full__v01.tscn" id="6_ycdy4"]
+[ext_resource type="PackedScene" path="res://addons/map_tiles_placer/tiles/tile_sand__full__v01.tscn" id="7_w48qg"]
+[ext_resource type="Script" path="res://scripts/grid_floor.gd" id="8_vivmo"]
 
-[sub_resource type="Environment" id="Environment_w48qg"]
+[sub_resource type="Environment" id="Environment_2cqfq"]
 background_mode = 1
 background_color = Color(0.09, 0.11, 0.15, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.78, 0.83, 0.92, 1)
 ambient_light_energy = 0.55
 
-[node name="Main" type="Node3D" unique_id=1370212351]
+[node name="Main" type="Node3D" unique_id=1775160934]
 
-[node name="Tiles" type="Node3D" parent="." unique_id=1782775521]
+[node name="Tiles" type="Node3D" parent="." unique_id=794625659]
 
-[node name="ConcreteTile1x1_-1_-1" type="Node3D" parent="Tiles" unique_id=921819826 instance=ExtResource("1_272bh")]
+[node name="ConcreteTile1x1_-1_-1" type="Node3D" parent="Tiles" unique_id=1087453047 instance=ExtResource("1_5vw27")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1)
-script = ExtResource("2_5vw27")
+script = ExtResource("2_kek77")
 mask = 9
 
-[node name="ConcreteTile1x1_-1_0" type="Node3D" parent="Tiles" unique_id=6818190 instance=ExtResource("1_272bh")]
+[node name="ConcreteTile1x1_-1_0" type="Node3D" parent="Tiles" unique_id=1291462552 instance=ExtResource("1_5vw27")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 0)
-script = ExtResource("2_5vw27")
+script = ExtResource("2_kek77")
 mask = 8
 
-[node name="ConcreteTile1x1_-1_1" type="Node3D" parent="Tiles" unique_id=25955431 instance=ExtResource("1_272bh")]
+[node name="ConcreteTile1x1_-1_1" type="Node3D" parent="Tiles" unique_id=402415149 instance=ExtResource("1_5vw27")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 1)
-script = ExtResource("2_5vw27")
+script = ExtResource("2_kek77")
 mask = 12
 
-[node name="ConcreteTile1x1_0_-1" type="Node3D" parent="Tiles" unique_id=1158957409 instance=ExtResource("1_272bh")]
+[node name="ConcreteTile1x1_0_-1" type="Node3D" parent="Tiles" unique_id=1571941592 instance=ExtResource("1_5vw27")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
-script = ExtResource("2_5vw27")
+script = ExtResource("2_kek77")
 mask = 1
 
-[node name="ConcreteTile1x1_0_0" type="Node3D" parent="Tiles" unique_id=644495308 instance=ExtResource("1_272bh")]
-script = ExtResource("2_5vw27")
+[node name="ConcreteTile1x1_0_0" type="Node3D" parent="Tiles" unique_id=1972166244 instance=ExtResource("1_5vw27")]
+script = ExtResource("2_kek77")
 
-[node name="ConcreteTile1x1_0_1" type="Node3D" parent="Tiles" unique_id=1052857702 instance=ExtResource("1_272bh")]
+[node name="ConcreteTile1x1_0_1" type="Node3D" parent="Tiles" unique_id=485039515 instance=ExtResource("1_5vw27")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
-script = ExtResource("2_5vw27")
+script = ExtResource("2_kek77")
 mask = 4
 
-[node name="ConcreteTile1x1_1_-1" type="Node3D" parent="Tiles" unique_id=883470697 instance=ExtResource("1_272bh")]
+[node name="ConcreteTile1x1_1_-1" type="Node3D" parent="Tiles" unique_id=814536630 instance=ExtResource("1_5vw27")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
-script = ExtResource("2_5vw27")
+script = ExtResource("2_kek77")
 mask = 3
 
-[node name="ConcreteTile1x1_1_0" type="Node3D" parent="Tiles" unique_id=1196005284 instance=ExtResource("1_272bh")]
+[node name="ConcreteTile1x1_1_0" type="Node3D" parent="Tiles" unique_id=753462069 instance=ExtResource("1_5vw27")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0)
-script = ExtResource("2_5vw27")
+script = ExtResource("2_kek77")
 mask = 2
 
-[node name="ConcreteTile1x1_1_1" type="Node3D" parent="Tiles" unique_id=1058963261 instance=ExtResource("1_272bh")]
+[node name="ConcreteTile1x1_1_1" type="Node3D" parent="Tiles" unique_id=1230389478 instance=ExtResource("1_5vw27")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1)
-script = ExtResource("2_5vw27")
+script = ExtResource("2_kek77")
 mask = 6
 
-[node name="GrassTile1x1_2_-1" type="Node3D" parent="Tiles" unique_id=477057777 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_2_-1" type="Node3D" parent="Tiles" unique_id=641975978 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -1)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_2_0" type="Node3D" parent="Tiles" unique_id=1076840388 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_2_0" type="Node3D" parent="Tiles" unique_id=914068385 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_2_1" type="Node3D" parent="Tiles" unique_id=154706987 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_2_1" type="Node3D" parent="Tiles" unique_id=65052369 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 1)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_3_-1" type="Node3D" parent="Tiles" unique_id=837854353 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_3_-1" type="Node3D" parent="Tiles" unique_id=1494542359 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -1)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_3_0" type="Node3D" parent="Tiles" unique_id=897957944 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_3_0" type="Node3D" parent="Tiles" unique_id=1932311489 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 0)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_3_1" type="Node3D" parent="Tiles" unique_id=604462857 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_3_1" type="Node3D" parent="Tiles" unique_id=2016780936 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 1)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_4_-1" type="Node3D" parent="Tiles" unique_id=1396210341 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_4_-1" type="Node3D" parent="Tiles" unique_id=247945972 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -1)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_4_0" type="Node3D" parent="Tiles" unique_id=827727911 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_4_0" type="Node3D" parent="Tiles" unique_id=313752646 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_4_1" type="Node3D" parent="Tiles" unique_id=651358798 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_4_1" type="Node3D" parent="Tiles" unique_id=1949193244 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 1)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_-1_2" type="Node3D" parent="Tiles" unique_id=461381178 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_-1_2" type="Node3D" parent="Tiles" unique_id=1403317854 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 2)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_0_2" type="Node3D" parent="Tiles" unique_id=34166139 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_0_2" type="Node3D" parent="Tiles" unique_id=1878686835 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GrassTile1x1_1_2" type="Node3D" parent="Tiles" unique_id=232167249 instance=ExtResource("3_kek77")]
+[node name="GrassTile1x1_1_2" type="Node3D" parent="Tiles" unique_id=137616103 instance=ExtResource("3_4c57u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 2)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="EarthTile1x1_5_-1" type="Node3D" parent="Tiles" unique_id=1980370670 instance=ExtResource("5_efxa6")]
+[node name="EarthTile1x1_5_-1" type="Node3D" parent="Tiles" unique_id=406123015 instance=ExtResource("5_dg77c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -1)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="EarthTile1x1_5_0" type="Node3D" parent="Tiles" unique_id=505366271 instance=ExtResource("5_efxa6")]
+[node name="EarthTile1x1_5_0" type="Node3D" parent="Tiles" unique_id=1017658493 instance=ExtResource("5_dg77c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 0)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="EarthTile1x1_6_-1" type="Node3D" parent="Tiles" unique_id=228681228 instance=ExtResource("5_efxa6")]
+[node name="EarthTile1x1_6_-1" type="Node3D" parent="Tiles" unique_id=1755398120 instance=ExtResource("5_dg77c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -1)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="EarthTile1x1_6_0" type="Node3D" parent="Tiles" unique_id=1486888042 instance=ExtResource("5_efxa6")]
+[node name="EarthTile1x1_6_0" type="Node3D" parent="Tiles" unique_id=650566000 instance=ExtResource("5_dg77c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="PathTile1x1_2_2" type="Node3D" parent="Tiles" unique_id=648088208 instance=ExtResource("6_dg77c")]
+[node name="PathTile1x1_2_2" type="Node3D" parent="Tiles" unique_id=526357764 instance=ExtResource("6_ycdy4")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, 2)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="PathTile1x1_3_2" type="Node3D" parent="Tiles" unique_id=1193199251 instance=ExtResource("6_dg77c")]
+[node name="PathTile1x1_3_2" type="Node3D" parent="Tiles" unique_id=739731511 instance=ExtResource("6_ycdy4")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 3, 0, 2)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="PathTile1x1_4_2" type="Node3D" parent="Tiles" unique_id=1481565772 instance=ExtResource("6_dg77c")]
+[node name="PathTile1x1_4_2" type="Node3D" parent="Tiles" unique_id=1371685919 instance=ExtResource("6_ycdy4")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 4, 0, 2)
-script = ExtResource("4_4c57u")
+script = ExtResource("4_efxa6")
 
-[node name="GridFloor" type="Node3D" parent="." unique_id=1331733212]
-script = ExtResource("7_ycdy4")
+[node name="SandTile1x1_7_-1" type="Node3D" parent="Tiles" unique_id=762588045 instance=ExtResource("7_w48qg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -1)
+script = ExtResource("4_efxa6")
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=251814610]
+[node name="SandTile1x1_7_0" type="Node3D" parent="Tiles" unique_id=1655206111 instance=ExtResource("7_w48qg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 0)
+script = ExtResource("4_efxa6")
+
+[node name="SandTile1x1_8_-1" type="Node3D" parent="Tiles" unique_id=1654976356 instance=ExtResource("7_w48qg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -1)
+script = ExtResource("4_efxa6")
+
+[node name="SandTile1x1_8_0" type="Node3D" parent="Tiles" unique_id=800580264 instance=ExtResource("7_w48qg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0)
+script = ExtResource("4_efxa6")
+
+[node name="GridFloor" type="Node3D" parent="." unique_id=797512845]
+script = ExtResource("8_vivmo")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1718655651]
 transform = Transform3D(0.818413, -0.32842728, 0.47152483, 0, 0.8205706, 0.57154524, -0.57463044, -0.46776006, 0.67156565, 7.5, 8, 10)
 current = true
 fov = 42.0
 
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=869524711]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1145401486]
 transform = Transform3D(0.81915206, 0.46984634, -0.32898995, 0, 0.57357645, 0.81915206, 0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
 light_energy = 1.25
 shadow_enabled = true
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1920385397]
-environment = SubResource("Environment_w48qg")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=985933289]
+environment = SubResource("Environment_2cqfq")

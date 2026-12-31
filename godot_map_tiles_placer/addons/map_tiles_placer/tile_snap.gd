@@ -22,6 +22,8 @@ func get_tile_kind() -> String:
 		return "path"
 	if sp.contains("earth"):
 		return "earth"
+	if sp.contains("sand"):
+		return "sand"
 	return ""
 
 

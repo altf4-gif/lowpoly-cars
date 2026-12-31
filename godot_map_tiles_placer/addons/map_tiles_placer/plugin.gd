@@ -659,6 +659,8 @@ func _tile_kind_of(node: Node) -> String:
 			return "path"
 		if sp.contains("earth"):
 			return "earth"
+		if sp.contains("sand"):
+			return "sand"
 	return ""
 
 

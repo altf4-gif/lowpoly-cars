@@ -39,6 +39,10 @@ func _initialize() -> void:
 	# Полоса тропинки (x=2..4, z=2), повёрнута на 90° — колея идёт вдоль X.
 	for x in range(2, 5):
 		_add_tile(tiles, root, "PathTile1x1_%d_2" % x, "tile_path__full__v01.tscn", Vector3(x, 0, 2), -1, PI * 0.5)
+	# Песок 2×2 (x=7..8, z=-1..0).
+	for x in range(7, 9):
+		for z in range(-1, 1):
+			_add_tile(tiles, root, "SandTile1x1_%d_%d" % [x, z], "tile_sand__full__v01.tscn", Vector3(x, 0, z))
 
 	var grid := Node3D.new()
 	grid.name = "GridFloor"
