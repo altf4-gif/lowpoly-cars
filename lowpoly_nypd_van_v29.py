@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Low-poly полицейский фургон NYPD (Mercedes Sprinter-подобный высокий фургон) — v29.
+"""Low-poly полицейский фургон POLICE (Mercedes Sprinter-подобный высокий фургон) — v29.
 
 Чёрный высокий фургон-панель: крупные белые PATROL на задней боковине,
-NYPD курсивом на передней двери (две надписи на борту), золотые щиты-печати
-NYPD на крыле, сдвижной двери, корме и капоте, лобовое стекло наклонной гранью
-кузова, тёмные окна кабины, массивная решётка с хром-ламелями и эмблемой,
-наклонные фары с янтарными уголками, тёмный бампер с NYPD-номером, световая
-балка (красный/белый) на переднем свесе крыши, два серебристых обтекателя,
-белый кондиционер на крыше, 6-гранные колёса серии с тёмными стальными дисками.
+POLICE курсивом на передней двери (две надписи на борту), эмблемы POLICE
+(белый овал с синим полем и звездой) на крыле, сдвижной двери, корме, капоте
+и скате крыши, длинный капот и протяжённое наклонное лобовое стекло, тёмные
+окна кабины, массивная решётка с хром-ламелями и эмблемой, наклонные фары с
+янтарными уголками, тёмный бампер с POLICE-номером, световая балка
+(красный/белый) на переднем свесе крыши, два серебристых обтекателя,
+белый кондиционер на крыше, увеличенные 6-гранные колёса серии с тёмными
+стальными дисками.
 
-Длина ~5.9 м, ширина ~1.96 м, высота ~2.72 м (с кондиционером ~3.0 м).
+Длина ~6.4 м, ширина ~1.96 м, высота ~2.72 м (с кондиционером ~3.0 м).
 Запуск: Blender → Scripting → New → вставить → Run Script.
 Рендер: render_v29.png рядом со скриптом (1200×800, EEVEE, AgX).
 """
@@ -43,6 +45,7 @@ MATERIALS = {
     'MirrorGlass':    ('#9FB2C6', 0.35, 0.0),
     'BadgeGold':      ('#C9A227', 0.42, 0.35),
     'BadgeNavy':      ('#243B5E', 0.55, 0.10),
+    'BadgeBlue':      ('#2F5E9E', 0.55, 0.05),
     'RimSilver':      ('#C2C7CC', 0.45, 0.35),
     'RimSteelDark':   ('#3A4048', 0.60, 0.20),
     'WinFrame':       ('#9AA0A6', 0.65, 0.10),
@@ -71,10 +74,10 @@ VIEW_EXPOSURE = 0.50
 # --- размеры фургона (метры; длина вдоль Y, перед = -Y, вверх = +Z) ---
 BODY_HW = 0.98
 VAN_STATIONS = [
-    (-2.95, 0.48, 1.80, 0.62, 1.94, 1.05, 1.94, 1.24, 1.76),  # нос
-    (-2.55, 0.45, 1.84, 0.60, 1.96, 1.12, 1.96, 1.32, 1.80),  # капот
-    (-2.05, 0.45, 1.84, 0.60, 1.96, 1.22, 1.96, 1.40, 1.72),  # база лобового
-    (-1.45, 0.45, 1.84, 0.60, 1.96, 2.14, 1.94, 2.24, 1.54),  # верх лобового (ниже)
+    (-3.45, 0.48, 1.80, 0.62, 1.94, 1.05, 1.94, 1.24, 1.76),  # нос (длиннее)
+    (-2.95, 0.46, 1.84, 0.60, 1.96, 1.13, 1.96, 1.34, 1.80),  # капот
+    (-2.45, 0.45, 1.84, 0.60, 1.96, 1.22, 1.96, 1.42, 1.72),  # база лобового
+    (-1.55, 0.45, 1.84, 0.60, 1.96, 2.26, 1.94, 2.38, 1.56),  # верх длинного лобового
     (-0.75, 0.45, 1.84, 0.60, 1.96, 2.42, 1.96, 2.72, 1.60),  # начало крыши
     ( 2.55, 0.45, 1.84, 0.60, 1.96, 2.40, 1.96, 2.72, 1.60),
     ( 2.95, 0.48, 1.80, 0.62, 1.94, 2.34, 1.94, 2.66, 1.54),  # корма
@@ -82,14 +85,14 @@ VAN_STATIONS = [
 BODY_STATIONS = VAN_STATIONS   # для side_x_at (в v29 не используется)
 
 # --- колёса: 6-гранные призмы серии (плоский низ на Z=0) ---
-WHEEL_R = 0.40
+WHEEL_R = 0.46
 WHEEL_X = 0.81
-WHEEL_Z = WHEEL_R * math.sin(math.radians(60.0))   # 0.346
-TIRE_W = 0.26
-HUB_R = 0.245
-HUB_RING_R = 0.190
-HUB_CAP_R = 0.095
-AXLE_FRONT_Y = -2.00
+WHEEL_Z = WHEEL_R * math.sin(math.radians(60.0))   # 0.398
+TIRE_W = 0.30
+HUB_R = 0.282
+HUB_RING_R = 0.219
+HUB_CAP_R = 0.109
+AXLE_FRONT_Y = -2.42
 AXLE_REAR_Y = 1.62
 
 
@@ -544,33 +547,37 @@ def add_flat_xy_poly(parts, name, mat, pts_xy, z_fn, offset=0.0):
     _add_part(parts, name, mat, verts, faces, closed=False)
 
 
-def _shield_pts(cy, cz, w, h, dz=0.0):
-    hw = w / 2.0
-    cz = cz + dz
-    return [
-        (cy - hw, cz + h * 0.36),
-        (cy + hw, cz + h * 0.36),
-        (cy + hw, cz - h * 0.02),
-        (cy + hw * 0.62, cz - h * 0.36),
-        (cy, cz - h * 0.50),
-        (cy - hw * 0.62, cz - h * 0.36),
-        (cy - hw, cz - h * 0.02),
-    ]
+def _ellipse_pts(c1, c2, r1, r2, n=20):
+    return [(c1 + r1 * math.cos(2.0 * math.pi * k / n),
+             c2 + r2 * math.sin(2.0 * math.pi * k / n)) for k in range(n)]
 
 
 def add_badge(parts, name, side, x_plane, cy, cz, w, h, off=0.008):
-    """Щит-печать NYPD накладкой на боковине: золото/синий/золото/синий."""
-    add_flat_yz_poly(parts, name + '_Rim', 'BadgeGold', side,
-                     _shield_pts(cy, cz, w, h), lambda z: x_plane, offset=off)
-    add_flat_yz_poly(parts, name + '_Field', 'BadgeNavy', side,
-                     _shield_pts(cy, cz, w * 0.80, h * 0.84, dz=-h * 0.02),
+    """Эмблема POLICE накладкой на боковине: белый овал-кольцо,
+    синее поле и белая пятиконечная звезда."""
+    rx, ry = w * 0.5, h * 0.5
+    add_flat_yz_poly(parts, name + '_Ring', 'LetterWhite', side,
+                     _ellipse_pts(cy, cz, rx, ry, 20),
+                     lambda z: x_plane, offset=off)
+    add_flat_yz_poly(parts, name + '_Field', 'BadgeBlue', side,
+                     _ellipse_pts(cy, cz, rx * 0.80, ry * 0.74, 18),
                      lambda z: x_plane, offset=off + 0.003)
-    add_flat_yz_poly(parts, name + '_Seal', 'BadgeGold', side,
-                     _circle_pts(cy, cz - h * 0.02, w * 0.30, 10),
+    r = min(0.86 * ry * 0.74, 0.90 * rx * 0.80)
+    add_flat_yz_poly(parts, name + '_Star', 'LetterWhite', side,
+                     _star_pts(cy, cz, r, 5, inner=0.42),
                      lambda z: x_plane, offset=off + 0.006)
-    add_flat_yz_poly(parts, name + '_Core', 'BadgeNavy', side,
-                     _star_pts(cy, cz - h * 0.02, w * 0.22, 5, inner=0.45),
-                     lambda z: x_plane, offset=off + 0.009)
+
+
+def add_badge_xy(parts, name, cx, cy, rx, ry, z_fn):
+    """Эмблема POLICE накладкой на капот/скат крыши (плоскость XY)."""
+    add_flat_xy_poly(parts, name + '_Ring', 'LetterWhite',
+                     _ellipse_pts(cx, cy, rx, ry, 20), z_fn, 0.008)
+    add_flat_xy_poly(parts, name + '_Field', 'BadgeBlue',
+                     _ellipse_pts(cx, cy, rx * 0.80, ry * 0.74, 18),
+                     z_fn, 0.011)
+    r = min(0.86 * ry * 0.74, 0.90 * rx * 0.80)
+    add_flat_xy_poly(parts, name + '_Star', 'LetterWhite',
+                     _star_pts(cx, cy, r, 5, inner=0.42), z_fn, 0.014)
 
 
 def add_wheel_arch(parts, name, side, ay, x_plane, z_bot, z_top, half=0.66):
@@ -613,7 +620,7 @@ def add_arch_van(parts, name, side, ay, x_plane, z_bot, z_top, half=0.52):
 
 
 def _van_hood_z(y):
-    pts = [(-2.95, 1.24), (-2.55, 1.32), (-2.05, 1.38)]
+    pts = [(-3.45, 1.24), (-2.95, 1.34), (-2.45, 1.42)]
     if y <= pts[0][0]:
         return pts[0][1]
     for k in range(len(pts) - 1):
@@ -637,15 +644,16 @@ def build_car_parts():
     add_loft(parts, 'VanBody', 'BodyBlack', VAN_STATIONS, bevel=0.022,
              face_mat_fn=van_face_mat)
 
-    # лобовое стекло: плоская вставка на наклонном скате (станции 2→3), в рамке
+    # лобовое стекло: плоская вставка на длинном наклонном скате
+    # (станции y=-2.45 -> -1.55, dy=0.90, dz=0.96), в рамке
     # s — доля полуширины, t — доля высоты ската (0 низ у капота, 1 верх у крыши)
     def _ws_pt(sx, t, off=0.0):
-        hw = 0.86 + (0.77 - 0.86) * t
-        y = -2.05 + 0.60 * t
-        z = 1.40 + 0.84 * t
-        return (sx * hw, y - 0.814 * off, z + 0.581 * off)
+        hw = 0.86 + (0.78 - 0.86) * t
+        y = -2.45 + 0.90 * t
+        z = 1.42 + 0.96 * t
+        return (sx * hw, y - 0.730 * off, z + 0.684 * off)
 
-    ws_n = (0.0, -0.814, 0.581)
+    ws_n = (0.0, -0.730, 0.684)
     add_flat_quad(parts, 'WindshieldFrame', 'TrimDark',
                   [_ws_pt(-0.90, 0.06, 0.008), _ws_pt(0.90, 0.06, 0.008),
                    _ws_pt(0.90, 0.94, 0.008), _ws_pt(-0.90, 0.94, 0.008)], ws_n)
@@ -654,8 +662,8 @@ def build_car_parts():
                    _ws_pt(0.84, 0.89, 0.013), _ws_pt(-0.84, 0.89, 0.013)], ws_n)
 
     # ---------------------------------------------------------------- рама/ходовая
-    add_box(parts, 'Chassis', 'WheelWell', (0.0, 0.10, 0.34),
-            (1.30, 4.70, 0.22), bevel=0.02)
+    add_box(parts, 'Chassis', 'WheelWell', (0.0, -0.20, 0.34),
+            (1.30, 5.60, 0.22), bevel=0.02)
     for ay, atag in ((AXLE_FRONT_Y, 'F'), (AXLE_REAR_Y, 'R')):
         add_prism_x(parts, 'Axle_' + atag, 'TrimDark', 0.0, ay, WHEEL_Z,
                     0.070, 1.68, n=8)
@@ -664,15 +672,15 @@ def build_car_parts():
 
     # ---------------------------------------------------------------- борта
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        # арки колёс
+        # арки колёс (увеличены под шины R=0.46)
         add_arch_van(parts, 'ArchFront_' + tag, side, AXLE_FRONT_Y,
-                     BODY_HW, 0.60, 0.95, half=0.52)
+                     BODY_HW, 0.58, 1.05, half=0.58)
         add_arch_van(parts, 'ArchRear_' + tag, side, AXLE_REAR_Y,
-                     BODY_HW, 0.60, 0.95, half=0.52)
+                     BODY_HW, 0.58, 1.05, half=0.58)
         # брызговик задний
         add_box(parts, 'MudFlap_' + tag, 'TrimDark',
-                (side * 0.80, AXLE_REAR_Y + 0.54, 0.30),
-                (0.26, 0.025, 0.36), bevel=0.008)
+                (side * 0.80, AXLE_REAR_Y + 0.58, 0.32),
+                (0.30, 0.025, 0.40), bevel=0.008)
 
         # швы дверей (передняя дверь и сдвижная)
         for si, sy in enumerate((-0.52, 0.78)):
@@ -701,19 +709,19 @@ def build_car_parts():
 
         # маркеры
         add_box(parts, 'SideMarkerF_' + tag, 'Amber',
-                (side * (BODY_HW + 0.010), -2.40, 0.80),
+                (side * (side_x_at(-3.16, 0.82) + 0.010), -3.16, 0.82),
                 (0.025, 0.08, 0.05))
         add_box(parts, 'SideMarkerR_' + tag, 'TailRed',
-                (side * (BODY_HW + 0.010), 2.86, 0.80),
+                (side * (side_x_at(2.86, 0.80) + 0.010), 2.86, 0.80),
                 (0.025, 0.08, 0.05))
 
-        # щиты NYPD: крыло, сдвижная дверь, корма
+        # эмблемы POLICE: крыло, сдвижная дверь, корма
         add_badge(parts, 'BadgeFender_' + tag, side, BODY_HW,
-                  -1.86, 1.16, 0.22, 0.28, off=0.010)
+                  -1.86, 1.24, 0.30, 0.20, off=0.010)
         add_badge(parts, 'BadgeSlider_' + tag, side, BODY_HW,
-                  0.02, 1.98, 0.20, 0.27, off=0.010)
+                  0.02, 1.98, 0.32, 0.20, off=0.010)
         add_badge(parts, 'BadgeRear_' + tag, side, BODY_HW,
-                  2.70, 1.98, 0.20, 0.27, off=0.010)
+                  2.74, 1.98, 0.32, 0.20, off=0.010)
 
         # зеркала (стекло смотрит назад, +Y)
         add_box(parts, 'MirrorArm_' + tag, 'TrimDark',
@@ -724,52 +732,45 @@ def build_car_parts():
                 (side * 1.18, -1.355, 1.76), (0.11, 0.012, 0.24))
 
     # ---------------------------------------------------------------- перед
+    # нос вынесен вперёд на 0.5 м (торец y=-3.45)
     # решётка (хром-ламели + эмблема)
-    add_box(parts, 'GrilleBox', 'TrimDark', (0.0, -2.955, 0.80),
+    add_box(parts, 'GrilleBox', 'TrimDark', (0.0, -3.455, 0.80),
             (0.92, 0.05, 0.30), bevel=0.02)
     for gi, gz in enumerate((0.71, 0.80, 0.89)):
         add_box(parts, 'GrilleBar_%d' % gi, 'ChromeTrim',
-                (0.0, -2.985, gz), (0.86, 0.025, 0.030), bevel=0.008)
+                (0.0, -3.485, gz), (0.86, 0.025, 0.030), bevel=0.008)
     add_prism_y(parts, 'EmblemRing', 'ChromeTrim',
-                0.0, -2.995, 0.80, 0.115, 0.035, n=12)
+                0.0, -3.495, 0.80, 0.115, 0.035, n=12)
     add_prism_y(parts, 'EmblemCore', 'TrimDark',
-                0.0, -3.012, 0.80, 0.085, 0.020, n=12)
+                0.0, -3.512, 0.80, 0.085, 0.020, n=12)
     add_prism_y(parts, 'EmblemDot', 'ChromeTrim',
-                0.0, -3.022, 0.80, 0.030, 0.016, n=8)
+                0.0, -3.522, 0.80, 0.030, 0.016, n=8)
 
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'HeadlightBezel_' + tag, 'TrimDark',
-                (side * 0.72, -2.945, 0.86), (0.40, 0.06, 0.26), bevel=0.02)
+                (side * 0.72, -3.445, 0.86), (0.40, 0.06, 0.26), bevel=0.02)
         add_box(parts, 'HeadlightLens_' + tag, 'HeadlightCream',
-                (side * 0.72, -2.978, 0.86), (0.33, 0.025, 0.18), bevel=0.02)
+                (side * 0.72, -3.478, 0.86), (0.33, 0.025, 0.18), bevel=0.02)
         add_box(parts, 'HeadlightAmber_' + tag, 'Amber',
-                (side * 0.90, -2.972, 0.86), (0.05, 0.02, 0.16), bevel=0.008)
+                (side * 0.90, -3.472, 0.86), (0.05, 0.02, 0.16), bevel=0.008)
         add_box(parts, 'FogBezel_' + tag, 'TrimDark',
-                (side * 0.74, -3.075, 0.52), (0.22, 0.03, 0.10), bevel=0.015)
+                (side * 0.74, -3.575, 0.52), (0.22, 0.03, 0.10), bevel=0.015)
         add_box(parts, 'FogLens_' + tag, 'HeadlightCream',
-                (side * 0.74, -3.092, 0.52), (0.16, 0.02, 0.06))
+                (side * 0.74, -3.592, 0.52), (0.16, 0.02, 0.06))
 
-    add_box(parts, 'FrontBumper', 'TrimDark', (0.0, -2.99, 0.54),
+    add_box(parts, 'FrontBumper', 'TrimDark', (0.0, -3.49, 0.54),
             (1.98, 0.16, 0.30), bevel=0.05)
-    add_box(parts, 'FrontBumperLower', 'SteelDark', (0.0, -2.98, 0.43),
+    add_box(parts, 'FrontBumperLower', 'SteelDark', (0.0, -3.48, 0.43),
             (1.66, 0.14, 0.09), bevel=0.02)
-    add_box(parts, 'FrontPlate', 'PlateWhite', (0.0, -3.075, 0.56),
+    add_box(parts, 'FrontPlate', 'PlateWhite', (0.0, -3.575, 0.56),
             (0.36, 0.02, 0.13), bevel=0.006)
 
     # ---------------------------------------------------------------- крыша
-    # крупный щит NYPD на переднем скате крыши (над лобовым стеклом, как в ориг.)
+    # крупная эмблема POLICE на переднем скате крыши (над лобовым стеклом)
     def _brow_z(y):
-        return 2.24 + (y + 1.45) * (0.48 / 0.70)
+        return 2.38 + (y + 1.55) * (0.34 / 0.80)
 
-    for nm, mat, pts, off in (
-            ('BrowBadgeRim', 'BadgeGold', _shield_pts(0.0, -1.08, 0.48, 0.58), 0.008),
-            ('BrowBadgeField', 'BadgeNavy',
-             _shield_pts(0.0, -1.08, 0.48 * 0.80, 0.58 * 0.84, dz=-0.58 * 0.02), 0.012),
-            ('BrowBadgeSeal', 'BadgeGold',
-             _circle_pts(0.0, -1.08 - 0.58 * 0.02, 0.48 * 0.30, 12), 0.016),
-            ('BrowBadgeCore', 'BadgeNavy',
-             _star_pts(0.0, -1.08 - 0.58 * 0.02, 0.48 * 0.22, 5, inner=0.45), 0.020)):
-        add_flat_xy_poly(parts, nm, mat, pts, _brow_z, off)
+    add_badge_xy(parts, 'BrowBadge', 0.0, -1.14, 0.36, 0.24, _brow_z)
 
     # световая балка за щитом (на ровной части крыши)
     add_box(parts, 'LightBarBase', 'TrimDark', (0.0, -0.34, 2.745),
@@ -796,19 +797,8 @@ def build_car_parts():
     add_box(parts, 'RoofACLogo', 'BadgeNavy', (0.0, 1.45, 3.004),
             (0.18, 0.11, 0.012))
 
-    # ---------------------------------------------------------------- капот: щит NYPD
-    bx, by, bw, bh = -0.30, -2.42, 0.26, 0.32
-    add_flat_xy_poly(parts, 'HoodBadgeRim', 'BadgeGold',
-                     _shield_pts(bx, by, bw, bh), _van_hood_z, 0.008)
-    add_flat_xy_poly(parts, 'HoodBadgeField', 'BadgeNavy',
-                     _shield_pts(bx, by, bw * 0.80, bh * 0.84, dz=-bh * 0.02),
-                     _van_hood_z, 0.011)
-    add_flat_xy_poly(parts, 'HoodBadgeSeal', 'BadgeGold',
-                     _circle_pts(bx, by - bh * 0.02, bw * 0.30, 10),
-                     _van_hood_z, 0.014)
-    add_flat_xy_poly(parts, 'HoodBadgeCore', 'BadgeNavy',
-                     _star_pts(bx, by - bh * 0.02, bw * 0.22, 5, inner=0.45),
-                     _van_hood_z, 0.017)
+    # ---------------------------------------------------------------- капот: эмблема POLICE
+    add_badge_xy(parts, 'HoodBadge', -0.30, -2.95, 0.22, 0.16, _van_hood_z)
 
     # ---------------------------------------------------------------- корма
     add_box(parts, 'RearSeam', 'TrimDark', (0.0, 2.956, 1.50),
@@ -842,10 +832,10 @@ def build_car_parts():
                         side * (outer + 0.032), y, WHEEL_Z, HUB_CAP_R, 0.016)
         for k in range(6):
             ang = math.radians(60.0 * k + 30.0)
-            by2 = y + 0.155 * math.cos(ang)
-            bz2 = WHEEL_Z + 0.155 * math.sin(ang)
+            by2 = y + 0.178 * math.cos(ang)
+            bz2 = WHEEL_Z + 0.178 * math.sin(ang)
             add_prism_x(parts, 'Wheel_%s_Bolt%d' % (tag, k), 'TrimDark',
-                        side * (outer + 0.034), by2, bz2, 0.026, 0.014, n=6)
+                        side * (outer + 0.034), by2, bz2, 0.028, 0.014, n=6)
 
     return parts
 
@@ -859,9 +849,9 @@ LIVERY_TEXT = [
     # PATROL — крупно на задней боковине над задним колесом
     ('Text_Patrol', 'PATROL', 'LetterWhite', X_SIDE,
      1.68, 1.72, 1.70, 0.42, 0.0, 0.98, 0.045),
-    # NYPD — курсивом на передней двери
-    ('Text_NYPD', 'NYPD', 'LetterWhite', X_SIDE,
-     -1.15, 1.02, 1.00, 0.32, 0.26, 1.0, 0.040),
+    # POLICE — курсивом на передней двери
+    ('Text_POLICE', 'POLICE', 'LetterWhite', X_SIDE,
+     -1.12, 1.12, 1.02, 0.26, 0.22, 0.98, 0.040),
 ]
 
 
@@ -1282,28 +1272,24 @@ def _make_rear_text_mesh(name, text, mat_key, materials, y_plane,
 
 def _add_plate_text(materials, parent=None):
     objs = []
-    # на передке две строки, как в оригинале: NYPD (меньше) над NYCO
+    # POLICE на передней панели (одна строка над решёткой)
     objs.append(_make_front_text_mesh(
-        'FrontText_NYPD', 'NYPD', 'LetterWhite', materials,
-        -2.958, 0.0, 1.163, 0.42, 0.100, shear=0.20, fatten=0.030,
-        space=0.96, parent=parent))
-    objs.append(_make_front_text_mesh(
-        'FrontText_NYCO', 'NYCO', 'LetterWhite', materials,
-        -2.958, 0.0, 1.048, 0.54, 0.120, shear=0.20, fatten=0.032,
+        'FrontText_POLICE', 'POLICE', 'LetterWhite', materials,
+        -3.458, 0.0, 1.130, 0.82, 0.125, shear=0.20, fatten=0.034,
         space=0.96, parent=parent))
     # передний номер
     objs.append(_make_front_text_mesh(
-        'FrontPlateText', 'NYPD', 'PlateInk', materials,
-        -3.088, 0.0, 0.545, 0.28, 0.065, shear=0.08, fatten=0.020,
+        'FrontPlateText', 'POLICE', 'PlateInk', materials,
+        -3.588, 0.0, 0.545, 0.30, 0.055, shear=0.08, fatten=0.016,
         space=0.96, parent=parent))
-    # NYPD на корме
+    # POLICE на корме
     objs.append(_make_rear_text_mesh(
-        'RearText_NYPD', 'NYPD', 'LetterWhite', materials,
-        2.962, 0.0, 1.95, 0.95, 0.28, shear=0.18, fatten=0.040,
+        'RearText_POLICE', 'POLICE', 'LetterWhite', materials,
+        2.962, 0.0, 1.95, 1.34, 0.27, shear=0.18, fatten=0.040,
         space=0.96, parent=parent))
     objs.append(_make_rear_text_mesh(
-        'RearPlateText', 'NYPD', 'PlateInk', materials,
-        2.978, 0.0, 0.92, 0.28, 0.065, shear=0.08, fatten=0.020,
+        'RearPlateText', 'POLICE', 'PlateInk', materials,
+        2.978, 0.0, 0.92, 0.30, 0.055, shear=0.08, fatten=0.016,
         space=0.96, parent=parent))
     return objs
 
