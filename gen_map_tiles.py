@@ -27,7 +27,7 @@ Outputs (next to this script):
     renders/tile_grass__*.png             (per-tile previews)
 
 Style: flat shading, flat colors only, no textures / UV, 1 tile = 1x1 unit,
-XY plane, top Z=0, slab down to Z=-0.10, curb up to +0.055 (<= +0.06), <= 150 tris/tile.
+XY plane, top Z=0, slab down to Z=-0.10, curb up to +0.03 (<= +0.06), <= 150 tris/tile.
 """
 import json
 import math
@@ -46,12 +46,12 @@ SLAB_BOTTOM = -0.10
 MAX_TRI = 150
 RELIEF_MAX = 0.06
 
-# Curb geometry: width 0.10, height 0.055, top bevel 0.02.
+# Curb geometry: width 0.10, height 0.03 (lower profile), top bevel 0.012.
 # Curb ends and outer corners are flush (no end bevels, no corner chamfer)
 # so pieces / frame bends have no notches or extra edges.
 CURB_W = 0.10
-CURB_H = 0.055
-CURB_BEVEL = 0.02
+CURB_H = 0.03
+CURB_BEVEL = 0.012
 COMPOUND_HALF = 1.5  # 3x3 units: slab + continuous curb frame
 
 

@@ -318,12 +318,12 @@
     "slug": "plain_yellow",
     "category": "full",
     "edge_style": "curb",
-    "notes": "Жёлтый бетон: жёлтая плита #D9C35E с бордюром #B3A048; бордюр включается автоматически по соседям",
+    "notes": "Жёлтый бетон: жёлтая плита #C4B263 с бордюром #1F2124; бордюр включается автоматически по соседям",
     "file": "glb/tile_concrete_yellow__full__v01.glb",
     "tri_count": 36,
     "palette": {
-      "base": "#D9C35E",
-      "curb": "#B3A048"
+      "base": "#C4B263",
+      "curb": "#1F2124"
     }
   },
   {
@@ -335,12 +335,12 @@
     "slug": "plain_blue",
     "category": "full",
     "edge_style": "curb",
-    "notes": "Синий бетон: синяя плита #6F9CC6 с бордюром #54799E; бордюр включается автоматически по соседям",
+    "notes": "Синий бетон: синяя плита #6F9CC6 с бордюром #1F2124; бордюр включается автоматически по соседям",
     "file": "glb/tile_concrete_blue__full__v01.glb",
     "tri_count": 36,
     "palette": {
       "base": "#6F9CC6",
-      "curb": "#54799E"
+      "curb": "#1F2124"
     }
   },
   {

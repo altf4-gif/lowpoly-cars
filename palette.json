@@ -27,12 +27,12 @@
     "curb": "#E6E6E1"
   },
   "concrete_yellow": {
-    "base": "#D9C35E",
-    "curb": "#B3A048"
+    "base": "#C4B263",
+    "curb": "#1F2124"
   },
   "concrete_blue": {
     "base": "#6F9CC6",
-    "curb": "#54799E"
+    "curb": "#1F2124"
   },
   "paving": {
     "base": "#C9B99C",
