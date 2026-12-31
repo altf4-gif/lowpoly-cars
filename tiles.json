@@ -1,0 +1,101 @@
+[
+  {
+    "id": "concrete__full__v01",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v01",
+    "slug": "clean_light_stains",
+    "category": "full",
+    "file": "tile_concrete__full__v01.glb",
+    "tri_count": 28,
+    "palette": {
+      "base": "#9AA0A6",
+      "side": "#82888E",
+      "stain": "#868C92",
+      "chip": "#B7BCC1"
+    },
+    "edge_style": "curb",
+    "notes": "Чистый бетон: лёгкие пятна и потёртость"
+  },
+  {
+    "id": "concrete__full__v02",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v02",
+    "slug": "cracks",
+    "category": "full",
+    "file": "tile_concrete__full__v02.glb",
+    "tri_count": 58,
+    "palette": {
+      "base": "#9AA0A6",
+      "side": "#82888E",
+      "seam": "#6F747A",
+      "chip": "#B7BCC1",
+      "stain": "#868C92"
+    },
+    "edge_style": "curb",
+    "notes": "Трещины: магистральная трещина с ответвлениями, сколы и крошка"
+  },
+  {
+    "id": "concrete__full__v03",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v03",
+    "slug": "seams",
+    "category": "full",
+    "file": "tile_concrete__full__v03.glb",
+    "tri_count": 47,
+    "palette": {
+      "base": "#9AA0A6",
+      "side": "#82888E",
+      "seam": "#6F747A",
+      "stain": "#868C92",
+      "chip": "#B7BCC1"
+    },
+    "edge_style": "curb",
+    "notes": "Швы: крестообразный деформационный шов со сколами по кромке"
+  },
+  {
+    "id": "concrete__full__v04",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v04",
+    "slug": "chips",
+    "category": "full",
+    "file": "tile_concrete__full__v04.glb",
+    "tri_count": 52,
+    "palette": {
+      "base": "#9AA0A6",
+      "side": "#82888E",
+      "chip": "#B7BCC1",
+      "seam": "#6F747A",
+      "stain": "#868C92"
+    },
+    "edge_style": "curb",
+    "notes": "Сколы: сколотый угол, выщербины по кромкам, крошка и трещинка"
+  },
+  {
+    "id": "concrete__full__v05",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": null,
+    "variant": "v05",
+    "slug": "weathered_combo",
+    "category": "full",
+    "file": "tile_concrete__full__v05.glb",
+    "tri_count": 69,
+    "palette": {
+      "base": "#9AA0A6",
+      "side": "#82888E",
+      "stain": "#868C92",
+      "seam": "#6F747A",
+      "chip": "#B7BCC1"
+    },
+    "edge_style": "curb",
+    "notes": "Выветренный бетон: пятна, длинная трещина, шов и сколы"
+  }
+]

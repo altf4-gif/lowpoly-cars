@@ -1,0 +1,29 @@
+{
+  "scheme": "flat colors only, no textures, no UV",
+  "grass": {
+    "base": "#4FA33C",
+    "dark": "#3E8530",
+    "light": "#6FC24A",
+    "flower": "#F2D24B"
+  },
+  "asphalt": {
+    "base": "#34373D",
+    "patch": "#2B2E33",
+    "crack": "#1F2125",
+    "line_white": "#E8E8E0",
+    "line_yellow": "#F0C22E"
+  },
+  "concrete": {
+    "base": "#9AA0A6",
+    "seam": "#6F747A",
+    "stain": "#868C92",
+    "side": "#82888E",
+    "chip": "#B7BCC1"
+  },
+  "paving": {
+    "base": "#C9B99C",
+    "alt": "#B7A586",
+    "joint": "#8E826C",
+    "chip": "#A39174"
+  }
+}

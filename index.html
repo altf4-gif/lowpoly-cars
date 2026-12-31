@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Low-poly полицейские машины — галерея</title>
+<title>Low-poly 3D-модели — полицейские машины и бетонные тайлы</title>
 <style>
 :root{
   --bg:#11150f; --bg2:#171c13; --card:#1b2117; --line:#2c3523;
@@ -83,6 +83,8 @@ section.cat[hidden]{display:none}
 .card[hidden]{display:none}
 @keyframes pop{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
 .thumb{position:relative; cursor:zoom-in; background:#0d100b; aspect-ratio:3/2; overflow:hidden}
+.thumb.wide{aspect-ratio:auto}
+.thumb.wide img{object-fit:contain; height:auto}
 .thumb img{width:100%; height:100%; object-fit:cover; display:block; transition:transform .45s ease, filter .3s}
 .thumb:hover img{transform:scale(1.045); filter:brightness(1.06)}
 .ver{
@@ -160,11 +162,12 @@ section.cat[hidden]{display:none}
 <header class="top">
   <div class="top-in">
     <div class="brand">
-      <h1>Low-poly полицейские машины</h1>
-      <span>chamfered low-poly · Blender · рендеры 1200×800</span>
+      <h1>Low-poly 3D-модели</h1>
+      <span>полицейские машины и бетонные тайлы · Blender · рендеры 1200×800</span>
     </div>
     <nav class="chips" id="chips">
-      <button class="chip is-active" data-filter="all" type="button">Все <b>33</b></button>
+      <button class="chip is-active" data-filter="all" type="button">Все <b>40</b></button>
+      <button class="chip" data-filter="tiles" type="button">Бетонные тайлы <b>7</b></button>
       <button class="chip" data-filter="sedan" type="button">Седаны <b>8</b></button>
       <button class="chip" data-filter="suv" type="button">Внедорожники <b>3</b></button>
       <button class="chip" data-filter="pickup" type="button">Пикапы <b>3</b></button>
@@ -182,7 +185,7 @@ section.cat[hidden]{display:none}
 
 <main id="top">
   <div class="hero">
-    <p><strong>Коллекция моделей</strong> в стиле chamfered low-poly для RimWorld (Blender). Рендеры 1200×800, EEVEE, фон #5C8249. Нажмите на картинку — откроется просмотр с перелистыванием (← →, свайпы, Home/End, Esc), фильтр по категориям — в шапке. Кнопка <b>3D ↻</b> (в карточке и в просмотре) открывает объёмную модель: тяните мышью, чтобы вращать, колесо или щипок — приблизить.</p>
+    <p><strong>Коллекция 3D-моделей</strong> в стиле chamfered low-poly (Blender): полицейские машины и бетонные full-тайлы поверхности для карты (1×1, flat colors, без текстур, ≤150 треугольников). Рендеры EEVEE, фон #5C8249. Нажмите на картинку — откроется просмотр с перелистыванием (← →, свайпы, Home/End, Esc), фильтр по категориям — в шапке. Кнопка <b>3D ↻</b> (в карточке и в просмотре) открывает объёмную модель: тяните мышью, чтобы вращать, колесо или щипок — приблизить.</p>
   </div>
 
   <section class="styles" id="styles" aria-label="Стили полицейских машин">
@@ -204,6 +207,103 @@ section.cat[hidden]{display:none}
         <p>Старинный значок старой полиции и ретро-ливрея: машины 1980-х и старше (например, Victoria Police Falcon).</p>
       </div>
     </div>
+  </section>
+
+  <section class="cat" id="cat-tiles" data-cat="tiles">
+  <div class="cat-head"><h2>Бетонные тайлы поверхности — full (map tiles)</h2><span class="count">7</span></div>
+  <div class="grid">
+<article class="card" data-cat="tiles" data-src="tile_concrete__full__v01.png" data-title="v01 — Бетон: чистый, лёгкие пятна и потёртость">
+  <div class="thumb" tabindex="0" role="button" data-open="tile_concrete__full__v01.png" data-src="tile_concrete__full__v01.png" data-title="v01 — Бетон: чистый, лёгкие пятна и потёртость">
+    <img loading="lazy" src="tile_concrete__full__v01.png" alt="Бетонный тайл v01 — чистый бетон с лёгкими пятнами" width="900" height="650">
+    <span class="ver">v01</span>
+  </div>
+  <div class="body">
+    <h3>Бетон · чистый <small>full-тайл, 28 трис</small></h3>
+    <div class="links"><a href="tile_concrete__full__v01.png" class="lnk" data-open="tile_concrete__full__v01.png" data-title="v01 — Бетон: чистый, лёгкие пятна и потёртость">Превью</a>
+      <a class="lnk dl" href="tile_concrete__full__v01.png">PNG</a>
+      <a class="lnk dl" href="tile_concrete__full__v01.glb">GLB</a>
+      <a class="lnk dl" href="tiles.json">JSON</a></div>
+  </div>
+</article>
+<article class="card" data-cat="tiles" data-src="tile_concrete__full__v02.png" data-title="v02 — Бетон: трещины с ответвлениями, сколы и крошка">
+  <div class="thumb" tabindex="0" role="button" data-open="tile_concrete__full__v02.png" data-src="tile_concrete__full__v02.png" data-title="v02 — Бетон: трещины с ответвлениями, сколы и крошка">
+    <img loading="lazy" src="tile_concrete__full__v02.png" alt="Бетонный тайл v02 — трещины с ответвлениями" width="900" height="650">
+    <span class="ver">v02</span>
+  </div>
+  <div class="body">
+    <h3>Бетон · трещины <small>full-тайл, 58 трис</small></h3>
+    <div class="links"><a href="tile_concrete__full__v02.png" class="lnk" data-open="tile_concrete__full__v02.png" data-title="v02 — Бетон: трещины с ответвлениями, сколы и крошка">Превью</a>
+      <a class="lnk dl" href="tile_concrete__full__v02.png">PNG</a>
+      <a class="lnk dl" href="tile_concrete__full__v02.glb">GLB</a>
+      <a class="lnk dl" href="tiles.json">JSON</a></div>
+  </div>
+</article>
+<article class="card" data-cat="tiles" data-src="tile_concrete__full__v03.png" data-title="v03 — Бетон: крестообразный деформационный шов">
+  <div class="thumb" tabindex="0" role="button" data-open="tile_concrete__full__v03.png" data-src="tile_concrete__full__v03.png" data-title="v03 — Бетон: крестообразный деформационный шов">
+    <img loading="lazy" src="tile_concrete__full__v03.png" alt="Бетонный тайл v03 — крестообразный шов" width="900" height="650">
+    <span class="ver">v03</span>
+  </div>
+  <div class="body">
+    <h3>Бетон · швы <small>full-тайл, 47 трис</small></h3>
+    <div class="links"><a href="tile_concrete__full__v03.png" class="lnk" data-open="tile_concrete__full__v03.png" data-title="v03 — Бетон: крестообразный деформационный шов">Превью</a>
+      <a class="lnk dl" href="tile_concrete__full__v03.png">PNG</a>
+      <a class="lnk dl" href="tile_concrete__full__v03.glb">GLB</a>
+      <a class="lnk dl" href="tiles.json">JSON</a></div>
+  </div>
+</article>
+<article class="card" data-cat="tiles" data-src="tile_concrete__full__v04.png" data-title="v04 — Бетон: сколотый угол, выщербины по кромкам, крошка">
+  <div class="thumb" tabindex="0" role="button" data-open="tile_concrete__full__v04.png" data-src="tile_concrete__full__v04.png" data-title="v04 — Бетон: сколотый угол, выщербины по кромкам, крошка">
+    <img loading="lazy" src="tile_concrete__full__v04.png" alt="Бетонный тайл v04 — сколы и крошка" width="900" height="650">
+    <span class="ver">v04</span>
+  </div>
+  <div class="body">
+    <h3>Бетон · сколы <small>full-тайл, 52 трис</small></h3>
+    <div class="links"><a href="tile_concrete__full__v04.png" class="lnk" data-open="tile_concrete__full__v04.png" data-title="v04 — Бетон: сколотый угол, выщербины по кромкам, крошка">Превью</a>
+      <a class="lnk dl" href="tile_concrete__full__v04.png">PNG</a>
+      <a class="lnk dl" href="tile_concrete__full__v04.glb">GLB</a>
+      <a class="lnk dl" href="tiles.json">JSON</a></div>
+  </div>
+</article>
+<article class="card" data-cat="tiles" data-src="tile_concrete__full__v05.png" data-title="v05 — Бетон: выветренный, пятна, трещина, шов и сколы">
+  <div class="thumb" tabindex="0" role="button" data-open="tile_concrete__full__v05.png" data-src="tile_concrete__full__v05.png" data-title="v05 — Бетон: выветренный, пятна, трещина, шов и сколы">
+    <img loading="lazy" src="tile_concrete__full__v05.png" alt="Бетонный тайл v05 — выветренный бетон" width="900" height="650">
+    <span class="ver">v05</span>
+  </div>
+  <div class="body">
+    <h3>Бетон · выветренный <small>full-тайл, 69 трис</small></h3>
+    <div class="links"><a href="tile_concrete__full__v05.png" class="lnk" data-open="tile_concrete__full__v05.png" data-title="v05 — Бетон: выветренный, пятна, трещина, шов и сколы">Превью</a>
+      <a class="lnk dl" href="tile_concrete__full__v05.png">PNG</a>
+      <a class="lnk dl" href="tile_concrete__full__v05.glb">GLB</a>
+      <a class="lnk dl" href="tiles.json">JSON</a></div>
+  </div>
+</article>
+<article class="card" data-cat="tiles" data-src="concrete_preview_angle.png" data-title="Лист превью — бетонные тайлы v01–v05 под углом">
+  <div class="thumb wide" tabindex="0" role="button" data-open="concrete_preview_angle.png" data-src="concrete_preview_angle.png" data-title="Лист превью — бетонные тайлы v01–v05 под углом">
+    <img loading="lazy" src="concrete_preview_angle.png" alt="Лист превью бетонных тайлов под углом" width="1900" height="800">
+    <span class="ver">лист</span>
+  </div>
+  <div class="body">
+    <h3>Превью-лист <small>бетон v01–v05, ракурс</small></h3>
+    <div class="links"><a href="concrete_preview_angle.png" class="lnk" data-open="concrete_preview_angle.png" data-title="Лист превью — бетонные тайлы v01–v05 под углом">Превью</a>
+      <a class="lnk dl" href="concrete_preview_angle.png">PNG</a>
+      <a class="lnk dl" href="gen_map_tiles.py">Скрипт</a>
+      <a class="lnk dl" href="palette.json">Палитра JSON</a></div>
+  </div>
+</article>
+<article class="card" data-cat="tiles" data-src="concrete_preview_top.png" data-title="Лист превью — бетонные тайлы v01–v05 сверху">
+  <div class="thumb wide" tabindex="0" role="button" data-open="concrete_preview_top.png" data-src="concrete_preview_top.png" data-title="Лист превью — бетонные тайлы v01–v05 сверху">
+    <img loading="lazy" src="concrete_preview_top.png" alt="Лист превью бетонных тайлов сверху" width="1900" height="560">
+    <span class="ver">лист</span>
+  </div>
+  <div class="body">
+    <h3>Превью-лист <small>бетон v01–v05, сверху</small></h3>
+    <div class="links"><a href="concrete_preview_top.png" class="lnk" data-open="concrete_preview_top.png" data-title="Лист превью — бетонные тайлы v01–v05 сверху">Превью</a>
+      <a class="lnk dl" href="concrete_preview_top.png">PNG</a>
+      <a class="lnk dl" href="gen_map_tiles.py">Скрипт</a>
+      <a class="lnk dl" href="tiles.json">JSON</a></div>
+  </div>
+</article>
+  </div>
   </section>
 
   <section class="cat" id="cat-sedan" data-cat="sedan">
@@ -834,8 +934,8 @@ section.cat[hidden]{display:none}
 
 <button class="totop" id="totop" type="button" aria-label="Наверх">&#8593;</button>
 
-<script src="models_data.js"></script>
-<script src="glb-viewer.js"></script>
+<script src="models_data.js?v=2"></script>
+<script src="glb-viewer.js?v=2"></script>
 <script>
 (function(){
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

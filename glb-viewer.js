@@ -286,10 +286,10 @@
 
   var GND_VS = [
     'attribute vec2 aXZ;',
-    'uniform mat4 uVP; uniform vec3 uCenter;',
+    'uniform mat4 uVP; uniform vec3 uCenter; uniform float uGroundY;',
     'varying vec3 vPos;',
     'void main(){',
-    '  vPos = vec3(uCenter.x + aXZ.x, 0.0, uCenter.z + aXZ.y);',
+    '  vPos = vec3(uCenter.x + aXZ.x, uGroundY, uCenter.z + aXZ.y);',
     '  gl_Position = uVP * vec4(vPos, 1.0);',
     '}'
   ].join('\n');
@@ -455,7 +455,8 @@
     locGnd = {
       aXZ: gl.getAttribLocation(glGnd, 'aXZ'), uVP: gl.getUniformLocation(glGnd, 'uVP'),
       uCenterXZ: gl.getUniformLocation(glGnd, 'uCenterXZ'), uRad: gl.getUniformLocation(glGnd, 'uRad'),
-      uExt: gl.getUniformLocation(glGnd, 'uExt'), uBg: gl.getUniformLocation(glGnd, 'uBg')
+      uExt: gl.getUniformLocation(glGnd, 'uExt'), uBg: gl.getUniformLocation(glGnd, 'uBg'),
+      uGroundY: gl.getUniformLocation(glGnd, 'uGroundY')
     };
     glBuf = { vbo: gl.createBuffer(), ibo: gl.createBuffer(), quad: gl.createBuffer() };
     return true;
@@ -594,6 +595,7 @@
     gl.uniform2f(locGnd.uRad, Math.min(Math.max(m.hx * 1.18, m.radius * 0.45), m.radius * 0.95), Math.min(Math.max(m.hz * 1.12, m.radius * 0.55), m.radius * 0.95));
     gl.uniform1f(locGnd.uExt, E);
     gl.uniform3f(locGnd.uBg, BG[0], BG[1], BG[2]);
+    gl.uniform1f(locGnd.uGroundY, m.yMin - Math.max(0.0005, m.radius * 0.0006));
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.disableVertexAttribArray(locGnd.aXZ);
 
