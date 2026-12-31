@@ -512,13 +512,13 @@ def add_arch_flare(parts, name, mat, side, axle_y, x_in=0.915, x_out=0.948,
 # Фюзеляж-лофт по 8-точечным сечениям: (y, zb, wb, zm, wm, zl, wl, zt, wt).
 # Нос = -Y, хвост = +Y; верхние точки сечений 1..3 копланарны (лобовое стекло).
 HELI_STATIONS = [
-    (-4.62, 1.16, 0.22, 1.26, 0.46, 1.46, 0.42, 1.60, 0.20),   # 0 носок (скруглённый)
-    (-4.55, 1.06, 0.46, 1.21, 0.74, 1.49, 0.70, 1.71, 0.38),   # 1 носок-2
-    (-4.46, 0.99, 0.64, 1.18, 0.92, 1.525, 0.90, 1.775, 0.50), # 2 нос
-    (-4.35, 0.95, 0.72, 1.16, 1.02, 1.55, 1.00, 1.82, 0.56),   # 3 база лобового (плоскость)
-    (-3.75, 0.86, 0.98, 1.12, 1.42, 1.72, 1.34, 2.042, 0.754), # 4 низ лобового (плоскость)
-    (-3.40, 0.85, 1.04, 1.11, 1.51, 1.76, 1.45, 2.171, 0.867), # 5 середина лобового (плоскость)
-    (-3.05, 0.84, 1.10, 1.10, 1.60, 1.80, 1.56, 2.30, 0.98),   # 6 кабина перед
+    (-4.62, 1.14, 0.20, 1.25, 0.44, 1.38, 0.40, 1.44, 0.18),   # 0 носок (скруглённый)
+    (-4.55, 1.05, 0.44, 1.20, 0.72, 1.43, 0.68, 1.50, 0.34),   # 1 носок-2
+    (-4.46, 0.99, 0.62, 1.17, 0.90, 1.46, 0.88, 1.53, 0.46),   # 2 нос
+    (-4.35, 0.95, 0.74, 1.14, 1.04, 1.48, 1.00, 1.54, 0.62),   # 3 низ лобового (плоскость, 43°)
+    (-4.07, 0.9138, 0.8586, 1.1268, 1.2245, 1.5854, 1.1845, 1.8035, 0.7386), # 4 лобовое (плоскость)
+    (-3.78, 0.8762, 0.9814, 1.1132, 1.4155, 1.6946, 1.3755, 2.0765, 0.8614), # 5 лобовое (плоскость)
+    (-3.50, 0.84, 1.10, 1.10, 1.60, 1.80, 1.56, 2.34, 0.98),   # 6 верх лобового / перед крыши
     (-1.75, 0.84, 1.12, 1.10, 1.60, 1.80, 1.56, 2.33, 0.98),   # 7 кабина середина
     (-0.70, 0.88, 1.06, 1.10, 1.60, 1.80, 1.56, 2.37, 0.90),   # 8 кабина зад
     ( 0.25, 1.00, 0.86, 1.20, 1.26, 1.88, 1.14, 2.56, 0.70),   # 9 капот двигателя
@@ -538,7 +538,7 @@ def _station_idx(y_target):
 
 
 ST_WS_BASE = _station_idx(-4.35)    # низ лобового стекла
-ST_WS_TOP = _station_idx(-3.05)     # верх лобового / перед кабины
+ST_WS_TOP = _station_idx(-3.50)     # верх лобового / перед кабины
 ST_CAB_MID = _station_idx(-1.75)    # середина кабины
 ST_CAB_REAR = _station_idx(-0.70)   # зад кабины
 
@@ -635,6 +635,43 @@ def _heli_side_glass(parts, sname, side, i0, i1, t_lo, t_hi, s0=0.10, s1=0.90):
                       s0, s1, 0.0, t_hi, hint, offset=0.008)
 
 
+def _heli_cone_glass(parts, sname, side, i0, i1, t_lo, t_hi, s0=0.0, s1=1.0,
+                     offset=0.012):
+    """Стекло на боковине лобового конуса (грани k=2 снизу и k=3 сверху).
+    Строится треугольниками по диагонали лофта («низ спереди -> верх сзади»)
+    и смещается по нормали каждого треугольника: непланарная грань конуса
+    не режет стекло накладкой кузова."""
+    y0, zb0, wb0, zm0, wm0, zl0, wl0, zt0, wt0 = HELI_STATIONS[i0]
+    y1, zb1, wb1, zm1, wm1, zl1, wl1, zt1, wt1 = HELI_STATIONS[i1]
+    hint = (side, 0.0, 0.25)
+    strips = [
+        ((side * wm0 / 2.0, y0, zm0), (side * wm1 / 2.0, y1, zm1),
+         (side * wl0 / 2.0, y0, zl0), (side * wl1 / 2.0, y1, zl1), t_lo, 1.0, 'Low'),
+        ((side * wl0 / 2.0, y0, zl0), (side * wl1 / 2.0, y1, zl1),
+         (side * wt0 / 2.0, y0, zt0), (side * wt1 / 2.0, y1, zt1), 0.0, t_hi, 'Up'),
+    ]
+    for bl, br, tl, tr, t0, t1, tag in strips:
+        c = [_quad_pt(bl, br, tl, tr, s0, t0), _quad_pt(bl, br, tl, tr, s1, t0),
+             _quad_pt(bl, br, tl, tr, s1, t1), _quad_pt(bl, br, tl, tr, s0, t1)]
+        verts, faces = [], []
+        for tri in ((0, 3, 2), (0, 2, 1)):
+            a, b, cc = c[tri[0]], c[tri[1]], c[tri[2]]
+            ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+            vx, vy, vz = cc[0] - a[0], cc[1] - a[1], cc[2] - a[2]
+            nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+            nl = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+            nx, ny, nz = nx / nl, ny / nl, nz / nl
+            if nx * hint[0] + ny * hint[1] + nz * hint[2] < 0.0:
+                nx, ny, nz = -nx, -ny, -nz
+            base = len(verts)
+            for pt in (a, b, cc):
+                verts.append((pt[0] + nx * offset, pt[1] + ny * offset,
+                              pt[2] + nz * offset))
+            faces.append((base, base + 1, base + 2))
+        _add_part(parts, 'ConeGlass_%s_%s_%s' % (sname, tag, 'L' if side > 0 else 'R'),
+                  'GlassHeli', verts, faces, closed=False)
+
+
 def build_car_parts():
     parts = []
 
@@ -691,26 +728,31 @@ def build_car_parts():
         add_beam(parts, 'WiperBlade_' + tag_w, 'TrimDark',
                  ws_p(se, 0.045, 0.030), ws_p(se, 0.330, 0.030), 0.026)
 
-    # --- боковые окна кабины (дверные и задние) на обе стороны ---
+    # --- боковые окна кабины на обе стороны: панорамная «будка» AS350 —
+    # боковины лобового конуса (заворот стекла), большие дверные и задние окна ---
     for side, sname in ((1.0, 'L'), (-1.0, 'R')):
+        for j in range(ST_WS_BASE, ST_WS_TOP):
+            _heli_cone_glass(parts, sname, side, j, j + 1, 0.34, 0.84,
+                             0.24 if j == ST_WS_BASE else 0.0,
+                             0.92 if j == ST_WS_TOP - 1 else 1.0)
         _heli_side_glass(parts, sname, side, ST_WS_TOP, ST_CAB_MID,
-                         0.55, 0.85, 0.06, 0.94)
+                         0.56, 0.94, 0.05, 0.95)
         _heli_side_glass(parts, sname, side, ST_CAB_MID, ST_CAB_REAR,
-                         0.58, 0.80, 0.08, 0.92)
+                         0.56, 0.92, 0.10, 0.90)
 
     # --- свет на носу: стальная оправа + плафон ---
-    add_box(parts, 'NoseLightBezel', 'FrameSteel', (0.0, -4.590, 1.335),
+    add_box(parts, 'NoseLightBezel', 'FrameSteel', (0.0, -4.625, 1.335),
             (0.20, 0.05, 0.13), bevel=0.006)
-    add_box(parts, 'NoseLight', 'LetterWhite', (0.0, -4.622, 1.335),
+    add_box(parts, 'NoseLight', 'LetterWhite', (0.0, -4.655, 1.335),
             (0.15, 0.03, 0.09), bevel=0.004)
 
     # --- детали передней части крыши: обтекатель мачты, воздухозаборник,
     # ПВД (трубка Пито), штыревая антенна ---
     add_box(parts, 'MastFairing', 'BodyNavy', (0.0, MAST_Y, 2.385),
             (0.50, 0.74, 0.19), bevel=0.05)
-    add_box(parts, 'AirIntake', 'BodyNavy', (0.0, -1.04, 2.49),
+    add_box(parts, 'AirIntake', 'BodyNavy', (0.0, -1.04, 2.44),
             (0.46, 0.42, 0.17), bevel=0.035)
-    add_box(parts, 'AirIntake_Mouth', 'IntakeDark', (0.0, -1.238, 2.50),
+    add_box(parts, 'AirIntake_Mouth', 'IntakeDark', (0.0, -1.238, 2.45),
             (0.34, 0.035, 0.10), bevel=0.010)
     add_beam(parts, 'Pitot_Post', 'FrameSteel',
              (-0.27, -2.90, 2.300), (-0.27, -2.90, 2.425), 0.036)
