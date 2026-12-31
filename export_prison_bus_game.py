@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """Экспорт бронированного тюремного автобуса (Prison Bus, v14) как
 game-ready модели: иерархия с отдельными колёсами-осями (вращение + поворот
 передних), зацикленной анимацией вращения колёс и надписями ливреи
@@ -88,6 +88,7 @@ for part in PARTS:
 
 # надписи ливреи (PRISON BUS / DEPARTMENT OF CORRECTIONS на бортах, POLICE спереди) — меши из шрифта
 ns['_add_livery'](materials, parent=body)
+ns['_add_rear_text'](materials, parent=body)
 
 # --- анимация «WheelsSpin»: колёса крутятся вокруг оси X, 1 оборот за 24 кадра ---
 for tag, wheel in wheel_nodes.items():

@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """
 Low-poly бронированный тюремный автобус (Prison Bus / Police) — v14.
 направленный свет сверху-слева, холодные тени, резкая тень, оливковый фон
@@ -827,7 +827,9 @@ def build_car_parts():
         add_box(parts, 'MirrorGlass_' + tag, 'MirrorGlass',
                 (side * 1.53, -5.128, 2.30), (0.094, 0.008, 0.490), bevel=0.004)
 
-    # --- корма: красные/янтарные фонари, тяжёлый бампер, номер ---
+    # --- корма: двустворчатая аварийная дверь с зарешеченными окнами,
+    #     блоки фонарей в тёмных корпусах, тяжёлый бампер со ступенькой,
+    #     номер, буксирная проушина, выхлоп и брызговики ---
     add_box(parts, 'RearBumper', 'SideTrim', (0.0, 5.42, 0.66),
             (2.32, 0.20, 0.38), bevel=0.028)
 
@@ -835,19 +837,108 @@ def build_car_parts():
         pts = [(x, 5.34 + offset, z) for (x, z) in pts_xz]
         add_flat_quad(parts, name, mat, pts, (0.0, 1.0, 0.0))
 
+    def rear_polys(name, mat, polys, offset=0.006):
+        """Несколько плоских полигонов на кормовой стенке (лицом +Y)."""
+        verts, faces = [], []
+        y = 5.34 + offset
+        for pts_xz in polys:
+            pts = [(x, y, z) for (x, z) in pts_xz]
+            if _newell_orient(pts, (0.0, 1.0, 0.0)) < 0.0:
+                pts = list(reversed(pts))
+            b = len(verts)
+            verts += pts
+            faces.append(tuple(range(b, b + len(pts))))
+        _add_part(parts, name, mat, verts, faces, closed=False)
+
+    def xz_rect(x0, z0, x1, z1):
+        return [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+
+    def rear_barred_window(name, x0, x1, z0, z1, nv=2, nh=4,
+                           fw=0.030, bw=0.022):
+        rear_polys(name + '_Frame', 'WinFrame', [
+            xz_rect(x0, z0, x1, z0 + fw), xz_rect(x0, z1 - fw, x1, z1),
+            xz_rect(x0, z0, x0 + fw, z1), xz_rect(x1 - fw, z0, x1, z1),
+        ], offset=0.012)
+        rear_polys(name + '_Glass', 'GlassRear', [
+            xz_rect(x0 + fw, z0 + fw, x1 - fw, z1 - fw)], offset=0.009)
+        bars = []
+        for k in range(nv):
+            bx = x0 + fw + (k + 1) * (x1 - x0 - 2.0 * fw) / float(nv + 1)
+            bars.append(xz_rect(bx - bw * 0.5, z0 + fw, bx + bw * 0.5, z1 - fw))
+        for k in range(nh):
+            bz = z0 + fw + (k + 1) * (z1 - z0 - 2.0 * fw) / float(nh + 1)
+            bars.append(xz_rect(x0 + fw, bz - bw * 0.5, x1 - fw, bz + bw * 0.5))
+        rear_polys(name + '_Bars', 'WinFrame', bars, offset=0.016)
+
+    # створки аварийной двери: светлая рама, полотна, тёмный шов, отбойники
+    rear_polys('RearDoorFrame', 'WinFrame', [
+        xz_rect(-0.74, 1.30, 0.74, 1.355), xz_rect(-0.74, 2.665, 0.74, 2.72),
+        xz_rect(-0.74, 1.355, -0.685, 2.665), xz_rect(0.685, 1.355, 0.74, 2.665),
+    ], offset=0.014)
+    rear_polys('RearDoorLeaf_L', 'CompPanel', [
+        xz_rect(-0.680, 1.36, -0.008, 2.66)], offset=0.010)
+    rear_polys('RearDoorLeaf_R', 'CompPanel', [
+        xz_rect(0.008, 1.36, 0.680, 2.66)], offset=0.010)
+    rear_polys('RearDoorSeam', 'TrimDark', [
+        xz_rect(-0.012, 1.36, 0.012, 2.66)], offset=0.012)
+    rear_polys('RearDoorKick', 'SideTrim', [
+        xz_rect(-0.640, 1.40, -0.050, 1.56),
+        xz_rect(0.050, 1.40, 0.640, 1.56)], offset=0.012)
+    rear_barred_window('RearDoorWindow_L', -0.620, -0.080, 2.06, 2.60)
+    rear_barred_window('RearDoorWindow_R', 0.080, 0.620, 2.06, 2.60)
+    # петли на наружных кромках, вертикальные тяги и ручка-запор по центру
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        rear_panel('Taillight_' + tag, 'TailRed', [
-            (side * 0.74, 1.28), (side * 1.04, 1.28),
-            (side * 1.04, 1.48), (side * 0.74, 1.48),
-        ], offset=0.010)
-        rear_panel('RearAmber_' + tag, 'Amber', [
-            (side * 0.74, 1.14), (side * 1.04, 1.14),
-            (side * 1.04, 1.24), (side * 0.74, 1.24),
-        ], offset=0.010)
+        for k, hz in enumerate((1.58, 2.01, 2.44)):
+            add_box(parts, 'RearDoorHinge_%s_%d' % (tag, k), 'TrimDark',
+                    (side * 0.712, 5.356, hz), (0.075, 0.034, 0.120),
+                    bevel=0.008)
+        add_box(parts, 'RearDoorRod_' + tag, 'TrimDark',
+                (side * 0.058, 5.356, 1.70), (0.030, 0.028, 0.62),
+                bevel=0.006)
+    add_box(parts, 'RearDoorHandle', 'ChromeTrim',
+            (0.0, 5.366, 1.86), (0.46, 0.030, 0.055), bevel=0.010)
+    add_box(parts, 'RearDoorLatch', 'TrimDark',
+            (0.0, 5.378, 1.86), (0.10, 0.030, 0.12), bevel=0.008)
+
+    # фонари: тёмный корпус + красный/янтарный/белый/красный сегменты
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'TailHousing_' + tag, 'TrimDark',
+                (side * 0.95, 5.352, 1.42), (0.32, 0.036, 0.64),
+                bevel=0.012)
+        for lname, lmat, lz0, lz1 in (
+                ('Taillight_' + tag, 'TailRed', 1.53, 1.70),
+                ('RearAmber_' + tag, 'Amber', 1.37, 1.45),
+                ('RearReverse_' + tag, 'LightWhite', 1.25, 1.32),
+                ('RearMarker_' + tag, 'TailRed', 1.14, 1.20)):
+            rear_panel(lname, lmat, xz_rect(side * 0.95 - 0.12, lz0,
+                                            side * 0.95 + 0.12, lz1),
+                       offset=0.034)
+        rear_panel('RearClearance_' + tag, 'Amber',
+                   xz_rect(side * 0.92 - 0.08, 2.83, side * 0.92 + 0.08, 2.89),
+                   offset=0.008)
+
+    # номер, ступенька и отражатели на бампере, буксирная проушина, выхлоп
     add_box(parts, 'RearPlateFrame', 'TrimDark', (0.0, 5.356, 1.16),
             (0.56, 0.020, 0.24), bevel=0.006)
     add_box(parts, 'RearPlate', 'PlateWhite', (0.0, 5.366, 1.16),
             (0.50, 0.012, 0.19), bevel=0.004)
+    add_box(parts, 'RearStep', 'SideTrim', (0.0, 5.43, 0.862),
+            (0.92, 0.19, 0.030), bevel=0.008)
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        rear_panel('BumperReflector_' + tag, 'TailRed',
+                   xz_rect(side * 0.88 - 0.12, 0.60, side * 0.88 + 0.12, 0.72),
+                   offset=0.188)
+    add_box(parts, 'RearTowHitch', 'SideTrim', (0.0, 5.50, 0.42),
+            (0.18, 0.18, 0.12), bevel=0.012)
+    add_box(parts, 'RearTowPin', 'ChromeTrim', (0.0, 5.56, 0.42),
+            (0.045, 0.045, 0.18), bevel=0.006)
+    add_box(parts, 'ExhaustPipe', 'TrimDark', (0.66, 5.46, 0.40),
+            (0.10, 0.40, 0.10), bevel=0.012)
+    add_box(parts, 'ExhaustTip', 'ChromeTrim', (0.66, 5.665, 0.40),
+            (0.12, 0.03, 0.12), bevel=0.006)
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'Mudflap_' + tag, 'TrimDark',
+                (side * 1.09, 3.71, 0.42), (0.34, 0.035, 0.50), bevel=0.008)
 
     # --- колёса: 6-гранные призмы; светлый серебристый диск + тёмное кольцо
     #     + хром-колпак; низ шин на Z=0 ---
@@ -1249,6 +1340,81 @@ def _add_plate_text(materials, parent=None):
     return objs
 
 
+def _make_rear_text_mesh(name, text, mat_key, materials, y_plane,
+                         x_center, z_center, target_w, target_h,
+                         shear=0.0, fatten=0.012, space=1.0, parent=None):
+    """Надпись на кормовой плоскости (лицом к +Y): строка читается слева
+    направо при взгляде сзади (направление строки = -X)."""
+    cu = bpy.data.curves.new(name, 'FONT')
+    cu.body = text
+    cu.size = 1.0
+    cu.shear = shear
+    cu.offset = fatten
+    cu.space_character = space
+    cu.extrude = 0.0
+    cu.align_x = 'LEFT'
+    cu.align_y = 'BOTTOM_BASELINE'
+    try:
+        cu.resolution_u = 4
+    except Exception:
+        pass
+    obj = bpy.data.objects.new(name, cu)
+    bpy.context.scene.collection.objects.link(obj)
+
+    for o in list(bpy.context.selected_objects):
+        o.select_set(False)
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target='MESH')
+    obj = bpy.context.view_layer.objects.active
+
+    vs = obj.data.vertices
+    min_x = min(v.co.x for v in vs)
+    max_x = max(v.co.x for v in vs)
+    min_y = min(v.co.y for v in vs)
+    max_y = max(v.co.y for v in vs)
+    sx = target_w / max(1e-6, (max_x - min_x))
+    sy = target_h / max(1e-6, (max_y - min_y))
+    mx = (min_x + max_x) / 2.0
+
+    ex = (-1.0, 0.0, 0.0)
+    ey = (0.0, 0.0, 1.0)
+    ez = (0.0, 1.0, 0.0)
+    origin = (x_center, y_plane, z_center - target_h / 2.0)
+    m = mathutils.Matrix((
+        (ex[0], ey[0], ez[0], origin[0]),
+        (ex[1], ey[1], ez[1], origin[1]),
+        (ex[2], ey[2], ez[2], origin[2]),
+        (0.0, 0.0, 0.0, 1.0),
+    ))
+    local = mathutils.Matrix.Translation((-mx, -min_y, 0.0))
+    scale = mathutils.Matrix.Diagonal((sx, sy, 1.0, 1.0))
+    obj.matrix_world = m @ scale @ local
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+    obj.data.materials.append(materials[mat_key])
+    for poly in obj.data.polygons:
+        poly.use_smooth = False
+    try:
+        obj.visible_shadow = False
+    except Exception:
+        pass
+    if parent is not None:
+        obj.parent = parent
+    return obj
+
+
+def _add_rear_text(materials, parent=None):
+    objs = []
+    objs.append(_make_rear_text_mesh(
+        'Text_Police_Rear', 'POLICE', 'LetterLt', materials,
+        5.356, 0.0, 2.845, 1.10, 0.150, space=0.96, fatten=0.028,
+        parent=parent))
+    return objs
+
+
 def _setup_world(scene):
     world = bpy.data.worlds.new('World')
     world.use_nodes = True
@@ -1391,6 +1557,7 @@ def build_scene():
 
     _add_livery(materials)
     _add_plate_text(materials)
+    _add_rear_text(materials)
 
     _setup_sun(scene, target)
     _setup_camera(scene, target, ortho, to_cam)
