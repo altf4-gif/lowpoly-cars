@@ -3,7 +3,7 @@
 Стиль POLICE: эмблема-щит (золотая окантовка, тёмно-синее поле, золотой
 круг с тёмно-синей пятиконечной звездой).
 
-Белый капотный тягач-эвакуатор по референсу: синяя полоса и синие надписи
+Чёрный капотный тягач-эвакуатор по референсу: белая полоса и белые надписи
 POLICE на двери кабины, борту кузова, корме и номерах, эмблема POLICE на
 двери и решётке, чёрный тяжёлый
 бампер с трубчатым отбойником-кенгурятником, чёрные решётка и расширенные
@@ -579,20 +579,20 @@ def _shield_pts(cy, cz, w, h, dz=0.0):
     ]
 
 
-def add_badge(parts, name, side, x_plane, cy, cz, w, h, off=0.008):
+def add_badge(parts, name, side, x_plane, cy, cz, w, h, off=0.005):
     """Эмблема POLICE (стиль POLICE) накладкой на боковине: золотой щит,
     тёмно-синее поле, золотой круг с тёмно-синей пятиконечной звездой."""
     add_flat_yz_poly(parts, name + '_Rim', 'BadgeGold', side,
                      _shield_pts(cy, cz, w, h), lambda z: x_plane, offset=off)
     add_flat_yz_poly(parts, name + '_Field', 'BadgeNavy', side,
                      _shield_pts(cy, cz, w * 0.80, h * 0.84, dz=-h * 0.02),
-                     lambda z: x_plane, offset=off + 0.003)
+                     lambda z: x_plane, offset=off + 0.0015)
     add_flat_yz_poly(parts, name + '_Seal', 'BadgeGold', side,
                      _circle_pts(cy, cz - h * 0.02, w * 0.30, 10),
-                     lambda z: x_plane, offset=off + 0.006)
+                     lambda z: x_plane, offset=off + 0.003)
     add_flat_yz_poly(parts, name + '_Core', 'BadgeNavy', side,
                      _star_pts(cy, cz - h * 0.02, w * 0.22, 5, inner=0.45),
-                     lambda z: x_plane, offset=off + 0.009)
+                     lambda z: x_plane, offset=off + 0.0045)
 
 
 def add_front_badge(parts, name, y_plane, cx, cz, w, h):
@@ -709,15 +709,15 @@ def build_car_parts():
     H = 1.08
 
     # ---------------------------------------------------------------- кузов
-    add_loft(parts, 'Hood', 'BodyWhite', HOOD_STATIONS, bevel=0.022)
-    add_loft(parts, 'Cab', 'BodyWhite', CAB_STATIONS, bevel=0.022)
+    add_loft(parts, 'Hood', 'BodyBlack', HOOD_STATIONS, bevel=0.022)
+    add_loft(parts, 'Cab', 'BodyBlack', CAB_STATIONS, bevel=0.022)
 
     # кузов-платформа: нижняя тумба + борта + настил + задний борт
-    add_box(parts, 'BedTub', 'BodyWhite', (0.0, 1.28, 0.91), (2.16, 4.44, 0.38), bevel=0.03)
+    add_box(parts, 'BedTub', 'BodyBlack', (0.0, 1.28, 0.91), (2.16, 4.44, 0.38), bevel=0.03)
     add_box(parts, 'BedDeck', 'SteelDark', (0.0, 1.24, 1.115), (1.88, 4.30, 0.05), bevel=0.01)
-    add_box(parts, 'Tailgate', 'BodyWhite', (0.0, 3.43, 1.29), (1.88, 0.12, 0.38), bevel=0.02)
+    add_box(parts, 'Tailgate', 'BodyBlack', (0.0, 3.43, 1.29), (1.88, 0.12, 0.38), bevel=0.02)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_box(parts, 'BedSide_' + tag, 'BodyWhite', (side * 1.01, 1.26, 1.29), (0.14, 4.40, 0.38), bevel=0.025)
+        add_box(parts, 'BedSide_' + tag, 'BodyBlack', (side * 1.01, 1.26, 1.29), (0.14, 4.40, 0.38), bevel=0.025)
         add_box(parts, 'BedRail_' + tag, 'TrimDark', (side * 1.01, 1.26, 1.505), (0.17, 4.42, 0.05), bevel=0.01)
 
     # ---------------------------------------------------------------- рама и мосты
@@ -845,10 +845,10 @@ def build_car_parts():
         add_box(parts, 'StepBrR_' + tag, 'TrimDark', (side * 1.09, -1.06, 0.60), (0.08, 0.06, 0.18))
 
         # синяя полоса: капот + кабина + кузов
-        add_flat_yz_poly(parts, 'StripeHood_' + tag, 'PoliceBlue', side,
+        add_flat_yz_poly(parts, 'StripeHood_' + tag, 'LetterWhite', side,
                          [(-3.46, 1.10), (-2.08, 1.10), (-2.08, 1.24), (-3.46, 1.24)],
                          lambda z: 1.006, offset=0.008)
-        add_flat_yz_poly(parts, 'StripeBody_' + tag, 'PoliceBlue', side,
+        add_flat_yz_poly(parts, 'StripeBody_' + tag, 'LetterWhite', side,
                          [(-2.10, 1.14), (3.44, 1.14), (3.44, 1.28), (-2.10, 1.28)],
                          lambda z: CAB_HW, offset=0.008)
 
@@ -862,8 +862,8 @@ def build_car_parts():
                        1.02, 1.30, WHEEL_Z, 0.68, 0.84,
                        angles=(20.0, 45.0, 70.0, 110.0, 135.0, 160.0))
 
-        # эмблема POLICE на двери и швы/ручки ящиков кузова
-        add_badge(parts, 'DoorBadge_' + tag, side, CAB_HW, -1.02, 1.48, 0.17, 0.21)
+        # эмблема POLICE на двери (справа от надписи, внутри швов двери) и швы/ручки ящиков кузова
+        add_badge(parts, 'DoorBadge_' + tag, side, CAB_HW, -1.29, 1.40, 0.16, 0.20)
         for i, sy in enumerate((-0.16, 0.42)):
             add_flat_yz_poly(parts, 'BedSeam_%s_%d' % (tag, i), 'TrimDark', side,
                              [(sy, 1.31), (sy + 0.035, 1.31), (sy + 0.035, 1.47), (sy, 1.47)],
@@ -890,9 +890,9 @@ def build_car_parts():
     add_prism_x(parts, 'WinchDrum', 'SteelDark', 0.0, 0.56, 1.44, 0.11, 0.36, n=10)
 
     # белая стрела (наклонная балка) + тёмный телескоп на конце
-    add_beam(parts, 'Boom', 'BodyWhite', 0.72, 1.38, 2.42, 2.84, 0.17, 0.17, bevel=0.03)
+    add_beam(parts, 'Boom', 'BodyBlack', 0.72, 1.38, 2.42, 2.84, 0.17, 0.17, bevel=0.03)
     add_beam(parts, 'BoomTip', 'SteelDark', 2.06, 2.53, 2.50, 2.91, 0.11, 0.11, bevel=0.02)
-    add_beam(parts, 'BoomStripe', 'PoliceBlue', 0.80, 1.57, 1.60, 2.26, 0.176, 0.045, bevel=0.0)
+    add_beam(parts, 'BoomStripe', 'LetterWhite', 0.80, 1.57, 1.60, 2.26, 0.176, 0.045, bevel=0.0)
     add_prism_x(parts, 'BoomPulley', 'SteelDark', 0.0, 2.40, 2.83, 0.15, 0.14, n=10)
     add_prism_x(parts, 'BoomPulleyHub', 'ChromeTrim', 0.0, 2.40, 2.83, 0.06, 0.20, n=8)
 
@@ -945,11 +945,11 @@ PARTS = build_car_parts()
 # ширина, высота, наклон, интервал, жирность).
 X_SIDE = CX_BOX + 0.018
 LIVERY_TEXT = [
-    # POLICE крупно на двери кабины
-    ('Text_PoliceDoor', 'POLICE', 'PoliceBlue', CAB_SIDE,
-     -1.51, 1.32, 0.76, 0.18, 0.0, 1.0, 0.032),
+    # POLICE крупно на двери кабины (передняя часть двери, впереди значка)
+    ('Text_PoliceDoor', 'POLICE', 'LetterWhite', CAB_SIDE,
+     -1.69, 1.32, 0.58, 0.15, 0.0, 1.0, 0.028),
     # POLICE на борту кузова
-    ('Text_PoliceBed', 'POLICE', 'PoliceBlue', X_SIDE,
+    ('Text_PoliceBed', 'POLICE', 'LetterWhite', X_SIDE,
      -0.55, 1.32, 0.74, 0.135, 0.0, 1.0, 0.028),
 ]
 
@@ -1486,7 +1486,7 @@ def _add_plate_text(materials, parent=None):
     objs = []
     # POLICE на заднем борту (синий)
     objs.append(_make_rear_text_mesh(
-        'RearText_Police', 'POLICE', 'PoliceBlue', materials,
+        'RearText_Police', 'POLICE', 'LetterWhite', materials,
         BOX_Y1 + 0.005, 0.0, 1.30, 0.82, 0.13, shear=0.0, fatten=0.035,
         space=1.0, parent=parent))
     # номер на переднем номере (тёмный)
