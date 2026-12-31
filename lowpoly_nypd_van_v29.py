@@ -86,7 +86,7 @@ BODY_STATIONS = VAN_STATIONS   # для side_x_at (в v29 не использу�
 
 # --- колёса: 6-гранные призмы серии (плоский низ на Z=0) ---
 WHEEL_R = 0.46
-WHEEL_X = 0.81
+WHEEL_X = 0.93
 WHEEL_Z = WHEEL_R * math.sin(math.radians(60.0))   # 0.398
 TIRE_W = 0.30
 HUB_R = 0.282
