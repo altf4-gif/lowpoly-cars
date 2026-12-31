@@ -186,11 +186,11 @@
     "slug": "plain_green",
     "category": "full",
     "edge_style": "organic",
-    "notes": "Трава: однотонная зелёная плита #4FA33C, без деталей и без бордюра",
+    "notes": "Трава: однотонная зелёная плита #5EC340, без деталей и без бордюра",
     "file": "tile_grass__full__v01.glb",
     "tri_count": 12,
     "palette": {
-      "base": "#4FA33C"
+      "base": "#5EC340"
     }
   },
   {
@@ -203,11 +203,11 @@
     "category": "compound",
     "size": "3x3",
     "edge_style": "organic",
-    "notes": "Единый травяной тайл 3x3: однотонная зелёная плита #4FA33C, без деталей",
+    "notes": "Единый травяной тайл 3x3: однотонная зелёная плита #5EC340, без деталей",
     "file": "tile_grass__compound__3x3.glb",
     "tri_count": 12,
     "palette": {
-      "base": "#4FA33C"
+      "base": "#5EC340"
     }
   }
 ]

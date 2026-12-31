@@ -838,7 +838,7 @@ def main():
         "slug": "plain_green",
         "category": "full",
         "edge_style": "organic",
-        "notes": "Трава: однотонная зелёная плита #4FA33C, без деталей и без бордюра",
+        "notes": "Трава: однотонная зелёная плита #5EC340, без деталей и без бордюра",
     }, b_gfull, 0.0, obj_gfull, pal=gpal)
 
     b_gcomp = make_grass(gpal, COMPOUND_HALF)
@@ -854,7 +854,7 @@ def main():
         "category": "compound",
         "size": "3x3",
         "edge_style": "organic",
-        "notes": "Единый травяной тайл 3x3: однотонная зелёная плита #4FA33C, без деталей",
+        "notes": "Единый травяной тайл 3x3: однотонная зелёная плита #5EC340, без деталей",
     }, b_gcomp, 0.0, obj_gcomp, half=COMPOUND_HALF, pal=gpal)
 
     with open(os.path.join(HERE, "tiles.json"), "w", encoding="utf-8") as f:
