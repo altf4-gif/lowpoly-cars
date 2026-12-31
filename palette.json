@@ -1,8 +1,7 @@
 {
   "scheme": "flat colors only, no textures, no UV; covering = plain solid color",
   "grass": {
-    "base": "#4FA33C",
-    "lime": "#9BE25C"
+    "base": "#4FA33C"
   },
   "asphalt": {
     "base": "#34373D",

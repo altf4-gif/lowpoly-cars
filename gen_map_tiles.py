@@ -3,9 +3,9 @@
 
 Current stage: concrete — plain gray fill tile + volumetric curb (8 pieces: 4 sides + 4 corners)
 + compound 3x3 tile (single seamless mesh: slab 3x3 with continuous curb frame, no seams/notches
-at bends); grass — plain green fill tile + compound 3x3 tile with lime low-poly tufts.
+at bends); grass — plain solid green fill tile + compound 3x3 tile (flat green slab, no details).
 Covering = plain solid color (no cracks/stains/seams/chips). Curb is real 3D geometry
-raised above Z=0 (up to +0.06); grass tufts are low-poly 3-sided pyramids up to +0.06.
+raised above Z=0 (up to +0.06).
 
 Run:
     blender -b --factory-startup -P gen_map_tiles.py
@@ -32,7 +32,6 @@ XY plane, top Z=0, slab down to Z=-0.10, curb up to +0.055 (<= +0.06), <= 150 tr
 import json
 import math
 import os
-import random
 import struct
 
 import bpy
@@ -410,42 +409,10 @@ def make_compound(palette):
     return b
 
 
-def make_grass(palette, half, seed, tuft_count, margin=0.14):
-    """Green slab with low-poly lime tufts (3-sided pyramids, 3 tris each) on top."""
+def make_grass(palette, half):
+    """Plain solid green slab, no details/tufts (like concrete fill)."""
     b = TileBuilder(palette, clamp=half)
     b.add_base_slab("base")
-    rng = random.Random(seed)
-    lo = -half + margin
-    hi = half - margin
-    placed = []
-    attempts = 0
-    while len(placed) < tuft_count and attempts < 4000:
-        attempts += 1
-        cx = rng.uniform(lo, hi)
-        cy = rng.uniform(lo, hi)
-        r = rng.uniform(0.030, 0.052)
-        # keep tufts from overlapping too much
-        if any((cx - px) ** 2 + (cy - py) ** 2 < (r + pr + 0.05) ** 2
-               for px, py, pr in placed):
-            continue
-        placed.append((cx, cy, r))
-        h = rng.uniform(0.032, 0.052)
-        rot = rng.uniform(0.0, math.tau)
-        ax = cx + rng.uniform(-0.12, 0.12) * r
-        ay = cy + rng.uniform(-0.12, 0.12) * r
-        pts = []
-        for k in range(3):
-            a = rot + k * math.tau / 3.0
-            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-        apex = b.v(ax, ay, h)
-        v0 = b.v(pts[0][0], pts[0][1], 0.0)
-        v1 = b.v(pts[1][0], pts[1][1], 0.0)
-        v2 = b.v(pts[2][0], pts[2][1], 0.0)
-        # CCW base -> (bi, bj, apex) faces outward + up
-        b.face(v0, v1, apex, "lime")
-        b.face(v1, v2, apex, "lime")
-        b.face(v2, v0, apex, "lime")
-    assert len(placed) == tuft_count, "could not place all grass tufts"
     return b
 
 
@@ -782,7 +749,6 @@ def main():
     mats = {k: make_material("concrete." + k, hx) for k, hx in cpal.items()}
     gmats = {
         "base": make_material("grass.base", gpal["base"]),
-        "lime": make_material("grass.lime", gpal["lime"]),
     }
 
     tiles_meta = []
@@ -859,8 +825,8 @@ def main():
         "notes": "Единый бетонный тайл 3x3: плита #9AA0A6 + сплошной бордюр #6F747A без швов и вырезов на изгибах",
     }, b_comp, CURB_H, obj_comp, half=COMPOUND_HALF)
 
-    # 4) grass full tile (green slab + lime tufts) and compound 3x3 grass
-    b_gfull = make_grass(gpal, HALF, seed=11, tuft_count=9, margin=0.14)
+    # 4) grass full tile (plain green slab) and compound 3x3 grass
+    b_gfull = make_grass(gpal, HALF)
     name = "tile_grass__full__v01"
     obj_gfull = b_gfull.build_object(name, gmats)
     register(name, {
@@ -869,13 +835,13 @@ def main():
         "neighbor": None,
         "mask": None,
         "variant": "v01",
-        "slug": "green_lime",
+        "slug": "plain_green",
         "category": "full",
         "edge_style": "organic",
-        "notes": "Трава: зелёная плита #4FA33C с салатовыми травинками #9BE25C (low-poly, без бордюра)",
-    }, b_gfull, None, obj_gfull, pal=gpal)
+        "notes": "Трава: однотонная зелёная плита #4FA33C, без деталей и без бордюра",
+    }, b_gfull, 0.0, obj_gfull, pal=gpal)
 
-    b_gcomp = make_grass(gpal, COMPOUND_HALF, seed=23, tuft_count=32, margin=0.18)
+    b_gcomp = make_grass(gpal, COMPOUND_HALF)
     name = "tile_grass__compound__3x3"
     obj_gcomp = b_gcomp.build_object(name, gmats)
     register(name, {
@@ -888,8 +854,8 @@ def main():
         "category": "compound",
         "size": "3x3",
         "edge_style": "organic",
-        "notes": "Единый травяной тайл 3x3: зелёная плита #4FA33C + салатовые травинки #9BE25C",
-    }, b_gcomp, None, obj_gcomp, half=COMPOUND_HALF, pal=gpal)
+        "notes": "Единый травяной тайл 3x3: однотонная зелёная плита #4FA33C, без деталей",
+    }, b_gcomp, 0.0, obj_gcomp, half=COMPOUND_HALF, pal=gpal)
 
     with open(os.path.join(HERE, "tiles.json"), "w", encoding="utf-8") as f:
         json.dump(tiles_meta, f, ensure_ascii=False, indent=2)

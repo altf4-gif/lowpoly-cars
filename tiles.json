@@ -183,15 +183,14 @@
     "neighbor": null,
     "mask": null,
     "variant": "v01",
-    "slug": "green_lime",
+    "slug": "plain_green",
     "category": "full",
     "edge_style": "organic",
-    "notes": "Трава: зелёная плита #4FA33C с салатовыми травинками #9BE25C (low-poly, без бордюра)",
+    "notes": "Трава: однотонная зелёная плита #4FA33C, без деталей и без бордюра",
     "file": "tile_grass__full__v01.glb",
-    "tri_count": 39,
+    "tri_count": 12,
     "palette": {
-      "base": "#4FA33C",
-      "lime": "#9BE25C"
+      "base": "#4FA33C"
     }
   },
   {
@@ -204,12 +203,11 @@
     "category": "compound",
     "size": "3x3",
     "edge_style": "organic",
-    "notes": "Единый травяной тайл 3x3: зелёная плита #4FA33C + салатовые травинки #9BE25C",
+    "notes": "Единый травяной тайл 3x3: однотонная зелёная плита #4FA33C, без деталей",
     "file": "tile_grass__compound__3x3.glb",
-    "tri_count": 108,
+    "tri_count": 12,
     "palette": {
-      "base": "#4FA33C",
-      "lime": "#9BE25C"
+      "base": "#4FA33C"
     }
   }
 ]
