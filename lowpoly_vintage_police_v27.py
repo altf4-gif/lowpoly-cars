@@ -26,6 +26,7 @@ MATERIALS = {
     'GlassWindshield': ('#263A5C', 0.65, 0.0),
     'TireBlack':       ('#14131A', 0.90, 0.0),
     'TrimDark':        ('#1B1D22', 0.85, 0.0),
+    'SeamGray':        ('#3E444D', 0.85, 0.0),
     'WheelWell':       ('#2C313A', 0.92, 0.0),
     'ChromeTrim':      ('#D2D6DB', 0.45, 0.0),
     'ChromeDark':      ('#8E949C', 0.60, 0.0),
@@ -668,6 +669,20 @@ def build_car_parts():
                       (-0.68, 1.44, 1.10), (0.68, 1.44, 1.10),
                       (-0.72, 0.86, 1.70), (0.72, 0.86, 1.70),
                       0.10, 0.90, 0.08, 0.91, (0.0, 0.8, 0.6))
+    # щётки стеклоочистителя у нижнего края лобового стекла
+    w_bl, w_br = (-0.67, -0.84, 1.08), (0.67, -0.84, 1.08)
+    w_tl, w_tr = (-0.72, -0.40, 1.70), (0.72, -0.40, 1.70)
+    w_nx, w_ny, w_nz = 0.0, -0.8192, 0.5735     # нормаль лобового стекла
+    w_off = 0.013
+    for wk, (s0, s1) in enumerate(((0.15, 0.43), (0.57, 0.85))):
+        pts = []
+        for (ws, wt) in ((s0, 0.100), (s1, 0.100), (s1, 0.122), (s0, 0.122)):
+            px, py, pz = _quad_pt(w_bl, w_br, w_tl, w_tr, ws, wt)
+            pts.append((px + w_nx * w_off, py + w_ny * w_off,
+                        pz + w_nz * w_off))
+        add_flat_quad(parts, 'Wiper_%d' % wk, 'ChromeDark', pts,
+                      (0.0, -1.0, 0.7))
+
     for side, sname in ((1.0, 'L'), (-1.0, 'R')):
         for pname, quad in (('Front', [(-0.30, 1.00), (0.22, 1.00), (0.22, 1.58), (-0.30, 1.58)]),
                             ('Rear', [(0.30, 1.00), (0.84, 1.00), (0.82, 1.58), (0.30, 1.58)])):
@@ -685,6 +700,14 @@ def build_car_parts():
                     (side * 0.879, hy, 0.860), (0.022, 0.105, 0.026),
                     bevel=0.006, smooth=True, bevel_segments=2)
 
+    # --- швы дверей (тонкие серые линии на борту) ---
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        for k, sy in enumerate((-0.46, 0.26)):
+            add_flank_poly(parts, 'DoorSeam_%d_%s' % (k, tag), 'SeamGray',
+                           side, [(sy - 0.006, 0.46), (sy + 0.006, 0.46),
+                                  (sy + 0.006, 0.925), (sy - 0.006, 0.925)],
+                           offset=0.004)
+
     # --- перед: высокая узкая решётка с ламелями + хром-окантовка ---
     add_box(parts, 'GrilleShell', 'ChromeTrim', (0.0, -2.300, 0.720),
             (0.500, 0.100, 0.580), bevel=0.052, smooth=True, bevel_segments=2)
@@ -699,6 +722,22 @@ def build_car_parts():
     # хромированный капот-финишёр
     add_box(parts, 'HoodOrnament', 'ChromeTrim', (0.0, -2.245, 0.985),
             (0.036, 0.140, 0.028), bevel=0.009, smooth=True, bevel_segments=2)
+    # тонкая хром-полоса по центру крышки капота (от решётки к лобовому)
+    hood_top = [(-2.21, 0.975), (-2.06, 1.020), (-1.16, 1.060)]
+
+    def _hood_z(y):
+        for (ya, za), (yb, zb) in zip(hood_top, hood_top[1:]):
+            if y <= yb:
+                return za + (zb - za) * (y - ya) / (yb - ya)
+        return hood_top[-1][1]
+
+    for k, (ya, yb) in enumerate(zip([p[0] for p in hood_top],
+                                     [p[0] for p in hood_top][1:])):
+        za, zb = _hood_z(ya) + 0.006, _hood_z(yb) + 0.006
+        add_flat_quad(parts, 'HoodStrip_%d' % k, 'ChromeTrim',
+                      [(-0.015, ya, za), (0.015, ya, za),
+                       (0.015, yb, zb), (-0.015, yb, zb)],
+                      (0.0, -0.1, 1.0))
 
     # --- хром-ламели по бокам капота ---
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
@@ -719,16 +758,21 @@ def build_car_parts():
         add_prism_y(parts, 'Marker_' + tag, 'Amber',
                     side * 0.655, -2.050, 0.800, 0.030, 0.028, n=8, smooth=True)
 
-    # --- хромированный бампер с клыками и номером ---
-    add_box(parts, 'FrontBumper', 'ChromeTrim', (0.0, -2.520, 0.420),
+    # --- хромированный бампер с клыками, кронштейнами и номером ---
+    # бампер вплотную к решётке (раньше висел в 15 см впереди неё)
+    add_box(parts, 'FrontBumper', 'ChromeTrim', (0.0, -2.445, 0.420),
             (1.84, 0.090, 0.110), bevel=0.030, smooth=True, bevel_segments=2)
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
         add_box(parts, 'BumperGuard_' + tag, 'ChromeTrim',
-                (side * 0.38, -2.575, 0.470), (0.055, 0.060, 0.260),
+                (side * 0.38, -2.505, 0.470), (0.055, 0.060, 0.260),
                 bevel=0.018, smooth=True, bevel_segments=2)
-    add_box(parts, 'FrontPlateFrame', 'TrimDark', (0.0, -2.567, 0.390),
+        # кованые кронштейны бампера к раме под носом
+        add_box(parts, 'BumperIron_' + tag, 'ChromeDark',
+                (side * 0.40, -2.190, 0.398), (0.055, 0.500, 0.080),
+                bevel=0.012, smooth=True, bevel_segments=2)
+    add_box(parts, 'FrontPlateFrame', 'TrimDark', (0.0, -2.495, 0.390),
             (0.360, 0.012, 0.115), bevel=0.003)
-    add_box(parts, 'FrontPlate', 'PlateWhite', (0.0, -2.575, 0.390),
+    add_box(parts, 'FrontPlate', 'PlateWhite', (0.0, -2.504, 0.390),
             (0.335, 0.008, 0.095), bevel=0.002)
 
     # --- округлые крылья, подножки, тёмные колёсные нищи ---
@@ -766,6 +810,10 @@ def build_car_parts():
             (0.320, 0.020, 0.035), bevel=0.008, smooth=True, bevel_segments=2)
     add_box(parts, 'RearBumper', 'ChromeTrim', (0.0, 2.440, 0.440),
             (1.70, 0.090, 0.100), bevel=0.030, smooth=True, bevel_segments=2)
+    for side, tag in ((1.0, 'L'), (-1.0, 'R')):
+        add_box(parts, 'RearBumperIron_' + tag, 'ChromeDark',
+                (side * 0.42, 2.205, 0.400), (0.055, 0.530, 0.080),
+                bevel=0.012, smooth=True, bevel_segments=2)
     add_box(parts, 'Exhaust', 'ChromeDark', (-0.50, 2.420, 0.260),
             (0.060, 0.140, 0.050), bevel=0.012, smooth=True, bevel_segments=2)
 
@@ -813,15 +861,15 @@ LIVERY_TEXT = [
 ]
 
 # Номер спереди: (заголовок, основной текст, центры/ширины)
-PLATE_HEADER = ('POLICE', 0.404, 0.170, 0.014)
-PLATE_MAIN = ('78 PCT', 0.372, 0.220, 0.048)
+PLATE_HEADER = ('POLICE', 0.421, 0.160, 0.013)
+PLATE_MAIN = ('78 PCT', 0.371, 0.220, 0.044)
 
 
 def _add_plate_text(materials, parent=None):
     objs = []
     htxt, hz, hw, hh = PLATE_HEADER
     mtxt, mz, mw, mh = PLATE_MAIN
-    y_face = -2.583
+    y_face = -2.512
     objs.append(_make_front_text_mesh(
         'PlateText_Header', htxt, 'PlateInk', materials,
         y_face, 0.0, hz, hw, hh, space=1.05, parent=parent))
