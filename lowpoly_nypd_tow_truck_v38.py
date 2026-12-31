@@ -1139,6 +1139,49 @@ def _mesh_object(name, verts, faces, materials, mat_key, flat=True,
     return obj
 
 
+_BODY_BVH = None
+
+
+def _get_body_bvh():
+    """BVH по геометрии кузова: для прибивки плоских декалей к поверхности."""
+    global _BODY_BVH
+    if _BODY_BVH is None:
+        from mathutils.bvhtree import BVHTree
+        verts = []
+        faces = []
+        for p in PARTS:
+            base = len(verts)
+            verts.extend(p['verts'])
+            for f in p['faces']:
+                faces.append(tuple(base + i for i in f))
+        _BODY_BVH = BVHTree.FromPolygons(verts, faces)
+    return _BODY_BVH
+
+
+def _project_decal(obj, direction, lift=0.004, probe=0.6):
+    """Прибить плоский декаль (меш-надпись) к поверхности кузова:
+    каждый уголок проецируется по лучу на ближайшую грань и приподнимается
+    на lift по нормали грани. Неровности/скаты кузова повторяются точно."""
+    d = mathutils.Vector(direction).normalized()
+    back = -d
+    bvh = _get_body_bvh()
+    mesh = obj.data
+    hits = 0
+    for v in mesh.vertices:
+        origin = v.co + d * probe
+        loc, nrm, _idx, _dist = bvh.ray_cast(origin, back, probe * 2.0)
+        if loc is None:
+            continue
+        if nrm.dot(d) < 0.0:
+            nrm = -nrm
+        p = loc + nrm * lift
+        v.co = p
+        hits += 1
+    if hits:
+        mesh.update()
+    return hits
+
+
 def _flat_poly_object(name, pts, materials, mat_key):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(pts, [], [tuple(range(len(pts)))])
@@ -1173,7 +1216,7 @@ def _make_text_mesh(name, text, mat_key, materials, side, x_plane, y_center,
     cu.align_x = 'LEFT'
     cu.align_y = 'BOTTOM_BASELINE'
     try:
-        cu.resolution_u = 4
+        cu.resolution_u = 2
     except Exception:
         pass
     obj = bpy.data.objects.new(name, cu)
@@ -1214,6 +1257,7 @@ def _make_text_mesh(name, text, mat_key, materials, side, x_plane, y_center,
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
+    _project_decal(obj, (side, 0.0, 0.0))
     obj.data.materials.append(materials[mat_key])
     for poly in obj.data.polygons:
         poly.use_smooth = False
@@ -1252,7 +1296,7 @@ def _make_front_text_mesh(name, text, mat_key, materials, y_plane,
     cu.align_x = 'LEFT'
     cu.align_y = 'BOTTOM_BASELINE'
     try:
-        cu.resolution_u = 4
+        cu.resolution_u = 2
     except Exception:
         pass
     obj = bpy.data.objects.new(name, cu)
@@ -1291,6 +1335,7 @@ def _make_front_text_mesh(name, text, mat_key, materials, y_plane,
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
+    _project_decal(obj, (0.0, -1.0, 0.0))
     obj.data.materials.append(materials[mat_key])
     for poly in obj.data.polygons:
         poly.use_smooth = False
@@ -1318,7 +1363,7 @@ def _make_rear_text_mesh(name, text, mat_key, materials, y_plane,
     cu.align_x = 'LEFT'
     cu.align_y = 'BOTTOM_BASELINE'
     try:
-        cu.resolution_u = 4
+        cu.resolution_u = 2
     except Exception:
         pass
     obj = bpy.data.objects.new(name, cu)
@@ -1357,6 +1402,7 @@ def _make_rear_text_mesh(name, text, mat_key, materials, y_plane,
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
+    _project_decal(obj, (0.0, 1.0, 0.0))
     obj.data.materials.append(materials[mat_key])
     for poly in obj.data.polygons:
         poly.use_smooth = False
@@ -1383,7 +1429,7 @@ def _make_top_text_mesh(name, text, mat_key, materials, y_center, z_center,
     cu.align_x = 'LEFT'
     cu.align_y = 'BOTTOM_BASELINE'
     try:
-        cu.resolution_u = 4
+        cu.resolution_u = 2
     except Exception:
         pass
     obj = bpy.data.objects.new(name, cu)
@@ -1423,6 +1469,7 @@ def _make_top_text_mesh(name, text, mat_key, materials, y_center, z_center,
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
+    _project_decal(obj, (0.0, 0.0, 1.0))
     obj.data.materials.append(materials[mat_key])
     for poly in obj.data.polygons:
         poly.use_smooth = False
