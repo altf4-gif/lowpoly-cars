@@ -141,18 +141,25 @@ NLA-дорожки `RotorSpin` / `TailRotorSpin`, 24 кадра, 24 fps.
 
 ## Бетонные тайлы поверхности (map tiles, Godot 4)
 
-Full-тайлы бетона 1×1: flat shading, только плоские цвета, без текстур и UV, <=150 трис на тайл,
-верх Z=0, плита вниз до -0.10, XY-плоскость (экспорт glTF Y-up).
+Покрытие — просто однотонный серый цвет, без трещин/пятен/швов/сколов.
+Тайлы 1×1: flat shading, один серый материал `#9AA0A6`, без текстур и UV, <=150 трис,
+верх Z=0, плита вниз до -0.10, объёмный бордюр вверх до +0.055.
 
-| Вариант | Файл GLB | Трис | Описание |
+| Тайл | Файл GLB | Трис | Описание |
 |---|---|---|---|
-| v01 | tile_concrete__full__v01.glb | 28 | чистый бетон, лёгкие пятна и потёртость |
-| v02 | tile_concrete__full__v02.glb | 58 | трещины с ответвлениями, сколы и крошка |
-| v03 | tile_concrete__full__v03.glb | 47 | крестообразный деформационный шов |
-| v04 | tile_concrete__full__v04.glb | 52 | сколотый угол, выщербины по кромкам, крошка |
-| v05 | tile_concrete__full__v05.glb | 69 | выветренный: пятна, трещина, шов, сколы |
+| fill | tile_concrete__full__v01.glb | 12 | однотонный серый бетон, без бордюра |
+| curb n | tile_concrete__curb__n.glb | 22 | объёмный бордюр вдоль +Y |
+| curb e | tile_concrete__curb__e.glb | 22 | объёмный бордюр вдоль +X |
+| curb s | tile_concrete__curb__s.glb | 22 | объёмный бордюр вдоль -Y |
+| curb w | tile_concrete__curb__w.glb | 22 | объёмный бордюр вдоль -X |
+| curb nw | tile_concrete__curb__nw.glb | 31 | угловой бордюр -X,+Y (фаска угла) |
+| curb ne | tile_concrete__curb__ne.glb | 31 | угловой бордюр +X,+Y |
+| curb se | tile_concrete__curb__se.glb | 31 | угловой бордюр +X,-Y |
+| curb sw | tile_concrete__curb__sw.glb | 31 | угловой бордюр -X,-Y |
 
+- Бордюр: 8 тайлов (4 стороны + 4 угла) + fill; превью — сетка 3×3, 8 бордюрных тайлов
+  по периметру, центр пустой: `concrete_preview_top.png`, `concrete_preview_angle.png`.
+- Сборка 3×3 с fill в центре без зазоров: `concrete_assembly_angle.png`.
 - Генератор: `gen_map_tiles.py` (Blender 5.3: `blender -b --factory-startup -P gen_map_tiles.py`),
   палитра — `palette.json`, метаданные — `tiles.json`.
-- Превью: `tile_concrete__full__v0N.png`, листы `concrete_preview_top.png` и `concrete_preview_angle.png`.
-- Сайт-галерея с 3D-просмотром: https://altf4-gif.github.io/lowpoly-cars/ (раздел «Бетонные тайлы поверхности»).
+- Сайт-галерея с 3D-просмотром: https://altf4-gif.github.io/lowpoly-cars/ (раздел «Бетонные тайлы»).

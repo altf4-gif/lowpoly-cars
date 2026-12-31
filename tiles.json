@@ -5,97 +5,150 @@
     "neighbor": null,
     "mask": null,
     "variant": "v01",
-    "slug": "clean_light_stains",
+    "slug": "plain_gray",
     "category": "full",
+    "notes": "Однотонный серый бетон (fill-тайл, без бордюра и без детализации)",
     "file": "tile_concrete__full__v01.glb",
-    "tri_count": 28,
+    "tri_count": 12,
     "palette": {
-      "base": "#9AA0A6",
-      "side": "#82888E",
-      "stain": "#868C92",
-      "chip": "#B7BCC1"
+      "base": "#9AA0A6"
     },
-    "edge_style": "curb",
-    "notes": "Чистый бетон: лёгкие пятна и потёртость"
+    "edge_style": "curb"
   },
   {
-    "id": "concrete__full__v02",
+    "id": "concrete__curb__n",
     "base": "concrete",
     "neighbor": null,
     "mask": null,
-    "variant": "v02",
-    "slug": "cracks",
-    "category": "full",
-    "file": "tile_concrete__full__v02.glb",
-    "tri_count": 58,
+    "variant": "n",
+    "slug": "curb_n",
+    "category": "curb",
+    "curb": "edge",
+    "notes": "Бордюр бетона: сторона N (+Y)",
+    "file": "tile_concrete__curb__n.glb",
+    "tri_count": 22,
     "palette": {
-      "base": "#9AA0A6",
-      "side": "#82888E",
-      "seam": "#6F747A",
-      "chip": "#B7BCC1",
-      "stain": "#868C92"
+      "base": "#9AA0A6"
     },
-    "edge_style": "curb",
-    "notes": "Трещины: магистральная трещина с ответвлениями, сколы и крошка"
+    "edge_style": "curb"
   },
   {
-    "id": "concrete__full__v03",
+    "id": "concrete__curb__e",
     "base": "concrete",
     "neighbor": null,
     "mask": null,
-    "variant": "v03",
-    "slug": "seams",
-    "category": "full",
-    "file": "tile_concrete__full__v03.glb",
-    "tri_count": 47,
+    "variant": "e",
+    "slug": "curb_e",
+    "category": "curb",
+    "curb": "edge",
+    "notes": "Бордюр бетона: сторона E (+X)",
+    "file": "tile_concrete__curb__e.glb",
+    "tri_count": 22,
     "palette": {
-      "base": "#9AA0A6",
-      "side": "#82888E",
-      "seam": "#6F747A",
-      "stain": "#868C92",
-      "chip": "#B7BCC1"
+      "base": "#9AA0A6"
     },
-    "edge_style": "curb",
-    "notes": "Швы: крестообразный деформационный шов со сколами по кромке"
+    "edge_style": "curb"
   },
   {
-    "id": "concrete__full__v04",
+    "id": "concrete__curb__s",
     "base": "concrete",
     "neighbor": null,
     "mask": null,
-    "variant": "v04",
-    "slug": "chips",
-    "category": "full",
-    "file": "tile_concrete__full__v04.glb",
-    "tri_count": 52,
+    "variant": "s",
+    "slug": "curb_s",
+    "category": "curb",
+    "curb": "edge",
+    "notes": "Бордюр бетона: сторона S (-Y)",
+    "file": "tile_concrete__curb__s.glb",
+    "tri_count": 22,
     "palette": {
-      "base": "#9AA0A6",
-      "side": "#82888E",
-      "chip": "#B7BCC1",
-      "seam": "#6F747A",
-      "stain": "#868C92"
+      "base": "#9AA0A6"
     },
-    "edge_style": "curb",
-    "notes": "Сколы: сколотый угол, выщербины по кромкам, крошка и трещинка"
+    "edge_style": "curb"
   },
   {
-    "id": "concrete__full__v05",
+    "id": "concrete__curb__w",
     "base": "concrete",
     "neighbor": null,
     "mask": null,
-    "variant": "v05",
-    "slug": "weathered_combo",
-    "category": "full",
-    "file": "tile_concrete__full__v05.glb",
-    "tri_count": 69,
+    "variant": "w",
+    "slug": "curb_w",
+    "category": "curb",
+    "curb": "edge",
+    "notes": "Бордюр бетона: сторона W (-X)",
+    "file": "tile_concrete__curb__w.glb",
+    "tri_count": 22,
     "palette": {
-      "base": "#9AA0A6",
-      "side": "#82888E",
-      "stain": "#868C92",
-      "seam": "#6F747A",
-      "chip": "#B7BCC1"
+      "base": "#9AA0A6"
     },
-    "edge_style": "curb",
-    "notes": "Выветренный бетон: пятна, длинная трещина, шов и сколы"
+    "edge_style": "curb"
+  },
+  {
+    "id": "concrete__curb__nw",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": null,
+    "variant": "nw",
+    "slug": "curb_nw",
+    "category": "curb",
+    "curb": "corner",
+    "notes": "Бордюр бетона: угол NW (-X,+Y)",
+    "file": "tile_concrete__curb__nw.glb",
+    "tri_count": 31,
+    "palette": {
+      "base": "#9AA0A6"
+    },
+    "edge_style": "curb"
+  },
+  {
+    "id": "concrete__curb__ne",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": null,
+    "variant": "ne",
+    "slug": "curb_ne",
+    "category": "curb",
+    "curb": "corner",
+    "notes": "Бордюр бетона: угол NE (+X,+Y)",
+    "file": "tile_concrete__curb__ne.glb",
+    "tri_count": 31,
+    "palette": {
+      "base": "#9AA0A6"
+    },
+    "edge_style": "curb"
+  },
+  {
+    "id": "concrete__curb__se",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": null,
+    "variant": "se",
+    "slug": "curb_se",
+    "category": "curb",
+    "curb": "corner",
+    "notes": "Бордюр бетона: угол SE (+X,-Y)",
+    "file": "tile_concrete__curb__se.glb",
+    "tri_count": 31,
+    "palette": {
+      "base": "#9AA0A6"
+    },
+    "edge_style": "curb"
+  },
+  {
+    "id": "concrete__curb__sw",
+    "base": "concrete",
+    "neighbor": null,
+    "mask": null,
+    "variant": "sw",
+    "slug": "curb_sw",
+    "category": "curb",
+    "curb": "corner",
+    "notes": "Бордюр бетона: угол SW (-X,-Y)",
+    "file": "tile_concrete__curb__sw.glb",
+    "tri_count": 31,
+    "palette": {
+      "base": "#9AA0A6"
+    },
+    "edge_style": "curb"
   }
 ]

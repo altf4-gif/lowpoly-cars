@@ -1,5 +1,5 @@
 {
-  "scheme": "flat colors only, no textures, no UV",
+  "scheme": "flat colors only, no textures, no UV; covering = plain solid color",
   "grass": {
     "base": "#4FA33C",
     "dark": "#3E8530",
@@ -14,11 +14,7 @@
     "line_yellow": "#F0C22E"
   },
   "concrete": {
-    "base": "#9AA0A6",
-    "seam": "#6F747A",
-    "stain": "#868C92",
-    "side": "#82888E",
-    "chip": "#B7BCC1"
+    "base": "#9AA0A6"
   },
   "paving": {
     "base": "#C9B99C",

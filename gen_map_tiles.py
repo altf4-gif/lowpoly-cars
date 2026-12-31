@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Low-poly surface tiles generator (Blender bpy).
 
-Current stage: concrete FULL tiles (5 variants).
-Structure is reusable for other coverings / transitions / 16-mask assembly later.
+Current stage: concrete — plain gray fill tile + volumetric curb (8 pieces: 4 sides + 4 corners).
+Covering = plain solid color (no cracks/stains/seams/chips). Curb is real 3D geometry
+raised above Z=0 (up to +0.06).
 
 Run:
     blender -b --factory-startup -P gen_map_tiles.py
@@ -10,19 +11,20 @@ Run:
 Outputs (next to this script):
     palette.json
     tiles.json
-    glb/tile_concrete__full__v01..v05.glb
-    renders/concrete_preview_top.png
-    renders/concrete_preview_angle.png
-    renders/tile_concrete__full__v0N_preview.png
+    glb/tile_concrete__full__v01.glb
+    glb/tile_concrete__curb__{n,e,s,w,nw,ne,se,sw}.glb
+    renders/concrete_preview_top.png      (3x3 ring, center empty, top view)
+    renders/concrete_preview_angle.png    (3x3 ring, center empty, angled)
+    renders/concrete_assembly_angle.png   (3x3 assembled with fill center, no gaps)
+    renders/tile_concrete__*.png          (per-tile previews)
 
 Style: flat shading, flat colors only, no textures / UV, 1 tile = 1x1 unit,
-XY plane, top Z=0, slab down to Z=-0.10, relief up to +0.06, <= 150 tris/tile.
+XY plane, top Z=0, slab down to Z=-0.10, curb up to +0.055 (<= +0.06), <= 150 tris/tile.
 """
 import json
 import math
 import os
 import struct
-import sys
 
 import bpy
 from mathutils import Vector
@@ -31,33 +33,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GLB_DIR = os.path.join(HERE, "glb")
 RENDER_DIR = os.path.join(HERE, "renders")
 
-# Geometry constants (Blender: XY plane, Z up)
 HALF = 0.5
 SLAB_BOTTOM = -0.10
 MAX_TRI = 150
 RELIEF_MAX = 0.06
 
-# Overlay heights (mm-scale lifts above the Z=0 top surface, no thickness)
-Z_STAIN = 0.0015
-Z_SEAM = 0.0025
-Z_CHIP = 0.0030
-Z_CRACK = 0.0035
+# Curb geometry: width 0.10, height 0.055, top bevel 0.02, outer corner chamfer 0.07
+CURB_W = 0.10
+CURB_H = 0.055
+CURB_BEVEL = 0.02
+CURB_END_BEVEL = 0.015
 
 
 # ---------------------------------------------------------------------------
 # Colour helpers
 # ---------------------------------------------------------------------------
-def hex_to_rgb01(hex_color):
-    h = hex_color.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
-
-
 def srgb_to_linear(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
 def hex_to_linear_rgba(hex_color):
-    r, g, b = hex_to_rgb01(hex_color)
+    h = hex_color.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
     return (srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), 1.0)
 
 
@@ -163,6 +160,12 @@ def _clamp_half(v):
     return max(-HALF, min(HALF, v))
 
 
+def rot_pts(pts, deg):
+    a = math.radians(deg)
+    ca, sa = math.cos(a), math.sin(a)
+    return [(x * ca - y * sa, x * sa + y * ca) for x, y in pts]
+
+
 # ---------------------------------------------------------------------------
 # Tile mesh builder
 # ---------------------------------------------------------------------------
@@ -201,77 +204,57 @@ class TileBuilder:
                       self.v(b[0], b[1], z),
                       self.v(c[0], c[1], z), mat)
 
-    def add_strip(self, center_pts, width, z, mat):
-        """Thin flat strip along polyline (cracks, seams)."""
-        for i in range(len(center_pts) - 1):
-            x0, y0 = center_pts[i]
-            x1, y1 = center_pts[i + 1]
-            dx, dy = x1 - x0, y1 - y0
-            ln = math.hypot(dx, dy)
-            if ln < 1e-6:
-                continue
-            nx, ny = -dy / ln * (width * 0.5), dx / ln * (width * 0.5)
-            quad = [
-                (_clamp_half(x0 + nx), _clamp_half(y0 + ny)),
-                (_clamp_half(x1 + nx), _clamp_half(y1 + ny)),
-                (_clamp_half(x1 - nx), _clamp_half(y1 - ny)),
-                (_clamp_half(x0 - nx), _clamp_half(y0 - ny)),
-            ]
-            self.add_top_poly(quad, z, mat)
-
-    def add_prism(self, pts, z0, z1, top_mat, side_mat):
-        """Small raised piece: top polygon at z1 + flat side quads from z0 to z1."""
-        pts = [(float(x), float(y)) for x, y in pts]
-        if _signed_area2(pts) < 0:
-            pts = list(reversed(pts))
-        for t in triangulate_ccw(pts):
-            a, b, c = pts[t[0]], pts[t[1]], pts[t[2]]
-            if _cross2(a, b, c) < 0:
-                b, c = c, b
-            self.face(self.v(a[0], a[1], z1),
-                      self.v(b[0], b[1], z1),
-                      self.v(c[0], c[1], z1), top_mat)
-        n = len(pts)
+    def add_beveled_block(self, base_pts, top_pts, z0, z1, mat):
+        """Volumetric curb piece: sloped sides from base footprint (z0) to top (z1) + top face."""
+        base_pts = [(float(x), float(y)) for x, y in base_pts]
+        top_pts = [(float(x), float(y)) for x, y in top_pts]
+        assert len(base_pts) == len(top_pts)
+        if _signed_area2(base_pts) < 0:
+            base_pts = list(reversed(base_pts))
+            top_pts = list(reversed(top_pts))
+        n = len(base_pts)
         for i in range(n):
-            p0 = pts[i]
-            p1 = pts[(i + 1) % n]
-            i0b = self.v(p0[0], p0[1], z0)
-            i1b = self.v(p1[0], p1[1], z0)
-            i1t = self.v(p1[0], p1[1], z1)
-            i0t = self.v(p0[0], p0[1], z1)
-            self.face(i0b, i1b, i1t, side_mat)
-            self.face(i0b, i1t, i0t, side_mat)
+            j = (i + 1) % n
+            bi, bj = base_pts[i], base_pts[j]
+            ti, tj = top_pts[i], top_pts[j]
+            b0 = self.v(bi[0], bi[1], z0)
+            b1 = self.v(bj[0], bj[1], z0)
+            t1 = self.v(tj[0], tj[1], z1)
+            t0 = self.v(ti[0], ti[1], z1)
+            # for CCW footprint: (b0,b1,t1) and (b0,t1,t0) face outward + up
+            self.face(b0, b1, t1, mat)
+            self.face(b0, t1, t0, mat)
+        self.add_top_poly(top_pts, z1, mat)
 
-    def add_base_slab(self):
+    def add_base_slab(self, mat="base"):
         h = HALF
         b = SLAB_BOTTOM
-        base, side = "base", "side"
         # top (+Z)
-        self.add_top_poly([(-h, -h), (h, -h), (h, h), (-h, h)], 0.0, base)
+        self.add_top_poly([(-h, -h), (h, -h), (h, h), (-h, h)], 0.0, mat)
         # bottom (-Z)
         a = self.v(-h, -h, b)
         c = self.v(h, -h, b)
         d = self.v(h, h, b)
         e = self.v(-h, h, b)
-        self.face(a, d, c, side)
-        self.face(a, e, d, side)
+        self.face(a, d, c, mat)
+        self.face(a, e, d, mat)
         # 4 sides, outward normals
         t00 = self.v(-h, -h, 0.0)
         t10 = self.v(h, -h, 0.0)
         t11 = self.v(h, h, 0.0)
         t01 = self.v(-h, h, 0.0)
         # north (+Y)
-        self.face(t01, t11, d, side)
-        self.face(t01, d, e, side)
+        self.face(t01, t11, d, mat)
+        self.face(t01, d, e, mat)
         # south (-Y)
-        self.face(t10, t00, a, side)
-        self.face(t10, a, c, side)
+        self.face(t10, t00, a, mat)
+        self.face(t10, a, c, mat)
         # east (+X)
-        self.face(t11, t10, c, side)
-        self.face(t11, c, d, side)
+        self.face(t11, t10, c, mat)
+        self.face(t11, c, d, mat)
         # west (-X)
-        self.face(t00, t01, e, side)
-        self.face(t00, e, a, side)
+        self.face(t00, t01, e, mat)
+        self.face(t00, e, a, mat)
 
     def build_object(self, name, mats):
         mesh = bpy.data.meshes.new(name)
@@ -302,159 +285,84 @@ class TileBuilder:
 
 
 # ---------------------------------------------------------------------------
-# Concrete pattern helpers
+# Curb footprints (North edge and NW corner; others by rotation)
 # ---------------------------------------------------------------------------
-def blob(cx, cy, rx, ry, rot_deg=0.0, n=6, irregular=0.12, seed=0):
-    """Irregular convex-ish elliptical blob polygon, clamped to tile bounds."""
-    rot = math.radians(rot_deg)
-    pts = []
-    for i in range(n):
-        ang = 2.0 * math.pi * i / n + rot
-        # deterministic pseudo irregularity
-        k = 1.0 + irregular * math.sin(seed * 1.7 + i * 2.3)
-        x = cx + math.cos(ang) * rx * k
-        y = cy + math.sin(ang) * ry * k
-        pts.append((_clamp_half(x), _clamp_half(y)))
-    return pts
+# base at Z=0 (footprint on slab top), top at Z=CURB_H
+N_BASE = [(-0.5, 0.40), (0.5, 0.40), (0.5, 0.50), (-0.5, 0.50)]
+N_TOP = [(-0.485, 0.42), (0.485, 0.42), (0.485, 0.48), (-0.485, 0.48)]
 
-
-def scaled(pts, s=0.96):
-    return [(x * s, y * s) for x, y in pts]
-
-
-# ---------------------------------------------------------------------------
-# Concrete variants
-# ---------------------------------------------------------------------------
-def concrete_v01(b):
-    """Чистый бетон: лёгкие пятна/разводы, без трещин."""
-    b.add_top_poly(blob(-0.16, 0.14, 0.17, 0.10, 18, 6, 0.10, 1), Z_STAIN, "stain")
-    b.add_top_poly(blob(0.24, -0.15, 0.13, 0.09, -22, 5, 0.09, 2), Z_STAIN, "stain")
-    b.add_top_poly(blob(0.27, 0.24, 0.075, 0.05, 35, 5, 0.10, 3), Z_STAIN, "stain")
-    b.add_top_poly(blob(-0.24, -0.27, 0.085, 0.055, -10, 5, 0.08, 4), Z_STAIN, "stain")
-    # subtle worn patch (lighter concrete)
-    b.add_top_poly(blob(0.02, -0.33, 0.09, 0.042, 12, 5, 0.06, 5), Z_CHIP, "chip")
-
-
-def concrete_v02(b):
-    """Трещины: магистральная трещина с двумя ответвлениями + мелкие сколы и крошка."""
-    main = [(-0.44, 0.40), (-0.34, 0.29), (-0.28, 0.32), (-0.17, 0.17),
-            (-0.06, 0.13), (0.03, -0.01), (0.12, -0.05), (0.22, -0.19),
-            (0.30, -0.22), (0.40, -0.35)]
-    b.add_strip(main, 0.017, Z_CRACK, "seam")
-    b.add_strip([(-0.06, 0.13), (-0.02, 0.23), (0.07, 0.31)], 0.012, Z_CRACK, "seam")
-    b.add_strip([(0.12, -0.05), (0.22, -0.01), (0.34, 0.05)], 0.011, Z_CRACK, "seam")
-    # small light spalled chips along the crack
-    b.add_top_poly([(-0.31, 0.27), (-0.24, 0.29), (-0.27, 0.34)], Z_CHIP, "chip")
-    b.add_top_poly([(0.01, 0.01), (0.06, -0.005), (0.075, -0.055), (0.03, -0.045)],
-                   Z_CHIP, "chip")
-    b.add_top_poly([(0.265, -0.235), (0.33, -0.20), (0.29, -0.175)], Z_CHIP, "chip")
-    # stains around crack
-    b.add_top_poly(blob(-0.12, 0.08, 0.11, 0.075, 20, 5, 0.09, 11), Z_STAIN, "stain")
-    b.add_top_poly(blob(0.20, -0.13, 0.10, 0.065, -25, 5, 0.08, 12), Z_STAIN, "stain")
-    # raised concrete crumb
-    b.add_prism([(-0.05, -0.28), (0.005, -0.30), (0.02, -0.255), (-0.03, -0.24)],
-                0.0, 0.010, "chip", "side")
-
-
-def concrete_v03(b):
-    """Швы: крестообразный деформационный шов + сколы по кромке шва."""
-    # vertical seam x=0, full length (stay inside bounds)
-    b.add_strip([(0.0, -HALF), (0.0, HALF)], 0.026, Z_SEAM, "seam")
-    # horizontal seam y=0
-    b.add_strip([(-HALF, 0.0), (HALF, 0.0)], 0.026, Z_SEAM, "seam")
-    # chamfer highlights next to seams
-    b.add_strip([(0.020, -HALF), (0.020, HALF)], 0.007, Z_STAIN, "stain")
-    b.add_strip([(-0.020, -HALF), (-0.020, HALF)], 0.007, Z_STAIN, "stain")
-    b.add_strip([(-HALF, 0.020), (HALF, 0.020)], 0.007, Z_STAIN, "stain")
-    b.add_strip([(-HALF, -0.020), (HALF, -0.020)], 0.007, Z_STAIN, "stain")
-    # chipped spots near intersection
-    b.add_top_poly([(0.035, 0.035), (0.085, 0.045), (0.06, 0.085)], Z_CHIP, "chip")
-    b.add_top_poly([(-0.04, -0.035), (-0.09, -0.03), (-0.06, -0.08)], Z_CHIP, "chip")
-    b.add_top_poly([(-0.035, 0.04), (-0.075, 0.055), (-0.05, 0.085)], Z_CHIP, "chip")
-    # stains on both slabs
-    b.add_top_poly(blob(-0.25, 0.28, 0.13, 0.08, 15, 5, 0.10, 21), Z_STAIN, "stain")
-    b.add_top_poly(blob(0.27, -0.25, 0.15, 0.09, -18, 6, 0.10, 22), Z_STAIN, "stain")
-    b.add_top_poly(blob(0.26, 0.30, 0.07, 0.045, 30, 5, 0.08, 23), Z_STAIN, "stain")
-    # raised crumb at the seam
-    b.add_prism([(-0.21, -0.16), (-0.16, -0.18), (-0.145, -0.135), (-0.20, -0.12)],
-                0.0, 0.009, "chip", "side")
-
-
-def concrete_v04(b):
-    """Сколы: сколотый угол, выщербины по кромкам, крошка и трещинка от скола."""
-    # chipped corner (top-left): exposed lighter concrete
-    b.add_top_poly([(-HALF, 0.33), (-0.37, 0.36), (-0.31, HALF)], Z_CHIP, "chip")
-    b.add_top_poly([(-0.37, 0.36), (-0.31, HALF), (-0.40, 0.42)], Z_CHIP, "chip")
-    # edge notches (light exposed concrete)
-    b.add_top_poly([(-0.02, HALF), (0.11, HALF), (0.045, 0.425), (0.0, 0.45)],
-                   Z_CHIP, "chip")
-    b.add_top_poly([(0.12, -HALF), (0.27, -HALF), (0.225, -0.415), (0.15, -0.44)],
-                   Z_CHIP, "chip")
-    b.add_top_poly([(HALF, 0.17), (HALF, 0.04), (0.42, 0.09), (0.445, 0.135)],
-                   Z_CHIP, "chip")
-    # inner spall patch near corner
-    b.add_top_poly([(-0.30, 0.30), (-0.23, 0.27), (-0.22, 0.34), (-0.27, 0.37)],
-                   Z_CHIP, "chip")
-    # short crack from chipped corner
-    b.add_strip([(-0.28, 0.34), (-0.21, 0.25), (-0.15, 0.22), (-0.09, 0.12)],
-                0.013, Z_CRACK, "seam")
-    # debris crumbs (raised prisms)
-    b.add_prism([(-0.34, 0.25), (-0.29, 0.23), (-0.275, 0.275), (-0.32, 0.295)],
-                0.0, 0.011, "chip", "side")
-    b.add_prism([(0.17, -0.32), (0.205, -0.345), (0.225, -0.305)],
-                0.0, 0.008, "chip", "side")
-    # stains
-    b.add_top_poly(blob(0.26, 0.27, 0.12, 0.075, 25, 5, 0.09, 31), Z_STAIN, "stain")
-    b.add_top_poly(blob(-0.22, -0.26, 0.14, 0.085, -15, 6, 0.09, 32), Z_STAIN, "stain")
-
-
-def concrete_v05(b):
-    """Выветренный бетон: пятна, длинная трещина, шов и сколы вместе."""
-    # stains
-    b.add_top_poly(blob(-0.22, -0.16, 0.19, 0.11, 12, 6, 0.11, 41), Z_STAIN, "stain")
-    b.add_top_poly(blob(0.18, 0.24, 0.14, 0.08, -20, 5, 0.09, 42), Z_STAIN, "stain")
-    b.add_top_poly(blob(0.29, -0.32, 0.08, 0.05, 30, 5, 0.08, 43), Z_STAIN, "stain")
-    # full joint seam near right side
-    b.add_strip([(0.24, -HALF), (0.24, HALF)], 0.022, Z_SEAM, "seam")
-    b.add_strip([(0.263, -HALF), (0.263, HALF)], 0.007, Z_STAIN, "stain")
-    # long jagged crack on the left slab
-    crack = [(-0.42, 0.35), (-0.33, 0.26), (-0.27, 0.28), (-0.19, 0.12),
-             (-0.10, 0.08), (-0.02, -0.08), (0.04, -0.13), (0.11, -0.29),
-             (0.17, -0.34)]
-    b.add_strip(crack, 0.015, Z_CRACK, "seam")
-    b.add_strip([(-0.10, 0.08), (-0.04, 0.19), (-0.02, 0.26)], 0.010, Z_CRACK, "seam")
-    # chips
-    b.add_top_poly([(-0.33, 0.26), (-0.27, 0.25), (-0.30, 0.31)], Z_CHIP, "chip")
-    b.add_top_poly([(0.08, -0.24), (0.13, -0.26), (0.145, -0.205)], Z_CHIP, "chip")
-    b.add_top_poly([(0.30, 0.42), (0.36, 0.38), (0.365, 0.44)], Z_CHIP, "chip")
-    b.add_prism([(0.31, -0.18), (0.35, -0.20), (0.36, -0.16), (0.325, -0.145)],
-                0.0, 0.010, "chip", "side")
-    b.add_prism([(-0.07, -0.36), (-0.035, -0.385), (-0.015, -0.35)],
-                0.0, 0.007, "chip", "side")
-    # aggregate specks (tiny light triangles)
-    b.add_top_poly([(0.02, 0.32), (0.055, 0.305), (0.045, 0.345)], Z_CHIP, "chip")
-    b.add_top_poly([(0.34, 0.12), (0.375, 0.11), (0.365, 0.145)], Z_CHIP, "chip")
-    b.add_top_poly([(-0.40, -0.06), (-0.365, -0.075), (-0.375, -0.035)], Z_CHIP, "chip")
-
-
-CONCRETE_VARIANTS = [
-    ("v01", "clean_light_stains", concrete_v01,
-     "Чистый бетон: лёгкие пятна и потёртость"),
-    ("v02", "cracks", concrete_v02,
-     "Трещины: магистральная трещина с ответвлениями, сколы и крошка"),
-    ("v03", "seams", concrete_v03,
-     "Швы: крестообразный деформационный шов со сколами по кромке"),
-    ("v04", "chips", concrete_v04,
-     "Сколы: сколотый угол, выщербины по кромкам, крошка и трещинка"),
-    ("v05", "weathered_combo", concrete_v05,
-     "Выветренный бетон: пятна, длинная трещина, шов и сколы"),
+# NW corner: L-shaped band along north (+Y) and west (-X) outer edges,
+# outer corner chamfered 0.07 at base, top inset by bevel.
+NW_BASE = [
+    (0.50, 0.40),       # inner north end (east boundary)
+    (0.50, 0.50),       # outer north end (east boundary)
+    (-0.43, 0.50),      # outer north before chamfer
+    (-0.50, 0.43),      # outer west after chamfer
+    (-0.50, -0.50),     # outer west end (south boundary)
+    (-0.40, -0.50),     # inner west end (south boundary)
+    (-0.40, 0.40),      # inner concave corner
 ]
+NW_TOP = [
+    (0.485, 0.42),
+    (0.485, 0.48),
+    (-0.41, 0.48),
+    (-0.48, 0.41),
+    (-0.48, -0.485),
+    (-0.42, -0.485),
+    (-0.42, 0.42),
+]
+
+
+def curb_footprints(kind):
+    if kind == "n":
+        return N_BASE, N_TOP
+    if kind == "e":
+        return rot_pts(N_BASE, -90), rot_pts(N_TOP, -90)
+    if kind == "s":
+        return rot_pts(N_BASE, 180), rot_pts(N_TOP, 180)
+    if kind == "w":
+        return rot_pts(N_BASE, 90), rot_pts(N_TOP, 90)
+    if kind == "nw":
+        return NW_BASE, NW_TOP
+    if kind == "ne":
+        return rot_pts(NW_BASE, -90), rot_pts(NW_TOP, -90)
+    if kind == "se":
+        return rot_pts(NW_BASE, 180), rot_pts(NW_TOP, 180)
+    if kind == "sw":
+        return rot_pts(NW_BASE, 90), rot_pts(NW_TOP, 90)
+    raise ValueError(kind)
+
+
+CONCRETE_CURBS = [
+    ("n", "edge", "Бордюр бетона: сторона N (+Y)"),
+    ("e", "edge", "Бордюр бетона: сторона E (+X)"),
+    ("s", "edge", "Бордюр бетона: сторона S (-Y)"),
+    ("w", "edge", "Бордюр бетона: сторона W (-X)"),
+    ("nw", "corner", "Бордюр бетона: угол NW (-X,+Y)"),
+    ("ne", "corner", "Бордюр бетона: угол NE (+X,+Y)"),
+    ("se", "corner", "Бордюр бетона: угол SE (+X,-Y)"),
+    ("sw", "corner", "Бордюр бетона: угол SW (-X,-Y)"),
+]
+
+
+def make_fill(palette):
+    b = TileBuilder(palette)
+    b.add_base_slab("base")
+    return b
+
+
+def make_curb(palette, kind):
+    b = TileBuilder(palette)
+    b.add_base_slab("base")
+    base_pts, top_pts = curb_footprints(kind)
+    b.add_beveled_block(base_pts, top_pts, 0.0, CURB_H, "base")
+    return b
 
 
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
-def validate_object(obj, palette, expect_mats):
+def validate_object(obj, palette, expect_mats, expect_max_z):
     me = obj.data
     tris = len(me.polygons)
     assert tris <= MAX_TRI, f"{obj.name}: too many tris {tris} > {MAX_TRI}"
@@ -467,33 +375,37 @@ def validate_object(obj, palette, expect_mats):
     assert min(ys) >= -HALF - eps and max(ys) <= HALF + eps, f"{obj.name}: Y bounds {min(ys)}..{max(ys)}"
     assert min(zs) >= SLAB_BOTTOM - eps, f"{obj.name}: Z min {min(zs)}"
     assert max(zs) <= RELIEF_MAX + eps, f"{obj.name}: Z max {max(zs)}"
-    # base corners exactly at +-0.5 on top (Z=0) and bottom
-    corner_tops = {(round(x, 4), round(y, 4)) for x, y, z in
-                   ((v.co.x, v.co.y, v.co.z) for v in me.vertices) if abs(z) < eps}
+    assert abs(min(zs) - SLAB_BOTTOM) < eps, f"{obj.name}: slab bottom not {SLAB_BOTTOM}"
+    assert abs(max(zs) - expect_max_z) < 1e-4, f"{obj.name}: expected max Z {expect_max_z}, got {max(zs)}"
+    # base slab corners at +-0.5 on top surface Z=0
+    verts = [(round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4)) for v in me.vertices]
     for cx in (-HALF, HALF):
         for cy in (-HALF, HALF):
-            assert (cx, cy) in corner_tops, f"{obj.name}: missing corner {(cx, cy)} at Z=0"
-    assert abs(min(zs) - SLAB_BOTTOM) < eps, f"{obj.name}: slab bottom not {SLAB_BOTTOM}"
+            assert (cx, cy, 0.0) in verts, f"{obj.name}: missing corner {(cx, cy)} at Z=0"
     # normals / winding
     for p in me.polygons:
         assert not p.use_smooth, f"{obj.name}: smooth polygon found"
         n = p.normal
         c = p.center
         assert n.length > 0.99, f"{obj.name}: degenerate poly #{p.index}"
-        if abs(n.z) < 1e-3:  # vertical side (slab wall or prism side)
-            horiz = Vector((n.x, n.y, 0.0))
-            out = Vector((c.x, c.y, 0.0))
-            if abs(c.x) > HALF - 0.02 or abs(c.y) > HALF - 0.02:
-                assert horiz.dot(out) > 0.0, f"{obj.name}: slab side poly #{p.index} not outward"
-            else:
-                # prism sides: must not be inverted (winding fixed by mesh normals)
-                assert n.length > 0.99, f"{obj.name}: prism side degenerate #{p.index}"
-        elif n.z < -0.99:  # slab bottom
+        if n.z < -0.99:  # slab bottom
             assert c.z < SLAB_BOTTOM + 0.001, f"{obj.name}: bottom poly above slab floor #{p.index}"
-        else:  # upward-facing top surface / overlays / prism top
-            assert n.z > 0.99, f"{obj.name}: top-facing poly #{p.index} normal.z={n.z}"
+            continue
+        assert n.z >= -1e-4, f"{obj.name}: downward face #{p.index} n.z={n.z}"
+        if n.z > 0.99:  # top face (slab top or curb top)
             assert -1e-4 <= c.z <= RELIEF_MAX + 1e-4, f"{obj.name}: top poly z={c.z}"
+            continue
+        # side or sloped curb face
+        if c.z < -1e-4:  # base slab side wall
+            assert abs(n.z) < 1e-3, f"{obj.name}: slab side tilt #{p.index}"
+            horiz = Vector((n.x, n.y, 0.0))
+            assert horiz.dot(Vector((c.x, c.y, 0.0))) > 0.0, f"{obj.name}: slab side poly #{p.index} not outward"
+        else:  # curb side / slope (0 < z <= CURB_H)
+            horiz_len = math.hypot(n.x, n.y)
+            assert horiz_len > 0.3, f"{obj.name}: curb side has no outward normal #{p.index}"
+            assert c.z <= CURB_H + 1e-4, f"{obj.name}: curb side above curb height #{p.index}"
     # materials
+    assert len(obj.material_slots) == 1, f"{obj.name}: expected 1 material (plain gray)"
     for slot in obj.material_slots:
         mat = slot.material
         assert mat is not None
@@ -502,7 +414,7 @@ def validate_object(obj, palette, expect_mats):
         assert abs(bsdf.inputs["Roughness"].default_value - 1.0) < 1e-5, f"{mat.name}: roughness != 1"
         assert abs(bsdf.inputs["Metallic"].default_value) < 1e-6, f"{mat.name}: metallic != 0"
         assert not any(n.type == "TEX_IMAGE" for n in mat.node_tree.nodes), f"{mat.name}: texture node"
-    used = {m for m in expect_mats}
+    used = set(expect_mats)
     assert used <= set(palette.keys()), f"{obj.name}: unknown palette keys {used - set(palette.keys())}"
     return {
         "tri_count": tris,
@@ -553,6 +465,7 @@ def check_glb(path):
         assert "NORMAL" in pr["attributes"]
     nodes = js.get("nodes", [])
     assert len(nodes) == 1 and "mesh" in nodes[0], "expected single mesh node"
+    assert len(js.get("materials", [])) == 1, "expected single gray material"
     tris = 0
     mn = [1e9, 1e9, 1e9]
     mx = [-1e9, -1e9, -1e9]
@@ -579,7 +492,7 @@ def check_glb(path):
 # ---------------------------------------------------------------------------
 # Preview render
 # ---------------------------------------------------------------------------
-def setup_world(scene, hex_color="#2a3a24", strength=0.55):
+def setup_world(scene, hex_color="#2a3a24", strength=0.5):
     world = bpy.data.worlds.new("TileWorld")
     world.use_nodes = True
     scene.world = world
@@ -594,7 +507,6 @@ def setup_world(scene, hex_color="#2a3a24", strength=0.55):
 
 
 def make_ground(hex_color="#5C8249"):
-    pal = {"base": hex_color}
     mat = make_material("preview_ground", hex_color)
     verts = [(-20, -20, -0.105), (20, -20, -0.105), (20, 20, -0.105), (-20, 20, -0.105)]
     faces = [(0, 1, 2, 3)]
@@ -604,11 +516,10 @@ def make_ground(hex_color="#5C8249"):
     me.update()
     obj = bpy.data.objects.new("preview_ground", me)
     bpy.context.scene.collection.objects.link(obj)
-    obj.location.z = 0.0
     return obj
 
 
-def make_sun(energy=3.0):
+def make_sun(energy=2.8):
     data = bpy.data.lights.new("PreviewSun", type="SUN")
     data.energy = energy
     data.angle = math.radians(8.0)
@@ -659,49 +570,78 @@ def setup_render(scene, w, h, samples=32):
         pass
 
 
-def render_previews(objects_by_variant):
+def render_previews(fill_obj, curb_objs):
     scene = bpy.context.scene
     setup_world(scene)
     make_ground()
-    make_sun(3.0)
+    make_sun()
     cam = make_camera()
-
-    variants = list(objects_by_variant.keys())
-    gap = 0.12
-    total_w = len(variants) + gap * (len(variants) - 1)
-    for i, v in enumerate(variants):
-        objects_by_variant[v].location.x = -total_w * 0.5 + 0.5 + i * (1.0 + gap)
-        objects_by_variant[v].location.y = 0.0
 
     cam_dir = Vector((math.sin(math.radians(-45)) * math.cos(math.radians(36)),
                       -math.cos(math.radians(-45)) * math.cos(math.radians(36)),
                       math.sin(math.radians(36))))
 
-    # Sheet 1: top orthographic (identity rotation: +X right, +Y up)
-    setup_render(scene, 1900, 560, 32)
+    # 3x3 ring slots (col, row): row +1 = top (north)
+    ring = {"nw": (-1, 1), "n": (0, 1), "ne": (1, 1),
+            "w": (-1, 0), "e": (1, 0),
+            "sw": (-1, -1), "s": (0, -1), "se": (1, -1)}
+
+    def place_ring(gap, with_fill=False):
+        step = 1.0 + gap
+        fill_obj.hide_render = not with_fill
+        for code, obj in curb_objs.items():
+            col, row = ring[code]
+            obj.hide_render = False
+            obj.location.x = col * step
+            obj.location.y = row * step
+        fill_obj.location.x = 0.0
+        fill_obj.location.y = 0.0
+
+    def place_single(obj):
+        for o in [fill_obj] + list(curb_objs.values()):
+            o.hide_render = (o is not obj)
+            o.location.x = 0.0
+            o.location.y = 0.0
+
+    # --- 3x3 ring previews (center empty, small gaps like reference image) ---
+    gap = 0.10
+    place_ring(gap, with_fill=False)
+    extent = 2.0 * (1.0 + gap) + 1.0
+
+    setup_render(scene, 1300, 1300, 32)
     cam.location = (0.0, 0.0, 6.0)
     cam.rotation_euler = (0.0, 0.0, 0.0)
-    cam.data.ortho_scale = total_w + 0.30
+    cam.data.ortho_scale = extent + 0.40
     scene.render.filepath = os.path.join(RENDER_DIR, "concrete_preview_top.png")
     bpy.ops.render.render(write_still=True)
 
-    # Sheet 2: angled orthographic
-    setup_render(scene, 1900, 800, 32)
-    aim_camera(cam, (0.0, 0.0, -0.05), cam_dir, 8.0, 7.2)
+    setup_render(scene, 1300, 1100, 32)
+    aim_camera(cam, (0.0, 0.0, -0.03), cam_dir, 8.0, 5.1)
     scene.render.filepath = os.path.join(RENDER_DIR, "concrete_preview_angle.png")
     bpy.ops.render.render(write_still=True)
 
-    # Per-tile previews
-    setup_render(scene, 900, 650, 32)
-    for v, obj in objects_by_variant.items():
-        for other in objects_by_variant.values():
-            other.hide_render = (other is not obj)
-        aim_camera(cam, (obj.location.x, 0.0, -0.04), cam_dir, 5.0, 1.55)
-        scene.render.filepath = os.path.join(
-            RENDER_DIR, f"tile_concrete__full__{v}_preview.png")
+    # --- assembled 3x3 with fill center, no gaps ---
+    place_ring(0.0, with_fill=True)
+    setup_render(scene, 1300, 1000, 32)
+    aim_camera(cam, (0.0, 0.0, -0.04), cam_dir, 8.0, 4.7)
+    scene.render.filepath = os.path.join(RENDER_DIR, "concrete_assembly_angle.png")
+    bpy.ops.render.render(write_still=True)
+
+    # --- per-tile previews ---
+    setup_render(scene, 800, 600, 32)
+    place_single(fill_obj)
+    aim_camera(cam, (0.0, 0.0, -0.03), cam_dir, 5.0, 1.55)
+    scene.render.filepath = os.path.join(RENDER_DIR, "tile_concrete__full__v01.png")
+    bpy.ops.render.render(write_still=True)
+
+    for code, obj in curb_objs.items():
+        place_single(obj)
+        aim_camera(cam, (0.0, 0.0, -0.01), cam_dir, 5.0, 1.55)
+        scene.render.filepath = os.path.join(RENDER_DIR, f"tile_concrete__curb__{code}.png")
         bpy.ops.render.render(write_still=True)
-    for obj in objects_by_variant.values():
-        obj.hide_render = False
+
+    for o in [fill_obj] + list(curb_objs.values()):
+        o.hide_render = False
 
 
 # ---------------------------------------------------------------------------
@@ -714,48 +654,69 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     palette_all = load_palette()
     cpal = palette_all["concrete"]
-
-    mats = {k: make_material("concrete." + k, hx) for k, hx in cpal.items()}
+    mats = {"base": make_material("concrete.base", cpal["base"])}
 
     tiles_meta = []
-    objects_by_variant = {}
-    print("\n=== Generating concrete FULL tiles ===")
-    for variant, slug, fn, notes in CONCRETE_VARIANTS:
-        b = TileBuilder(cpal)
-        b.add_base_slab()
-        fn(b)
-        name = f"tile_concrete__full__{variant}"
-        obj = b.build_object(name, mats)
-        info = validate_object(obj, cpal, b.used_palette().keys())
+    print("\n=== Generating concrete tiles: plain fill + volumetric curb ===")
+
+    def register(name, meta, builder, expect_max_z, obj):
+        info = validate_object(obj, cpal, builder.used_palette().keys(), expect_max_z)
         glb_rel = f"glb/{name}.glb"
         glb_path = os.path.join(HERE, glb_rel)
         export_glb(obj, glb_path)
         glb_info = check_glb(glb_path)
         assert glb_info["glb_tris"] == info["tri_count"], "GLB tri count mismatch"
-        meta = {
-            "id": f"concrete__full__{variant}",
+        meta.update({
+            "id": meta["id"],
+            "file": glb_rel,
+            "tri_count": info["tri_count"],
+            "palette": builder.used_palette(),
+            "edge_style": "curb",
+        })
+        tiles_meta.append(meta)
+        print(f"  {name}: tris={info['tri_count']} z=[{info['z_min']},{info['z_max']}] "
+              f"glb={glb_info['glb_bytes']}B mats={glb_info['glb_materials']} OK")
+        return obj
+
+    # 1) plain gray fill tile
+    b_fill = make_fill(cpal)
+    name = "tile_concrete__full__v01"
+    obj_fill = b_fill.build_object(name, mats)
+    register(name, {
+        "id": "concrete__full__v01",
+        "base": "concrete",
+        "neighbor": None,
+        "mask": None,
+        "variant": "v01",
+        "slug": "plain_gray",
+        "category": "full",
+        "notes": "Однотонный серый бетон (fill-тайл, без бордюра и без детализации)",
+    }, b_fill, 0.0, obj_fill)
+
+    # 2) volumetric curb pieces: 4 sides + 4 corners
+    curb_objs = {}
+    for code, size, notes in CONCRETE_CURBS:
+        b = make_curb(cpal, code)
+        name = f"tile_concrete__curb__{code}"
+        obj = b.build_object(name, mats)
+        register(name, {
+            "id": f"concrete__curb__{code}",
             "base": "concrete",
             "neighbor": None,
             "mask": None,
-            "variant": variant,
-            "slug": slug,
-            "category": "full",
-            "file": glb_rel,
-            "tri_count": info["tri_count"],
-            "palette": b.used_palette(),
-            "edge_style": "curb",
+            "variant": code,
+            "slug": "curb_" + code,
+            "category": "curb",
+            "curb": size,
             "notes": notes,
-        }
-        tiles_meta.append(meta)
-        objects_by_variant[variant] = obj
-        print(f"  {name}: tris={info['tri_count']} z=[{info['z_min']},{info['z_max']}] "
-              f"glb={glb_info['glb_bytes']}B mats={glb_info['glb_materials']} OK")
+        }, b, CURB_H, obj)
+        curb_objs[code] = obj
 
     with open(os.path.join(HERE, "tiles.json"), "w", encoding="utf-8") as f:
         json.dump(tiles_meta, f, ensure_ascii=False, indent=2)
 
-    render_previews(objects_by_variant)
-    print("=== Done: 5 full concrete tiles, GLB + tiles.json + previews ===")
+    render_previews(obj_fill, curb_objs)
+    print("=== Done: plain concrete fill + 8 volumetric curb tiles, GLB + tiles.json + previews ===")
 
 
 if __name__ == "__main__":
