@@ -70,6 +70,17 @@ func _initialize() -> void:
 				_add_tile(tiles, root, "%s_%d_%d" % [item[3], x0 + dx, z0 + dz],
 					"auto_concrete_%s.tscn" % ckey, Vector3(x0 + dx, 0, z0 + dz), mask)
 
+	# Полицейская машина для понимания масштаба (1 клетка = 1 м;
+	# Ford Crown Victoria Police Interceptor ~4.6 м × 2.1 м).
+	var car_packed := load("res://models/police_crownvic_v9.glb") as PackedScene
+	if car_packed != null:
+		var car := car_packed.instantiate() as Node3D
+		car.name = "PoliceCar_CrownVic"
+		car.position = Vector3(0.0, 0.30, 0.2)
+		car.rotation = Vector3(0.0, deg_to_rad(90.0), 0.0)
+		root.add_child(car)
+		car.owner = root
+
 	var grid := Node3D.new()
 	grid.name = "GridFloor"
 	grid.set_script(load("res://scripts/grid_floor.gd"))
