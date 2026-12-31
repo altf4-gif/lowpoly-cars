@@ -82,8 +82,11 @@ BOX_STATIONS = [
 
 CAB_HW = 1.20
 CAB_Y0, CAB_Y1 = -4.35, -2.20
+# Кабина cab-over с наклонным передком: нос ниже и выступает вперёд,
+# от его верхней кромки вверх-назад идёт скат лобового стекла к крыше.
 CAB_STATIONS = [
-    (-4.35, 0.70, 2.30, 0.86, 2.40, 2.48, 2.40, 2.62, 2.28),
+    (-4.58, 0.74, 2.26, 0.88, 2.42, 1.42, 2.42, 1.52, 2.30),  # нос
+    (-4.30, 0.70, 2.30, 0.86, 2.40, 2.48, 2.40, 2.62, 2.28),  # база лобового
     (-2.20, 0.70, 2.30, 0.86, 2.40, 2.48, 2.40, 2.62, 2.28),
 ]
 
@@ -97,6 +100,7 @@ BODY_STATIONS = BOX_STATIONS   # для side_x_at (в v26 не использу�
 # --- колёса: 6-гранные призмы серии (плоский низ на Z=0) ---
 WHEEL_R = 0.56
 WHEEL_X = 1.03
+WHEEL_X_FRONT = 1.08
 WHEEL_Z = WHEEL_R * math.sin(math.radians(60.0))   # 0.485
 TIRE_W = 0.34
 HUB_R = 0.340
@@ -662,6 +666,13 @@ def build_car_parts():
                        CX_BOX, 0.87, 1.26, half=0.70)
         add_wheel_arch(parts, 'ArchFront_' + tag, side, AXLE_FRONT_Y,
                        CAB_HW, 0.86, 1.14, half=0.68)
+        # объёмная накладка-«бровь» над передним колесом
+        add_arch_flare(parts, 'FenderFlareFront_' + tag, 'TrimDark', side,
+                       AXLE_FRONT_Y, 1.18, 1.33, WHEEL_Z, 0.60, 0.71,
+                       angles=(20.0, 45.0, 70.0, 110.0, 135.0, 160.0),
+                       bevel=0.01)
+        add_box(parts, 'SideMarker_' + tag, 'Amber',
+                (side * 1.215, -4.42, 1.10), (0.03, 0.10, 0.06))
 
         # швы секций и замки-ручки
         for si, sy in enumerate((-1.58, -0.05, 0.60, 2.72, 3.92)):
@@ -745,45 +756,68 @@ def build_car_parts():
                 (side * 1.48, -4.02, 1.72), (0.05, 0.16, 0.44), bevel=0.03)
         add_box(parts, 'MirrorGlass_' + tag, 'MirrorGlass',
                 (side * 1.48, -3.935, 1.72), (0.13, 0.012, 0.36))
-        # подножка кабины
+        # подножка кабины — за передним колесом (не пересекает шину)
         add_box(parts, 'CabStep_' + tag, 'TrimDark',
-                (side * 1.17, -3.62, 0.38), (0.20, 0.86, 0.07), bevel=0.015)
+                (side * 1.16, -2.44, 0.60), (0.24, 0.36, 0.07), bevel=0.015)
         add_box(parts, 'CabStepBracket_' + tag, 'TrimDark',
-                (side * 1.10, -3.62, 0.48), (0.08, 0.70, 0.14))
+                (side * 1.12, -2.44, 0.66), (0.10, 0.28, 0.09))
 
     # ---------------------------------------------------------------- перед
+    # лобовое стекло на наклонном скате кабины (станции y=-4.58 -> -4.30)
+    def _ws_pt(sx, t, off=0.0):
+        hw = 1.15 + (1.14 - 1.15) * t
+        y = -4.58 + 0.28 * t
+        z = 1.52 + 1.10 * t
+        return (sx * hw, y - 0.969 * off, z + 0.247 * off)
+
+    ws_n = (0.0, -0.969, 0.247)
     add_flat_quad(parts, 'WindshieldFrame', 'TrimDark',
-                  [(-1.06, -4.353, 1.44), (1.06, -4.353, 1.44),
-                   (1.06, -4.353, 2.52), (-1.06, -4.353, 2.52)],
-                  (0.0, -1.0, 0.0))
+                  [_ws_pt(-0.95, 0.03, 0.012), _ws_pt(0.95, 0.03, 0.012),
+                   _ws_pt(0.95, 0.96, 0.012), _ws_pt(-0.95, 0.96, 0.012)], ws_n)
     add_flat_quad(parts, 'Windshield', 'GlassWindshield',
-                  [(-0.98, -4.358, 1.50), (0.98, -4.358, 1.50),
-                   (0.98, -4.358, 2.45), (-0.98, -4.358, 2.45)],
-                  (0.0, -1.0, 0.0))
+                  [_ws_pt(-0.90, 0.07, 0.016), _ws_pt(0.90, 0.07, 0.016),
+                   _ws_pt(0.90, 0.925, 0.016), _ws_pt(-0.90, 0.925, 0.016)], ws_n)
+    # центральная перемычка и дворники
+    add_flat_quad(parts, 'WindshieldDivider', 'TrimDark',
+                  [_ws_pt(-0.025, 0.04, 0.020), _ws_pt(0.025, 0.04, 0.020),
+                   _ws_pt(0.025, 0.95, 0.020), _ws_pt(-0.025, 0.95, 0.020)], ws_n)
+    for wi, (s0, s1) in enumerate(((-0.66, -0.18), (0.12, 0.60))):
+        add_flat_quad(parts, 'Wiper_%d' % wi, 'TrimDark',
+                      [_ws_pt(s0, 0.11, 0.024), _ws_pt(s1, 0.14, 0.024),
+                       _ws_pt(s1, 0.175, 0.024), _ws_pt(s0, 0.145, 0.024)], ws_n)
+
+    # передняя панель (торец носа y=-4.58): круглые фары в глубоких стаканах,
+    # поворотники, хромированная решётка в массивном бампере
+    FY = -4.58
     for side, tag in ((1.0, 'L'), (-1.0, 'R')):
-        add_box(parts, 'HeadlightBezel_' + tag, 'TrimDark',
-                (side * 0.80, -4.365, 1.10), (0.36, 0.05, 0.26), bevel=0.015)
-        add_box(parts, 'HeadlightLens_' + tag, 'HeadlightCream',
-                (side * 0.80, -4.396, 1.10), (0.27, 0.02, 0.17))
+        add_prism_y(parts, 'HeadlightBezel_' + tag, 'TrimDark',
+                    side * 0.86, FY - 0.02, 1.19, 0.150, 0.10, n=12, bevel=0.012)
+        add_prism_y(parts, 'HeadlightLens_' + tag, 'HeadlightCream',
+                    side * 0.86, FY - 0.068, 1.19, 0.108, 0.030, n=12)
         add_box(parts, 'TurnSignal_' + tag, 'Amber',
-                (side * 0.53, -4.380, 1.10), (0.10, 0.03, 0.16), bevel=0.01)
+                (side * 1.06, FY - 0.015, 1.16), (0.09, 0.05, 0.15), bevel=0.012)
         # туманки в бампере
         add_prism_y(parts, 'FogBezel_' + tag, 'TrimDark',
-                    side * 0.97, -4.598, 0.78, 0.075, 0.05, n=10)
+                    side * 0.95, FY - 0.265, 0.78, 0.080, 0.05, n=10)
         add_prism_y(parts, 'FogLens_' + tag, 'HeadlightCream',
-                    side * 0.97, -4.625, 0.78, 0.050, 0.016, n=10)
+                    side * 0.95, FY - 0.292, 0.78, 0.054, 0.016, n=10)
         add_box(parts, 'TowHook_' + tag, 'ChromeTrim',
-                (side * 0.52, -4.61, 0.65), (0.10, 0.04, 0.10), bevel=0.02)
+                (side * 0.56, FY - 0.30, 0.63), (0.10, 0.05, 0.10), bevel=0.02)
 
-    add_box(parts, 'FrontBumper', 'BumperGray', (0.0, -4.47, 0.78),
-            (2.36, 0.26, 0.34), bevel=0.05)
-    add_box(parts, 'FrontBumperInset', 'TrimDark', (0.0, -4.605, 0.78),
-            (1.20, 0.03, 0.18), bevel=0.01)
-    for gi, gz in enumerate((0.74, 0.81)):
+    add_box(parts, 'FrontBumper', 'BumperGray', (0.0, FY - 0.08, 0.77),
+            (2.42, 0.36, 0.38), bevel=0.06)
+    add_box(parts, 'FrontBumperInset', 'TrimDark', (0.0, FY - 0.265, 0.78),
+            (1.28, 0.03, 0.22), bevel=0.01)
+    for gi, gz in enumerate((0.71, 0.78, 0.85)):
         add_box(parts, 'BumperSlat_%d' % gi, 'SteelDark',
-                (0.0, -4.622, gz), (1.10, 0.02, 0.022))
-    add_box(parts, 'FrontValance', 'TrimDark', (0.0, -4.42, 0.55),
-            (1.90, 0.16, 0.10), bevel=0.02)
+                (0.0, FY - 0.283, gz), (1.18, 0.02, 0.028))
+    for gi, gx in enumerate((-0.30, 0.0, 0.30)):
+        add_box(parts, 'BumperVBar_%d' % gi, 'TrimDark',
+                (gx, FY - 0.287, 0.78), (0.028, 0.02, 0.20))
+    add_box(parts, 'FrontValance', 'TrimDark', (0.0, FY - 0.06, 0.52),
+            (1.94, 0.30, 0.14), bevel=0.03)
+    add_box(parts, 'FrontUnderbody', 'WheelWell', (0.0, -3.50, 0.44),
+            (1.40, 2.20, 0.30))
 
     # световая балка и прожекторы на козырьке
     add_box(parts, 'LightBarBase', 'TrimDark', (0.0, -4.445, 2.80),
@@ -832,11 +866,13 @@ def build_car_parts():
             (0.70, 0.70, 0.05), bevel=0.02)
 
     # ---------------------------------------------------------------- колёса
-    wheels = (('FL', 1.0, AXLE_FRONT_Y), ('FR', -1.0, AXLE_FRONT_Y),
-              ('RL', 1.0, AXLE_REAR_Y), ('RR', -1.0, AXLE_REAR_Y))
-    outer = WHEEL_X + TIRE_W / 2.0
-    for tag, side, y in wheels:
-        wx = side * WHEEL_X
+    wheels = (('FL', 1.0, AXLE_FRONT_Y, WHEEL_X_FRONT),
+              ('FR', -1.0, AXLE_FRONT_Y, WHEEL_X_FRONT),
+              ('RL', 1.0, AXLE_REAR_Y, WHEEL_X),
+              ('RR', -1.0, AXLE_REAR_Y, WHEEL_X))
+    for tag, side, y, wx_abs in wheels:
+        outer = wx_abs + TIRE_W / 2.0
+        wx = side * wx_abs
         add_hex_prism_x(parts, 'Wheel_' + tag + '_Tire', 'TireBlack',
                         wx, y, WHEEL_Z, WHEEL_R, TIRE_W)
         add_hex_prism_x(parts, 'Wheel_' + tag + '_Rim', 'RimSilver',
@@ -1295,7 +1331,7 @@ def _add_plate_text(materials, parent=None):
     # NYPD на передней панели кабины (читается спереди)
     objs.append(_make_front_text_mesh(
         'FrontText_NYPD', 'NYPD', 'LetterWhite', materials,
-        -4.372, 0.0, 1.15, 0.66, 0.25, shear=0.22, fatten=0.055,
+        -4.588, 0.0, 1.17, 0.66, 0.24, shear=0.22, fatten=0.055,
         space=0.96, parent=parent))
     # NYPD на корме
     objs.append(_make_rear_text_mesh(
