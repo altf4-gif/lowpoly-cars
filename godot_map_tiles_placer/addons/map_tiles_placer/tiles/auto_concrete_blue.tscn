@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/map_tiles_placer/tile_concrete.gd" id="1_auto"]
+
+[node name="BlueConcreteTile1x1" type="Node3D"]
+script = ExtResource("1_auto")
+tile_kind = "concrete_blue"
+base_color = Color(0.435294, 0.611765, 0.776471, 1)
+curb_color = Color(0.329412, 0.474510, 0.619608, 1)

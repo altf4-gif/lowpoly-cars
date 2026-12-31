@@ -258,7 +258,7 @@ func _apply_ghost_at(cell: Vector2i) -> void:
 			_ghost.call("refresh_from_neighbors", container, local_cell)
 			_apply_ghost_materials(_ghost)
 		else:
-			var m := _predict_concrete_mask(local_cell, container)
+			var m := _predict_concrete_mask(local_cell, container, str(_active_tile.get("kind", "concrete")))
 			if int(_ghost.get("mask")) != m:
 				_ghost.set("mask", m)
 				_apply_ghost_materials(_ghost)
@@ -371,7 +371,8 @@ func _batch_add_cell(cell: Vector2i, execute_now: bool) -> bool:
 		return false
 	var pos := container.to_local(Vector3(float(cell.x), 0.0, float(cell.y)))
 	var local_cell := Vector2i(roundi(pos.x), roundi(pos.z))
-	var kind := "concrete" if _is_concrete_tile(_active_tile) else str(_active_tile.get("kind", "grass"))
+	var kind := str(_active_tile.get("kind", "grass"))
+	var is_auto := _is_concrete_tile(_active_tile)
 	var existing := _find_tile_at(container, local_cell)
 	if existing != null and _tile_kind_of(existing) == kind:
 		return false
@@ -380,9 +381,9 @@ func _batch_add_cell(cell: Vector2i, execute_now: bool) -> bool:
 		return false
 	var base_name := str(_active_tile.get("node_name", "MapTile"))
 	node.name = "%s_%d_%d" % [base_name, local_cell.x, local_cell.y]
-	var rot := Vector3.ZERO if kind == "concrete" else Vector3(0.0, float(_rotation_step) * PI * 0.5, 0.0)
-	if kind == "concrete" and node.get("mask") != null:
-		node.set("mask", _predict_concrete_mask(local_cell, container))
+	var rot := Vector3.ZERO if is_auto else Vector3(0.0, float(_rotation_step) * PI * 0.5, 0.0)
+	if is_auto and node.get("mask") != null:
+		node.set("mask", _predict_concrete_mask(local_cell, container, kind))
 	if not _batch_open:
 		_batch_ur.create_action(_batch_title, UndoRedo.MERGE_DISABLE, scene_root)
 		_batch_open = true
@@ -641,9 +642,9 @@ func _get_tiles_container(scene_root: Node3D) -> Node3D:
 
 
 func _is_concrete_tile(tile: Dictionary) -> bool:
-	# Только серый бетон с авто-бордюром (kind == "concrete");
-	# цветные бетоны (kind == "concrete_pink" и т.п.) — простые плиты без бордюра.
-	return str(tile.get("kind", "")) == "concrete"
+	# Все бетоны (серый и цветные) — с авто-бордюром по соседям.
+	var k := str(tile.get("kind", ""))
+	return k == "concrete" or k.begins_with("concrete_")
 
 
 func _tile_kind_of(node: Node) -> String:
@@ -681,11 +682,11 @@ func _find_tile_at(container: Node3D, local_cell: Vector2i) -> Node3D:
 	return null
 
 
-func _predict_concrete_mask(local_cell: Vector2i, container: Node3D) -> int:
+func _predict_concrete_mask(local_cell: Vector2i, container: Node3D, kind: String = "concrete") -> int:
 	var cells := {}
 	if container != null:
 		for child in container.get_children():
-			if not (child is Node3D) or child.has_meta(GHOST_META) or _tile_kind_of(child) != "concrete":
+			if not (child is Node3D) or child.has_meta(GHOST_META) or _tile_kind_of(child) != kind:
 				continue
 			var p := (child as Node3D).position
 			cells[Vector2i(roundi(p.x), roundi(p.z))] = true
@@ -722,7 +723,8 @@ func _place_current(cell: Vector2i) -> void:
 
 	var pos := container.to_local(Vector3(float(cell.x), 0.0, float(cell.y)))
 	var local_cell := Vector2i(roundi(pos.x), roundi(pos.z))
-	var kind := "concrete" if _is_concrete_tile(_active_tile) else str(_active_tile.get("kind", "grass"))
+	var kind := str(_active_tile.get("kind", "grass"))
+	var is_auto := _is_concrete_tile(_active_tile)
 	var existing := _find_tile_at(container, local_cell)
 
 	if existing != null and _tile_kind_of(existing) == kind:
@@ -736,9 +738,9 @@ func _place_current(cell: Vector2i) -> void:
 		return
 	var base_name := str(_active_tile.get("node_name", "MapTile"))
 	node.name = "%s_%d_%d" % [base_name, local_cell.x, local_cell.y]
-	var rot := Vector3.ZERO if kind == "concrete" else Vector3(0.0, float(_rotation_step) * PI * 0.5, 0.0)
-	if kind == "concrete" and node.get("mask") != null:
-		node.set("mask", _predict_concrete_mask(local_cell, container))
+	var rot := Vector3.ZERO if is_auto else Vector3(0.0, float(_rotation_step) * PI * 0.5, 0.0)
+	if is_auto and node.get("mask") != null:
+		node.set("mask", _predict_concrete_mask(local_cell, container, kind))
 
 	var ur := get_undo_redo()
 	var action_title := "Поставить тайл: %s" % str(_active_tile.get("title", "тайл"))

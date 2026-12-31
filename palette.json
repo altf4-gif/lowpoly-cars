@@ -15,19 +15,24 @@
     "curb": "#6F747A"
   },
   "concrete_pink": {
-    "base": "#D9A3A3"
+    "base": "#D9A3A3",
+    "curb": "#B07F7F"
   },
   "concrete_white": {
-    "base": "#E6E6E1"
+    "base": "#E6E6E1",
+    "curb": "#BFBFBA"
   },
   "concrete_black": {
-    "base": "#3C3D40"
+    "base": "#3C3D40",
+    "curb": "#27282B"
   },
   "concrete_yellow": {
-    "base": "#D9C35E"
+    "base": "#D9C35E",
+    "curb": "#B3A048"
   },
   "concrete_blue": {
-    "base": "#6F9CC6"
+    "base": "#6F9CC6",
+    "curb": "#54799E"
   },
   "paving": {
     "base": "#C9B99C",

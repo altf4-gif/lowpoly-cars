@@ -438,6 +438,47 @@ def make_sand(palette, half=HALF):
     return b
 
 
+def add_full_frame(b, mat="curb"):
+    """Кольцевой бордюр по всем 4 сторонам плиты 1x1 (без дыр/швов)."""
+    h = HALF
+    w = CURB_W
+    bv = CURB_BEVEL
+    z0, z1 = 0.0, CURB_H
+    corners_b = [(-h, -h), (h, -h), (h, h), (-h, h)]
+    corners_t = [(-h + bv, -h + bv), (h - bv, -h + bv), (h - bv, h - bv), (-h + bv, h - bv)]
+    inner_b = [(-h + w, -h + w), (h - w, -h + w), (h - w, h - w), (-h + w, h - w)]
+    inner_t = [(-h + w - bv, -h + w - bv), (h - w + bv, -h + w - bv),
+               (h - w + bv, h - w + bv), (-h + w - bv, h - w + bv)]
+    for i in range(4):
+        j = (i + 1) % 4
+        ob0, ob1 = corners_b[i], corners_b[j]
+        ot0, ot1 = corners_t[i], corners_t[j]
+        ib0, ib1 = inner_b[i], inner_b[j]
+        it0, it1 = inner_t[i], inner_t[j]
+        b0 = b.v(ob0[0], ob0[1], z0)
+        b1 = b.v(ob1[0], ob1[1], z0)
+        t1 = b.v(ot1[0], ot1[1], z1)
+        t0 = b.v(ot0[0], ot0[1], z1)
+        b.face(b0, b1, t1, mat)
+        b.face(b0, t1, t0, mat)
+        ib0i = b.v(ib0[0], ib0[1], z0)
+        ib1i = b.v(ib1[0], ib1[1], z0)
+        it1i = b.v(it1[0], it1[1], z1)
+        it0i = b.v(it0[0], it0[1], z1)
+        b.face(ib1i, ib0i, it0i, mat)
+        b.face(ib1i, it0i, it1i, mat)
+        b.face(t0, t1, it1i, mat)
+        b.face(t0, it1i, it0i, mat)
+
+
+def make_framed(palette, half=HALF):
+    """Slab with a full perimeter curb frame (base + curb palette keys)."""
+    b = TileBuilder(palette, clamp=half)
+    b.add_base_slab("base")
+    add_full_frame(b, "curb")
+    return b
+
+
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
@@ -958,7 +999,7 @@ def main():
         "notes": "Песок: однотонная песочно-жёлтая плита #%s, без деталей" % spal["base"].lstrip("#"),
     }, b_sand, 0.0, obj_sand, pal=spal_full)
 
-    # 6) colored concrete subtypes: plain solid-color square slabs 1x1
+    # 6) colored concrete subtypes: slabs 1x1 with full curb frame (auto-curb in Godot)
     COLORED_CONCRETE = [
         ("pink", "Розовый бетон", "розовая"),
         ("white", "Белый бетон", "белая"),
@@ -969,9 +1010,9 @@ def main():
     colored_objs = []
     for ckey, ctitle, cword in COLORED_CONCRETE:
         cp = palette_all["concrete_" + ckey]
-        cp_full = {"base": cp["base"]}
+        cp_full = {"base": cp["base"], "curb": cp["curb"]}
         cmats = {k: make_material("concrete_%s.%s" % (ckey, k), hx) for k, hx in cp_full.items()}
-        b_col = make_sand(cp_full, HALF)
+        b_col = make_framed(cp_full, HALF)
         name = "tile_concrete_%s__full__v01" % ckey
         obj_col = b_col.build_object(name, cmats)
         register(name, {
@@ -982,11 +1023,17 @@ def main():
             "variant": "v01",
             "slug": "plain_" + ckey,
             "category": "full",
-            "edge_style": "organic",
-            "notes": "%s: однотонная %s плита #%s, без деталей и бордюра" % (
-                ctitle, cword, cp["base"].lstrip("#")),
-        }, b_col, 0.0, obj_col, pal=cp_full)
+            "edge_style": "curb",
+            "notes": "%s: %s плита #%s с бордюром #%s; бордюр включается автоматически по соседям" % (
+                ctitle, cword, cp["base"].lstrip("#"), cp["curb"].lstrip("#")),
+        }, b_col, CURB_H, obj_col, pal=cp_full)
         colored_objs.append((obj_col, name + ".png"))
+
+    # Grey concrete preview with full curb frame (GLB already built by gen_curb_masks.py)
+    b_gframe = make_framed(cpal, HALF)
+    obj_gframe = b_gframe.build_object("tile_concrete__curb__nsew_preview", mats)
+    validate_object(obj_gframe, cpal, b_gframe.used_palette().keys(), CURB_H, half=HALF)
+    colored_objs.append((obj_gframe, "tile_concrete__curb__nsew.png"))
 
     with open(os.path.join(HERE, "tiles.json"), "w", encoding="utf-8") as f:
         json.dump(tiles_meta, f, ensure_ascii=False, indent=2)

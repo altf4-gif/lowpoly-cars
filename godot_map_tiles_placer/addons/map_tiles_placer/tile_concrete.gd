@@ -47,15 +47,53 @@ const MASK_GLBS := {
 		mask = nv
 		_apply_mask()
 
+## Тип плиты: "concrete" (серый) или "concrete_pink"/"concrete_white"/... —
+## каждый цветной бетон считается отдельным типом при авто-бордюре.
+@export var tile_kind: String = "concrete"
+## Цвета плиты и бордюра (переопределяют материалы GLB-масок при загрузке).
+@export var base_color: Color = Color(0.603922, 0.627451, 0.650980, 1.0)
+@export var curb_color: Color = Color(0.435294, 0.454902, 0.478431, 1.0)
+
 var _model: Node3D = null
 var _applied_mask := -1
 var _poll_accum := 0.0
 var _inner_mask := 0
 var _inner_pieces: Array[Node3D] = []
+var _base_mat: StandardMaterial3D = null
+var _curb_mat: StandardMaterial3D = null
 
 
 func get_tile_kind() -> String:
-	return "concrete"
+	return tile_kind
+
+
+func _ensure_materials() -> void:
+	if _base_mat == null:
+		_base_mat = StandardMaterial3D.new()
+		_base_mat.resource_name = "concrete.base"
+		_base_mat.roughness = 1.0
+		_base_mat.metallic = 0.0
+	if _curb_mat == null:
+		_curb_mat = StandardMaterial3D.new()
+		_curb_mat.resource_name = "concrete.curb"
+		_curb_mat.roughness = 1.0
+		_curb_mat.metallic = 0.0
+	_base_mat.albedo_color = base_color
+	_curb_mat.albedo_color = curb_color
+
+
+func _tint_model(node: Node) -> void:
+	_ensure_materials()
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			for i in mi.mesh.get_surface_count():
+				var src := mi.mesh.surface_get_material(i)
+				var src_name := src.resource_name if src != null else ""
+				var mat := _curb_mat if src_name.to_lower().contains("curb") else _base_mat
+				mi.set_surface_override_material(i, mat)
+	for ch in node.get_children():
+		_tint_model(ch)
 
 
 func _enter_tree() -> void:
@@ -96,12 +134,13 @@ func refresh_from_neighbors(container_override: Node = null, cell_override = nul
 	if parent == null:
 		return
 	var cells := {}
+	var my_kind := get_tile_kind()
 	for c in parent.get_children():
 		if c == self or not (c is Node3D) or not is_instance_valid(c):
 			continue
 		if c.name == GHOST_NAME or c.has_meta(&"map_tiles_ghost"):
 			continue
-		if _kind_of(c) != "concrete":
+		if _kind_of(c) != my_kind:
 			continue
 		var p := (c as Node3D).position
 		cells[Vector2i(roundi(p.x), roundi(p.z))] = true
@@ -184,6 +223,7 @@ func _apply_mask() -> void:
 		return
 	inst.name = "Model"
 	add_child(inst)
+	_tint_model(inst)
 	_model = inst
 	_update_inner_pieces()
 
@@ -203,6 +243,7 @@ func _ensure_inner_pieces() -> void:
 		inst.rotation = Vector3(0.0, float(INNER_CORNERS[i][1]), 0.0)
 		inst.visible = false
 		add_child(inst)
+		_tint_model(inst)
 		_inner_pieces.append(inst)
 
 
