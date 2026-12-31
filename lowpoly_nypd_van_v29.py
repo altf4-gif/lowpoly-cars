@@ -3,7 +3,7 @@
 
 Чёрный высокий фургон-панель: крупные белые PATROL на задней боковине,
 POLICE курсивом на передней двери (две надписи на борту), эмблемы POLICE
-(белый овал с синим полем и звездой) на крыле, сдвижной двери, корме, капоте
+(золотой щит с синим полем, золотым кругом и синей звездой) на крыле, сдвижной двери, корме, капоте
 и скате крыши, длинный капот и протяжённое наклонное лобовое стекло, тёмные
 окна кабины, массивная решётка с хром-ламелями и эмблемой, наклонные фары с
 янтарными уголками, тёмный бампер с POLICE-номером, световая балка
@@ -552,32 +552,60 @@ def _ellipse_pts(c1, c2, r1, r2, n=20):
              c2 + r2 * math.sin(2.0 * math.pi * k / n)) for k in range(n)]
 
 
+def _shield_pts(cy, cz, w, h):
+    hw = w / 2.0
+    return [
+        (cy - hw, cz + h * 0.36),
+        (cy + hw, cz + h * 0.36),
+        (cy + hw, cz - h * 0.02),
+        (cy + hw * 0.62, cz - h * 0.36),
+        (cy, cz - h * 0.50),
+        (cy - hw * 0.62, cz - h * 0.36),
+        (cy - hw, cz - h * 0.02),
+    ]
+
+
+def _shield_pts_xy(cx, cy, w, h):
+    hw = w / 2.0
+    return [
+        (cx - hw, cy + h * 0.36),
+        (cx + hw, cy + h * 0.36),
+        (cx + hw, cy - h * 0.02),
+        (cx + hw * 0.62, cy - h * 0.36),
+        (cx, cy - h * 0.50),
+        (cx - hw * 0.62, cy - h * 0.36),
+        (cx - hw, cy - h * 0.02),
+    ]
+
+
 def add_badge(parts, name, side, x_plane, cy, cz, w, h, off=0.008):
-    """Эмблема POLICE накладкой на боковине: белый овал-кольцо,
-    синее поле и белая пятиконечная звезда."""
-    rx, ry = w * 0.5, h * 0.5
-    add_flat_yz_poly(parts, name + '_Ring', 'LetterWhite', side,
-                     _ellipse_pts(cy, cz, rx, ry, 20),
-                     lambda z: x_plane, offset=off)
-    add_flat_yz_poly(parts, name + '_Field', 'BadgeBlue', side,
-                     _ellipse_pts(cy, cz, rx * 0.80, ry * 0.74, 18),
+    """Эмблема POLICE накладкой на боковине: золотой щит, синее поле,
+    золотой круг и синяя пятиконечная звезда."""
+    add_flat_yz_poly(parts, name + '_Rim', 'BadgeGold', side,
+                     _shield_pts(cy, cz, w, h), lambda z: x_plane, offset=off)
+    add_flat_yz_poly(parts, name + '_Field', 'BadgeNavy', side,
+                     _shield_pts(cy, cz, w * 0.80, h * 0.84),
                      lambda z: x_plane, offset=off + 0.003)
-    r = min(0.86 * ry * 0.74, 0.90 * rx * 0.80)
-    add_flat_yz_poly(parts, name + '_Star', 'LetterWhite', side,
-                     _star_pts(cy, cz, r, 5, inner=0.42),
+    add_flat_yz_poly(parts, name + '_Disk', 'BadgeGold', side,
+                     _circle_pts(cy, cz - h * 0.02, w * 0.30, 12),
                      lambda z: x_plane, offset=off + 0.006)
+    add_flat_yz_poly(parts, name + '_Star', 'BadgeNavy', side,
+                     _star_pts(cy, cz - h * 0.02, w * 0.22, 5, inner=0.42),
+                     lambda z: x_plane, offset=off + 0.009)
 
 
-def add_badge_xy(parts, name, cx, cy, rx, ry, z_fn):
+def add_badge_xy(parts, name, cx, cy, w, h, z_fn):
     """Эмблема POLICE накладкой на капот/скат крыши (плоскость XY)."""
-    add_flat_xy_poly(parts, name + '_Ring', 'LetterWhite',
-                     _ellipse_pts(cx, cy, rx, ry, 20), z_fn, 0.008)
-    add_flat_xy_poly(parts, name + '_Field', 'BadgeBlue',
-                     _ellipse_pts(cx, cy, rx * 0.80, ry * 0.74, 18),
-                     z_fn, 0.011)
-    r = min(0.86 * ry * 0.74, 0.90 * rx * 0.80)
-    add_flat_xy_poly(parts, name + '_Star', 'LetterWhite',
-                     _star_pts(cx, cy, r, 5, inner=0.42), z_fn, 0.014)
+    add_flat_xy_poly(parts, name + '_Rim', 'BadgeGold',
+                     _shield_pts_xy(cx, cy, w, h), z_fn, 0.008)
+    add_flat_xy_poly(parts, name + '_Field', 'BadgeNavy',
+                     _shield_pts_xy(cx, cy, w * 0.80, h * 0.84), z_fn, 0.011)
+    add_flat_xy_poly(parts, name + '_Disk', 'BadgeGold',
+                     _ellipse_pts(cx, cy - h * 0.02, w * 0.30, w * 0.30, 12),
+                     z_fn, 0.014)
+    add_flat_xy_poly(parts, name + '_Star', 'BadgeNavy',
+                     _star_pts(cx, cy - h * 0.02, w * 0.22, 5, inner=0.42),
+                     z_fn, 0.017)
 
 
 def add_wheel_arch(parts, name, side, ay, x_plane, z_bot, z_top, half=0.66):
@@ -717,11 +745,11 @@ def build_car_parts():
 
         # эмблемы POLICE: крыло, сдвижная дверь, корма
         add_badge(parts, 'BadgeFender_' + tag, side, BODY_HW,
-                  -1.86, 1.24, 0.30, 0.20, off=0.010)
+                  -1.86, 1.25, 0.24, 0.30, off=0.010)
         add_badge(parts, 'BadgeSlider_' + tag, side, BODY_HW,
-                  0.02, 1.98, 0.32, 0.20, off=0.010)
+                  0.02, 1.98, 0.24, 0.30, off=0.010)
         add_badge(parts, 'BadgeRear_' + tag, side, BODY_HW,
-                  2.74, 1.98, 0.32, 0.20, off=0.010)
+                  2.74, 1.98, 0.24, 0.30, off=0.010)
 
         # зеркала (стекло смотрит назад, +Y)
         add_box(parts, 'MirrorArm_' + tag, 'TrimDark',
@@ -770,7 +798,7 @@ def build_car_parts():
     def _brow_z(y):
         return 2.38 + (y + 1.55) * (0.34 / 0.80)
 
-    add_badge_xy(parts, 'BrowBadge', 0.0, -1.14, 0.36, 0.24, _brow_z)
+    add_badge_xy(parts, 'BrowBadge', 0.0, -1.14, 0.46, 0.56, _brow_z)
 
     # световая балка за щитом (на ровной части крыши)
     add_box(parts, 'LightBarBase', 'TrimDark', (0.0, -0.34, 2.745),
@@ -798,7 +826,7 @@ def build_car_parts():
             (0.18, 0.11, 0.012))
 
     # ---------------------------------------------------------------- капот: эмблема POLICE
-    add_badge_xy(parts, 'HoodBadge', -0.30, -2.95, 0.22, 0.16, _van_hood_z)
+    add_badge_xy(parts, 'HoodBadge', -0.30, -2.95, 0.30, 0.36, _van_hood_z)
 
     # ---------------------------------------------------------------- корма
     add_box(parts, 'RearSeam', 'TrimDark', (0.0, 2.956, 1.50),
