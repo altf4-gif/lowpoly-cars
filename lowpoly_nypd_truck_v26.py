@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Low-poly полицейский грузовик-автобус NYPD (Police Truck / Mobile Command) — v26.
+"""Low-poly полицейский грузовик-автобус POLICE (Police Truck / Mobile Command) — v26.
 
 Чёрный грузовой «короб» на кабине cab-over: белая полоса по борту и диагональная
-полоса на кабине, крупные белые надписи POLICE / NYPD / 911 EMERGENCY, щит-печать
-NYPD на борту и двери, тёмные окна короба (два больших + два узких), белая нижняя
+полоса на кабине, крупные белые надписи POLICE / 911 EMERGENCY, эмблема POLICE
+(белый овал с синим полем и звездой) на борту и двери, тёмные окна короба (два больших + два узких), белая нижняя
 юбка, световая балка и прожекторы на козырьке над кабиной, массивный серый бампер,
 круглые/прямоугольные фары, 6-гранные колёса серии с серебристыми дисками.
 
 Построено с нуля по фото-референсу, инфраструктура серии (материалы/рендер/
 текст/экспорт) переиспользована.
 
-Длина ~8.45 м, ширина ~2.56 м, высота ~3.39 м, колёса R=0.50 м.
+Длина ~8.45 м, ширина ~2.56 м, высота ~3.39 м, колёса R=0.56 м.
 Запуск: Blender → Scripting → New → вставить → Run Script.
 Рендер: render_v26.png рядом со скриптом (1200×800, EEVEE, AgX).
 """
@@ -44,6 +44,7 @@ MATERIALS = {
     'MirrorGlass':    ('#9FB2C6', 0.35, 0.0),
     'BadgeGold':      ('#C9A227', 0.42, 0.35),
     'BadgeNavy':      ('#243B5E', 0.55, 0.10),
+    'BadgeBlue':      ('#2F5E9E', 0.55, 0.05),
     'RimSilver':      ('#C2C7CC', 0.45, 0.35),
     'RimSteelDark':   ('#3A4048', 0.60, 0.20),
     'WinFrame':       ('#9AA0A6', 0.65, 0.10),
@@ -561,33 +562,23 @@ def add_flat_xy_poly(parts, name, mat, pts_xy, z_fn, offset=0.0):
     _add_part(parts, name, mat, verts, faces, closed=False)
 
 
-def _shield_pts(cy, cz, w, h, dz=0.0):
-    hw = w / 2.0
-    cz = cz + dz
-    return [
-        (cy - hw, cz + h * 0.36),
-        (cy + hw, cz + h * 0.36),
-        (cy + hw, cz - h * 0.02),
-        (cy + hw * 0.62, cz - h * 0.36),
-        (cy, cz - h * 0.50),
-        (cy - hw * 0.62, cz - h * 0.36),
-        (cy - hw, cz - h * 0.02),
-    ]
+def _ellipse_pts(cy, cz, ry, rz, n=20):
+    return [(cy + ry * math.cos(2.0 * math.pi * k / n),
+             cz + rz * math.sin(2.0 * math.pi * k / n)) for k in range(n)]
 
 
 def add_badge(parts, name, side, x_plane, cy, cz, w, h, off=0.008):
-    """Щит-печать NYPD накладкой на боковине: золото/синий/золото/синий."""
-    add_flat_yz_poly(parts, name + '_Rim', 'BadgeGold', side,
-                     _shield_pts(cy, cz, w, h), lambda z: x_plane, offset=off)
-    add_flat_yz_poly(parts, name + '_Field', 'BadgeNavy', side,
-                     _shield_pts(cy, cz, w * 0.80, h * 0.84, dz=-h * 0.02),
+    """Эмблема обычной POLICE накладкой на боковине: белый овал-кольцо,
+    синее поле и белая пятиконечная звезда."""
+    add_flat_yz_poly(parts, name + '_Ring', 'LetterWhite', side,
+                     _ellipse_pts(cy, cz, w * 0.50, h * 0.50, 20),
+                     lambda z: x_plane, offset=off)
+    add_flat_yz_poly(parts, name + '_Field', 'BadgeBlue', side,
+                     _ellipse_pts(cy, cz, w * 0.40, h * 0.37, 18),
                      lambda z: x_plane, offset=off + 0.003)
-    add_flat_yz_poly(parts, name + '_Seal', 'BadgeGold', side,
-                     _circle_pts(cy, cz - h * 0.02, w * 0.30, 10),
+    add_flat_yz_poly(parts, name + '_Star', 'LetterWhite', side,
+                     _star_pts(cy, cz, w * 0.22, 5, inner=0.42),
                      lambda z: x_plane, offset=off + 0.006)
-    add_flat_yz_poly(parts, name + '_Core', 'BadgeNavy', side,
-                     _star_pts(cy, cz - h * 0.02, w * 0.22, 5, inner=0.45),
-                     lambda z: x_plane, offset=off + 0.009)
 
 
 def add_wheel_arch(parts, name, side, ay, x_plane, z_bot, z_top, half=0.66):
@@ -725,13 +716,13 @@ def build_car_parts():
                 (side * (CX_BOX + 0.010), 3.24, 0.97),
                 (0.025, 0.10, 0.055))
 
-        # щит NYPD на борту короба
+        # эмблема POLICE на борту короба
         add_badge(parts, 'BadgeBox_' + tag, side, CX_BOX,
-                  -1.86, 1.24, 0.32, 0.40, off=0.010)
+                  -1.86, 1.24, 0.42, 0.28, off=0.010)
 
-        # щит NYPD на кабине
+        # эмблема POLICE на кабине
         add_badge(parts, 'BadgeCab_' + tag, side, CAB_HW,
-                  -2.70, 1.13, 0.22, 0.30, off=0.008)
+                  -2.70, 1.11, 0.28, 0.18, off=0.008)
 
         # окно кабины (тёмное стекло в тёмной рамке)
         add_flat_yz_poly(parts, 'CabWinFrame_' + tag, 'TrimDark', side,
@@ -900,9 +891,9 @@ LIVERY_TEXT = [
     # POLICE — крупно над полосой
     ('Text_Police', 'POLICE', 'LetterWhite', X_SIDE,
      1.10, 1.74, 2.90, 0.48, 0.0, 0.98, 0.045),
-    # NYPD — курсивом под полосой, под передним окном
-    ('Text_NYPD', 'NYPD', 'LetterWhite', X_SIDE,
-     -0.75, 1.10, 1.32, 0.32, 0.26, 1.0, 0.040),
+    # POLICE — курсивом под полосой, под передним окном
+    ('Text_NYPD', 'POLICE', 'LetterWhite', X_SIDE,
+     -0.75, 1.10, 1.32, 0.30, 0.22, 0.98, 0.040),
     # 911 EMERGENCY — в кормовой части
     ('Text_911', '911', 'LetterWhite', X_SIDE,
      3.62, 1.18, 0.48, 0.24, 0.0, 1.0, 0.040),
@@ -1328,19 +1319,19 @@ def _make_rear_text_mesh(name, text, mat_key, materials, y_plane,
 
 def _add_plate_text(materials, parent=None):
     objs = []
-    # NYPD на передней панели кабины (читается спереди)
+    # POLICE на передней панели кабины (читается спереди)
     objs.append(_make_front_text_mesh(
-        'FrontText_NYPD', 'NYPD', 'LetterWhite', materials,
-        -4.588, 0.0, 1.17, 0.66, 0.24, shear=0.22, fatten=0.055,
+        'FrontText_NYPD', 'POLICE', 'LetterWhite', materials,
+        -4.588, 0.0, 1.17, 0.90, 0.21, shear=0.20, fatten=0.045,
         space=0.96, parent=parent))
-    # NYPD на корме
+    # POLICE на корме
     objs.append(_make_rear_text_mesh(
-        'RearText_NYPD', 'NYPD', 'LetterWhite', materials,
-        4.062, 0.0, 2.10, 1.30, 0.40, shear=0.20, fatten=0.050,
+        'RearText_NYPD', 'POLICE', 'LetterWhite', materials,
+        4.062, 0.0, 2.10, 1.70, 0.36, shear=0.18, fatten=0.045,
         space=0.96, parent=parent))
     objs.append(_make_rear_text_mesh(
-        'RearPlateText', 'NYPD', 'PlateInk', materials,
-        4.088, 0.0, 1.00, 0.28, 0.070, shear=0.10, fatten=0.020,
+        'RearPlateText', 'POLICE', 'PlateInk', materials,
+        4.088, 0.0, 1.00, 0.30, 0.055, shear=0.08, fatten=0.014,
         space=0.96, parent=parent))
     return objs
 
